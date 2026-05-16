@@ -1,0 +1,205 @@
+import axios from "axios";
+import * as cheerio from "cheerio/slim";
+
+import { store } from "~/store";
+import { $user } from "~/store/auth";
+import { isInternalLink } from "~/utils";
+
+import { BASE_URL, Tag } from "../utils";
+import type { Comment, Page, ProfileList, Story, Submission, Vote } from "./models";
+
+export * from "./models";
+
+export default class Client {
+  public static BASE_URL = BASE_URL.toString();
+
+  private client = axios.create({
+    baseURL: Client.BASE_URL,
+    responseType: "text",
+    withCredentials: true,
+  });
+
+  public constructor() {
+    // attach cookie to every request
+    this.client.interceptors.request.use((config) => {
+      const user = store.get($user);
+      if (user !== null) {
+        config.headers.set("Cookie", user.cookie);
+      }
+      return config;
+    });
+  }
+
+  private async fetchItem(id: number): Promise<cheerio.CheerioAPI> {
+    const url = new URL("item", BASE_URL);
+    url.searchParams.set("id", id.toString());
+    const { data: html } = await this.client.get(url.toString());
+    return cheerio.load(html);
+  }
+
+  public async favorite(id: number, value?: boolean): Promise<void> {
+    const $ = await this.fetchItem(id);
+
+    const $subline = $("span.subline").first();
+    const $comhead = $("span.comhead").first();
+    const $parent = $subline.length > 0 ? $subline : $comhead;
+    const $favelink = $parent.find("a").get(-2);
+    const favelink = $favelink?.attribs["href"];
+
+    if (!favelink) throw new Error("favelink not found");
+
+    const url = new URL(favelink, BASE_URL);
+    if (value !== undefined) {
+      value && url.searchParams.delete("un");
+      !value && url.searchParams.set("un", "t");
+    }
+    await this.client.get(url.toString());
+  }
+
+  public async vote(id: number, how: Vote): Promise<void> {
+    const $ = await this.fetchItem(id);
+
+    const $votelink = $("tr.athing > .votelinks a").first();
+    const votelink = $votelink.attr("href");
+
+    if (!votelink) throw new Error("votelink not found");
+
+    const url = new URL(votelink, BASE_URL);
+    if (!url.searchParams.get("auth")) {
+      throw new Error("votelink auth param not found");
+    }
+    url.searchParams.set("how", how);
+    await this.client.get(url.toString());
+  }
+
+  public async comment(id: number, text: string): Promise<void> {
+    const $ = await this.fetchItem(id);
+
+    const $form = $("form[action='comment']");
+    const hmac = $form.find("input[name='hmac']").attr("value");
+
+    if (!hmac) throw new Error("hmac value not found");
+
+    const url = new URL("comment", BASE_URL);
+    const data = new URLSearchParams({
+      hmac,
+      text,
+      parent: id.toString(),
+      goto: `item?id=${id}`,
+    });
+    await this.client.post(url.toString(), data);
+  }
+
+  public async submit(sub: Submission): Promise<void> {
+    if (!sub.text && !sub.url) {
+      throw new Error("one of text or url is required");
+    }
+    if (sub.text && sub.url) {
+      throw new Error("only one of text or url is allowed");
+    }
+
+    let url = new URL("submit", BASE_URL);
+    const { data: html } = await this.client.get(url.toString());
+    const $ = cheerio.load(html);
+
+    const $form = $("form[action='/r']");
+    const fnid = $form.find("input[name='fnid']").attr("value");
+
+    if (!fnid) throw new Error("fnid not found");
+
+    url = new URL("r", BASE_URL);
+    const data = new URLSearchParams({ fnid, fnop: "submit-page", ...sub });
+    await this.client.post(url.toString(), data);
+  }
+
+  public async getCommentsOrdered(id: number): Promise<{ id: number; greytone: number }[]> {
+    const $ = await this.fetchItem(id);
+    return $("tr.athing.comtr")
+      .map((_, comment) => {
+        const id = $(comment).attr("id") ?? "";
+        const className = $(comment).find("div.commtext").first().attr("class") ?? "";
+        const match = className.match(/c([0-9A-F]{2})/);
+        if (!match) return undefined;
+        return { id: Number(id), greytone: Number(`0x${match[1]}`) };
+      })
+      .toArray();
+  }
+
+  public listProfileListItems(
+    list: ProfileList,
+    tag: Tag.Story,
+    username: string,
+  ): (page: number) => Promise<Page<Story>>;
+  public listProfileListItems(
+    list: ProfileList,
+    tag: Tag.Comment,
+    username: string,
+  ): (page: number) => Promise<Page<Comment>>;
+  public listProfileListItems(list: ProfileList, tag: Tag, username: string) {
+    const url = new URL(list.valueOf(), BASE_URL);
+    url.searchParams.set("id", username);
+    tag === Tag.Comment && url.searchParams.set(Tag.Comment, "t");
+    return async (page: number) => {
+      page > 0 && url.searchParams.set("p", String(page));
+      const { data: html } = await this.client.get(url.toString());
+      const $ = cheerio.load(html);
+      if (tag === Tag.Story) return this.scrapeProfileListStories($);
+      if (tag === Tag.Comment) return this.scrapeProfileListComments($);
+      throw new Error(`unreachable: invalid tag: ${tag}`);
+    };
+  }
+
+  private scrapeProfileListStories($: cheerio.CheerioAPI): Page<Story> {
+    const results = $("tr.athing")
+      .map((_, athing) => {
+        const $titleline = $(athing).find(".titleline > a");
+        const $subline = $(athing).next("tr").find(".subline");
+        const url = new URL($titleline.attr("href") ?? "", BASE_URL);
+        const timestamp = Number($subline.find(".age").attr("title")?.split(/\s/)[1] ?? "");
+        return {
+          type: "story" as const,
+          id: Number($(athing).attr("id") ?? ""),
+          author: $subline.find(".hnuser").text(),
+          created_at: new Date(timestamp * 1000).toISOString(),
+          title: $titleline.text(),
+          url: isInternalLink(url) ? undefined : url.toString(),
+          points: Number($subline.find(".score").text().split(/\s/)[0] ?? ""),
+          comments:
+            Number($subline.find("> a:not(.hnuser)").last().text().split(/\s/)[0] ?? "") || 0,
+        };
+      })
+      .toArray();
+    return { results, more: $("a.morelink").length > 0 };
+  }
+
+  private scrapeProfileListComments($: cheerio.CheerioAPI): Page<Comment> {
+    const results = $("tr.athing")
+      .map((_, athing) => {
+        const $td = $(athing).find("td.default");
+        const $comhead = $td.find(".comhead");
+        const timestamp = Number($comhead.find(".age").attr("title")?.split(/\s/)[1] ?? "");
+        return {
+          type: "comment" as const,
+          id: Number($(athing).attr("id") ?? ""),
+          parent_id: Number(
+            $comhead
+              .find(".navs > a")
+              .attr("href")
+              ?.match(/item\?id=(\d+)/)?.[1] ?? "",
+          ),
+          author: $comhead.find(".hnuser").text(),
+          created_at: new Date(timestamp * 1000).toISOString(),
+          text: $td.find(".commtext").html() ?? "",
+          story_id: Number(
+            $comhead
+              .find(".onstory > a")
+              .attr("href")
+              ?.match(/item\?id=(\d+)/)?.[1] ?? "",
+          ),
+          story_title: $comhead.find(".onstory > a").attr("title") ?? "",
+        };
+      })
+      .toArray();
+    return { results, more: $("a.morelink").length > 0 };
+  }
+}
