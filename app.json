@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Hector",
+    "slug": "hector",
+    "version": "0.2.0",
+    "scheme": "hector",
+    "owner": "tnychn",
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-dev-client",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#f97316",
+          "image": "./assets/splash.png",
+          "dark": {
+            "backgroundColor": "#f97316",
+            "image": "./assets/splash.png"
+          },
+          "imageWidth": 192
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false,
+      "tsconfigPaths": true
+    },
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "dev.tnychn.app.hector",
+      "userInterfaceStyle": "automatic",
+      "appleTeamId": "7GLTRWG5AN",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "dev.tnychn.app.hector",
+      "userInterfaceStyle": "automatic"
+    }
+  }
+}

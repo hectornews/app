@@ -1,0 +1,9 @@
+.env*
+
+/.expo/
+/ios/
+/android/
+/node_modules/
+
+/.vscode/
+/.zed/
