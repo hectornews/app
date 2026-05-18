@@ -25,7 +25,7 @@ export default class Client {
 
   public async fetchFeed(feed: Feed): Promise<number[]> {
     const schema = z.array(z.number());
-    const data = await this.fetch(`${feed.valueOf()}stories.json`);
+    const data = await this.fetch(`${feed}stories.json`);
     return schema.parse(data);
   }
 

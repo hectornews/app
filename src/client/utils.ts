@@ -1,14 +1,3 @@
-import { z } from "zod/v4";
-
-export enum Tag {
-  Story = "stories",
-  Comment = "comments",
-}
-
-export const ItemType = z.enum(["story", "job", "poll", "pollopt", "comment"]);
-// eslint-disable-next-line @typescript-eslint/no-redeclare
-export type ItemType = z.infer<typeof ItemType>;
-
 export const BASE_URL = new URL("https://news.ycombinator.com/");
 
 export function countChildren<T extends { children?: T[] }>(children?: T[]): number {

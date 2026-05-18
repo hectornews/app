@@ -2,16 +2,17 @@
 
 import * as z from "zod";
 
-import { ItemType } from "../utils";
+import { ItemType } from "../types";
 
-export enum Feed {
-  Top = "top",
-  Best = "best",
-  New = "new",
-  Show = "show",
-  Ask = "ask",
-  Job = "job",
-}
+export const Feed = {
+  Top: "top",
+  Best: "best",
+  New: "new",
+  Show: "show",
+  Ask: "ask",
+  Job: "job",
+} as const;
+export type Feed = (typeof Feed)[keyof typeof Feed];
 
 const zurl = z
   .url({

@@ -8,11 +8,13 @@ import {
   useMutation,
   useQueries,
   useQuery,
-  type DefaultError,
-  type InfiniteData,
-  type QueryKey,
-  type UseInfiniteQueryOptions,
-  type UseInfiniteQueryResult,
+} from "@tanstack/react-query";
+import type {
+  DefaultError,
+  InfiniteData,
+  QueryKey,
+  UseInfiniteQueryOptions,
+  UseInfiniteQueryResult,
 } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import * as z from "zod";
@@ -22,8 +24,8 @@ import { $user } from "~/store/auth";
 import { useFavoriteToggle, useUpvoteToggle } from "~/store/list";
 
 import $client from ".";
-import type { Feed, Item, Search, Submission, Vote } from "./models";
-import { ProfileList, Tag } from "./models";
+import type { Feed, Item, ProfileList, Search, Submission, Vote } from "./models";
+import { Tag } from "./types";
 import $worker from "./worker";
 
 const BATCH_SIZE = 10;
@@ -106,7 +108,7 @@ export const useCommentMutation = () => {
     onSettled: (_data, _error, { id }) => {
       client.invalidateQueries({ queryKey: ["item", id] });
       client.invalidateQueries({
-        queryKey: ["submissions", { tag: Tag.Comment, username: user?.username }],
+        queryKey: ["submissions", { tag: Tag.Comments, username: user?.username }],
       });
     },
   });
@@ -118,7 +120,7 @@ export const useSubmitMutation = () => {
     mutationFn: async (sub: Submission) => await $client.submit(sub),
     onSettled: (_data, _error) => {
       client.invalidateQueries({
-        queryKey: ["submissions", { tag: Tag.Story, username: user?.username }],
+        queryKey: ["submissions", { tag: Tag.Stories, username: user?.username }],
       });
     },
   });
@@ -249,9 +251,9 @@ const useProfileListQuery = (list: ProfileList, tag: Tag, username: string) =>
   });
 
 export const useFavoritesQuery = (tag: Tag, username: string) =>
-  useProfileListQuery(ProfileList.Favorites, tag, username);
+  useProfileListQuery("favorites", tag, username);
 export const useUpvotesQuery = (tag: Tag, username: string) =>
-  useProfileListQuery(ProfileList.Upvotes, tag, username);
+  useProfileListQuery("upvoted", tag, username);
 
 const useProfileListSyncQuery = (list: ProfileList) => {
   const user = useAtomValue($user);
@@ -283,7 +285,7 @@ const useProfileListSyncQuery = (list: ProfileList) => {
     });
 
   return useQueries({
-    queries: [queryProfileListSyncOptions(Tag.Story), queryProfileListSyncOptions(Tag.Comment)],
+    queries: [queryProfileListSyncOptions("stories"), queryProfileListSyncOptions("comments")],
     combine: (results) => {
       const [stories, comments] = results;
       return {
@@ -296,8 +298,8 @@ const useProfileListSyncQuery = (list: ProfileList) => {
   });
 };
 
-export const useFavoritesSyncQuery = () => useProfileListSyncQuery(ProfileList.Favorites);
-export const useUpvotesSyncQuery = () => useProfileListSyncQuery(ProfileList.Upvotes);
+export const useFavoritesSyncQuery = () => useProfileListSyncQuery("favorites");
+export const useUpvotesSyncQuery = () => useProfileListSyncQuery("upvoted");
 
 export const useItemQuery = <T extends Item>(schema: z.ZodType<T>, id?: number) => {
   const focused = useIsFocused();

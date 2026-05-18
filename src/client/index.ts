@@ -18,7 +18,8 @@ import {
   type Submission,
   type Vote,
 } from "./models";
-import { flattenChildren, Tag } from "./utils";
+import { Tag } from "./types";
+import { flattenChildren } from "./utils";
 
 export class Client {
   private static web = new Web.default();
@@ -85,8 +86,8 @@ export class Client {
 
   public search(
     params:
-      | (Algolia.Search.Params & { tag: Algolia.Search.Tag.Story })
-      | (Algolia.Search.Params & { tag: Algolia.Search.Tag.Comment }),
+      | (Algolia.Search.Params & { tag: typeof Algolia.Search.Tag.Story })
+      | (Algolia.Search.Params & { tag: typeof Algolia.Search.Tag.Comment }),
   ) {
     const next = Client.algolia.search(params as any);
     const schema = params.tag === Algolia.Search.Tag.Story ? Story : Comment;
@@ -101,8 +102,8 @@ export class Client {
 
   public listSubmissionItems(tag: Tag, username: string) {
     const TAG_MAP = {
-      [Tag.Story]: Algolia.Search.Tag.Story,
-      [Tag.Comment]: Algolia.Search.Tag.Comment,
+      [Tag.Stories]: Algolia.Search.Tag.Story,
+      [Tag.Comments]: Algolia.Search.Tag.Comment,
     } as const;
     return this.search({
       query: "",
@@ -116,7 +117,7 @@ export class Client {
 
   public listProfileListItems(list: ProfileList, tag: Tag, username: string) {
     const next = Client.web.listProfileListItems(list, tag as any, username);
-    const schema = tag === Tag.Story ? Story : Comment;
+    const schema = tag === Tag.Stories ? Story : Comment;
     return async (page: number) => {
       const response = await next(page);
       return {

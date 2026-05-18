@@ -5,7 +5,8 @@ import { store } from "~/store";
 import { $user } from "~/store/auth";
 import { isInternalLink } from "~/utils";
 
-import { BASE_URL, Tag } from "../utils";
+import { Tag } from "../types";
+import { BASE_URL } from "../utils";
 import type { Comment, Page, ProfileList, Story, Submission, Vote } from "./models";
 
 export * from "./models";
@@ -127,24 +128,24 @@ export default class Client {
 
   public listProfileListItems(
     list: ProfileList,
-    tag: Tag.Story,
+    tag: typeof Tag.Stories,
     username: string,
   ): (page: number) => Promise<Page<Story>>;
   public listProfileListItems(
     list: ProfileList,
-    tag: Tag.Comment,
+    tag: typeof Tag.Comments,
     username: string,
   ): (page: number) => Promise<Page<Comment>>;
   public listProfileListItems(list: ProfileList, tag: Tag, username: string) {
-    const url = new URL(list.valueOf(), BASE_URL);
+    const url = new URL(list, BASE_URL);
     url.searchParams.set("id", username);
-    tag === Tag.Comment && url.searchParams.set(Tag.Comment, "t");
+    tag === Tag.Comments && url.searchParams.set("comments", "t");
     return async (page: number) => {
       page > 0 && url.searchParams.set("p", String(page));
       const { data: html } = await this.client.get(url.toString());
       const $ = cheerio.load(html);
-      if (tag === Tag.Story) return this.scrapeProfileListStories($);
-      if (tag === Tag.Comment) return this.scrapeProfileListComments($);
+      if (tag === Tag.Stories) return this.scrapeProfileListStories($);
+      if (tag === Tag.Comments) return this.scrapeProfileListComments($);
       throw new Error(`unreachable: invalid tag: ${tag}`);
     };
   }

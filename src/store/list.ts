@@ -7,7 +7,7 @@ import { $user } from "./auth";
 
 const useList = <T>(key: StorageKey) => {
   const user = useAtomValue($user);
-  if ([StorageKey.Favorites, StorageKey.Upvotes].includes(key)) {
+  if (key === StorageKey.Favorites || key === StorageKey.Upvotes) {
     key = `${key}@${user?.username ?? ""}` as StorageKey;
   }
   const [items = [], setItems] = useMMKVObject<T[]>(key, storage);

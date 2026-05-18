@@ -2,7 +2,7 @@
 
 import * as z from "zod";
 
-import { ItemType } from "../utils";
+import { ItemType } from "../types";
 
 const zurl = z
   .url({

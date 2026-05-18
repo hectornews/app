@@ -4,19 +4,19 @@ import * as z from "zod";
 
 import { storage, StorageKey } from ".";
 
-export enum SettingsKey {
-  InterfaceAppearance = "interface.appearance",
-  LinkUseInAppBrowser = "link.useInAppBrowser",
-  StoryShowThumbnail = "story.showThumbnail",
-  StoryShowTeleprompter = "story.showTeleprompter",
-  StoryShowSummary = "story.showSummary",
-  CommentShowJumper = "comment.showJumper",
-  CommentUseCollapseJump = "comment.useCollapseJump",
-  CommentUseColoredDepths = "comment.useColoredDepths",
-  CommentUseEnhancedRendering = "comment.useEnhancedRendering",
-  CommentLineSpacing = "comment.lineSpacing",
-  CommentParagraphSpacing = "comment.paragraphSpacing",
-}
+export const SettingsKey = {
+  InterfaceAppearance: "interface.appearance",
+  LinkUseInAppBrowser: "link.useInAppBrowser",
+  StoryShowThumbnail: "story.showThumbnail",
+  StoryShowTeleprompter: "story.showTeleprompter",
+  StoryShowSummary: "story.showSummary",
+  CommentShowJumper: "comment.showJumper",
+  CommentUseCollapseJump: "comment.useCollapseJump",
+  CommentUseColoredDepths: "comment.useColoredDepths",
+  CommentUseEnhancedRendering: "comment.useEnhancedRendering",
+  CommentLineSpacing: "comment.lineSpacing",
+  CommentParagraphSpacing: "comment.paragraphSpacing",
+} as const;
 
 export const Settings = z.object({
   [SettingsKey.InterfaceAppearance]: z.enum(["system", "light", "dark"]).default("system"),

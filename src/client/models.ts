@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-redeclare */
-
 import * as z from "zod";
 
 import * as Algolia from "./algolia";
@@ -7,9 +6,8 @@ import * as Firebase from "./firebase";
 import { countChildren } from "./utils";
 
 export { Search } from "./algolia";
-export { Feed, Profile } from "./firebase";
-export { ProfileList, type Vote, type Submission } from "./web";
-export { ItemType, Tag } from "./utils";
+export { Feed, type Profile } from "./firebase";
+export type { ProfileList, Vote, Submission } from "./web";
 
 const _Story = Algolia.Story.extend({
   comments: z.number().optional(),

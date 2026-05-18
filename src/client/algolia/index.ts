@@ -1,7 +1,7 @@
 import axios from "axios";
 import * as z from "zod";
 
-import { Comment, Poll, Story, type Item } from "./models";
+import type { Comment, Item, Poll, Story } from "./models";
 import * as Search from "./models.search";
 
 export * from "./models";
@@ -26,14 +26,14 @@ export default class Client {
   }
 
   public search(
-    params: Search.Params & { tag: Search.Tag.Story },
+    params: Search.Params & { tag: typeof Search.Tag.Story },
   ): (page: number) => Promise<Search.Response<Story | Poll>>;
   public search(
-    params: Search.Params & { tag: Search.Tag.Comment; attributes?: undefined },
+    params: Search.Params & { tag: typeof Search.Tag.Comment; attributes?: undefined },
   ): (page: number) => Promise<Search.Response<Comment>>;
   public search(params: Search.Params) {
-    const url = new URL(params.sort.valueOf(), Client.BASE_URL);
-    const tags = [params.tag.valueOf()];
+    const url = new URL(params.sort, Client.BASE_URL);
+    const tags = [params.tag as string];
     params.author && tags.push(`author_${params.author}`);
     url.searchParams.set("tags", tags.join(","));
     params.query && url.searchParams.set("query", params.query);

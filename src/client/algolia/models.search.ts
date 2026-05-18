@@ -2,32 +2,36 @@
 
 import * as z from "zod";
 
-import { ItemType } from "../utils";
+import { ItemType } from "../types";
 import * as Algolia from "./models";
 
-export enum Sort {
-  Popularity = "search",
-  Date = "search_by_date",
-}
+export const Sort = {
+  Popularity: "search",
+  Date: "search_by_date",
+} as const;
+export type Sort = (typeof Sort)[keyof typeof Sort];
 
-export enum Tag {
-  Story = "(story,ask_hn,show_hn,poll)",
-  Comment = "(comment)",
-}
+export const Tag = {
+  Story: "(story,ask_hn,show_hn,poll)",
+  Comment: "(comment)",
+} as const;
+export type Tag = (typeof Tag)[keyof typeof Tag];
 
-export enum Attribute {
-  Title = "title",
-  Author = "author",
-  URL = "url",
-}
+export const Attribute = {
+  Title: "title",
+  Author: "author",
+  URL: "url",
+} as const;
+export type Attribute = (typeof Attribute)[keyof typeof Attribute];
 
-export enum DateRange {
-  All = 0,
-  Day = 24 * 60 * 60 * 1000,
-  Week = 7 * 24 * 60 * 60 * 1000,
-  Month = 30 * 24 * 60 * 60 * 1000,
-  Year = 365 * 24 * 60 * 60 * 1000,
-}
+export const DateRange = {
+  All: 0,
+  Day: 86_400_000,
+  Week: 604_800_000,
+  Month: 2_592_000_000,
+  Year: 31_536_000_000,
+} as const;
+export type DateRange = (typeof DateRange)[keyof typeof DateRange];
 
 export type Params = {
   query: string;

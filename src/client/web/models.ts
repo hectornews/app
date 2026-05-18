@@ -1,7 +1,4 @@
-export enum ProfileList {
-  Favorites = "favorites",
-  Upvotes = "upvoted",
-}
+export type ProfileList = "favorites" | "upvoted";
 
 export type Vote = "up" | "un";
 
