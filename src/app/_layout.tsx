@@ -1,47 +1,24 @@
-import { useColorScheme } from "react-native";
-import {
-  DarkTheme as NavigationDarkTheme,
-  DefaultTheme as NavigationDefaultTheme,
-  ThemeProvider,
-} from "@react-navigation/native";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
-
-import { client } from "~/client/hooks";
-
 import "expo-dev-client";
 import "#/global.css";
+import "~/global";
 
-const DefaultTheme = {
-  ...NavigationDefaultTheme,
-  // colors: {
-  //   primary: tw.color("orange-500")!,
-  //   background: tw.color("white")!,
-  //   card: tw.color("neutral-50")!,
-  //   text: tw.color("black")!,
-  //   border: tw.color("neutral-200")!,
-  //   notification: tw.color("blue-500")!,
-  // },
-};
+import { SafeAreaListener } from "react-native-safe-area-context";
+import { ThemeProvider } from "@react-navigation/native";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Stack } from "expo-router";
+import { Uniwind } from "uniwind";
 
-const DarkTheme = {
-  ...NavigationDarkTheme,
-  // colors: {
-  //   primary: tw.color("orange-500/90")!,
-  //   background: tw.color("black")!,
-  //   card: tw.color("neutral-950")!,
-  //   text: tw.color("white")!,
-  //   border: tw.color("neutral-800")!,
-  //   notification: tw.color("blue-500")!,
-  // },
-};
+import { client } from "~/client/hooks";
+import { useNavigationTheme } from "~/hooks";
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const theme = useNavigationTheme();
   return (
-    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={theme}>
       <QueryClientProvider client={client}>
-        <Stack screenOptions={{ headerShown: false }} />
+        <SafeAreaListener onChange={({ insets }) => Uniwind.updateInsets(insets)}>
+          <Stack screenOptions={{ headerShown: false }} />
+        </SafeAreaListener>
       </QueryClientProvider>
     </ThemeProvider>
   );
