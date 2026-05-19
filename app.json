@@ -6,7 +6,6 @@
     "scheme": "hector",
     "owner": "tnychn",
     "plugins": [
-      "expo-router",
       "expo-font",
       "expo-dev-client",
       [

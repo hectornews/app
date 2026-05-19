@@ -3,23 +3,32 @@ import "#/global.css";
 import "~/global";
 
 import { SafeAreaListener } from "react-native-safe-area-context";
-import { ThemeProvider } from "@react-navigation/native";
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
 import { Uniwind } from "uniwind";
 
 import { client } from "~/client/hooks";
 import { useNavigationTheme } from "~/hooks";
+import type { RootStackParamList } from "~/navigation.types";
+
+import TabsNavigator from "./(tabs)/_layout";
+import ItemScreen from "./[item]";
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function RootLayout() {
   const theme = useNavigationTheme();
   return (
-    <ThemeProvider value={theme}>
+    <NavigationContainer theme={theme}>
       <QueryClientProvider client={client}>
         <SafeAreaListener onChange={({ insets }) => Uniwind.updateInsets(insets)}>
-          <Stack screenOptions={{ headerShown: false }} />
+          <Stack.Navigator>
+            <Stack.Screen name="Tabs" component={TabsNavigator} options={{ headerShown: false }} />
+            <Stack.Screen name="Item" component={ItemScreen} />
+          </Stack.Navigator>
         </SafeAreaListener>
       </QueryClientProvider>
-    </ThemeProvider>
+    </NavigationContainer>
   );
 }

@@ -302,12 +302,12 @@ export const useFavoritesSyncQuery = () => useProfileListSyncQuery("favorites");
 export const useUpvotesSyncQuery = () => useProfileListSyncQuery("upvoted");
 
 export const useItemQuery = <T extends Item>(schema: z.ZodType<T>, id?: number) => {
-  const focused = useIsFocused();
+  const isFocused = useIsFocused();
   return useQuery({
     queryKey: ["item", id],
     queryFn: async () => await $client.fetchItem(id!, schema),
     enabled: id !== undefined,
-    subscribed: focused,
+    subscribed: isFocused,
   });
 };
 
