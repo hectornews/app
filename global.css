@@ -9,21 +9,36 @@
   :root {
     @variant light {
       --color-surface-primary: var(--color-neutral-50);
-      --color-surface-secondary: var(--color-neutral-100);
-      --color-on-surface-primary: var(--color-neutral-800);
+      --color-surface-secondary: var(--color-neutral-200);
+      --color-surface-tertiary: var(--color-neutral-300);
+      --color-on-surface-primary: var(--color-neutral-900);
       --color-on-surface-secondary: var(--color-neutral-700);
       --color-on-surface-ghost: var(--color-neutral-500);
       --color-outline: var(--color-neutral-200);
       --color-accent: #ff6600;
     }
+
     @variant dark {
       --color-surface-primary: var(--color-neutral-950);
       --color-surface-secondary: var(--color-neutral-900);
-      --color-on-surface-primary: var(--color-neutral-200);
+      --color-surface-tertiary: var(--color-neutral-800);
+      --color-on-surface-primary: var(--color-neutral-100);
       --color-on-surface-secondary: var(--color-neutral-300);
       --color-on-surface-ghost: var(--color-neutral-500);
       --color-outline: var(--color-neutral-800);
       --color-accent: #ff6600;
     }
   }
+}
+
+@utility h-hairline {
+  height: hairlineWidth();
+}
+
+@utility border-t-hairline {
+  border-top-width: hairlineWidth();
+}
+
+@utility border-b-hairline {
+  border-bottom-width: hairlineWidth();
 }

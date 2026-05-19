@@ -1,0 +1,242 @@
+import type { ReactNode } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import type { PressableProps, ViewStyle } from "react-native";
+import { Modal, Pressable, Text, useWindowDimensions, View } from "react-native";
+import Animated, {
+  useAnimatedProps,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
+import { GlassView, isGlassEffectAPIAvailable } from "expo-glass-effect";
+import { type LucideIcon } from "lucide-react-native";
+
+import { useClassNameStyle, useCSSVariables } from "~/hooks";
+
+type TriggerLayout = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+type MenuContextValue = {
+  opened: boolean;
+  open: () => void;
+  close: () => void;
+  trigger: {
+    ref: React.RefObject<View | null>;
+    layout: TriggerLayout | null;
+    setLayout: (layout: TriggerLayout) => void;
+  };
+  onClose: React.RefObject<() => void>;
+};
+
+const MenuContext = createContext<MenuContextValue | null>(null);
+
+const useMenuContext = () => {
+  const context = useContext(MenuContext);
+  if (context) return context;
+  throw new Error("Menu components must be used inside <Menu>");
+};
+
+Menu.Trigger = function MenuTrigger({
+  children,
+  asChild,
+}: {
+  children: ReactNode;
+  asChild?: boolean;
+}) {
+  const { open, trigger } = useMenuContext();
+
+  const handlePress = useCallback(() => {
+    trigger.ref.current?.measure((_x, _y, width, height, x, y) => {
+      trigger.setLayout({ x, y, width, height });
+      open();
+    });
+  }, [open, trigger]);
+
+  if (asChild && React.isValidElement(children)) {
+    const { onPress, ...props } = children.props as PressableProps;
+    return (
+      <View ref={trigger.ref} collapsable={false}>
+        {React.cloneElement(children, {
+          ...props,
+          onPress: (e) => {
+            handlePress();
+            onPress?.(e);
+          },
+        } as PressableProps)}
+      </View>
+    );
+  }
+
+  return (
+    <View ref={trigger.ref} collapsable={false}>
+      <Pressable onPress={handlePress}>{children}</Pressable>
+    </View>
+  );
+};
+
+const AnimatedGlassView = Animated.createAnimatedComponent(GlassView);
+
+Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
+  const MENU_MIN_WIDTH = 160;
+  const MENU_TRIGGER_GAP = -12;
+  const SCREEN_PADDING = 8;
+  const ANIMATION_DURATION = 150;
+  const ANIMATION_SCALE = 0.8;
+
+  const screen = useWindowDimensions();
+
+  const { opened, close, onClose, trigger } = useMenuContext();
+
+  const opacity = useSharedValue(0);
+  const scale = useSharedValue(0.9);
+
+  const [visible, setVisible] = useState(false);
+  const [height, setHeight] = useState(0);
+
+  const handleOpen = useCallback(() => {
+    setVisible(true);
+    opacity.set(withTiming(1, { duration: ANIMATION_DURATION }));
+    scale.set(withTiming(1, { duration: ANIMATION_DURATION }));
+  }, [opacity, scale]);
+
+  const handleClose = useCallback(() => {
+    opacity.set(withTiming(0, { duration: ANIMATION_DURATION }));
+    scale.set(
+      withTiming(ANIMATION_SCALE, { duration: ANIMATION_DURATION }, (finished) => {
+        if (finished) scheduleOnRN(setVisible, false);
+      }),
+    );
+    close();
+  }, [close, opacity, scale]);
+
+  useEffect(() => {
+    onClose.current = handleClose;
+    if (opened && !visible) handleOpen();
+  }, [opened, visible, handleOpen, handleClose, onClose]);
+
+  const positions: Partial<{ top: number; left: number }> = {};
+
+  if (trigger.layout) {
+    const spaceBelow = screen.height - (trigger.layout.y + trigger.layout.height) - SCREEN_PADDING;
+    const spaceAbove = trigger.layout.y - SCREEN_PADDING;
+    const flipped = height > 0 && spaceBelow < height && spaceAbove > spaceBelow;
+
+    positions.top = flipped
+      ? trigger.layout.y - height - MENU_TRIGGER_GAP
+      : trigger.layout.y + trigger.layout.height + MENU_TRIGGER_GAP;
+
+    positions.left = Math.min(
+      Math.max(trigger.layout.x, SCREEN_PADDING),
+      screen.width - MENU_MIN_WIDTH - SCREEN_PADDING,
+    );
+  }
+
+  const aprops = useAnimatedProps(() => ({
+    glassEffectStyle: opacity.get() > 0.01 ? "regular" : "none",
+  }));
+
+  const astyle = useAnimatedStyle(() => ({
+    opacity: opacity.get(),
+    transform: [{ scale: scale.get() }],
+  }));
+
+  const style = useClassNameStyle("rounded-2xl p-2.5");
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="none"
+      transparent={true}
+      statusBarTranslucent={true}
+      onRequestClose={handleClose}>
+      <Pressable className="flex-1" onPress={handleClose} />
+      <Animated.View
+        style={[astyle, { minWidth: MENU_MIN_WIDTH, ...positions }]}
+        className="absolute overflow-hidden"
+        onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+        {isGlassEffectAPIAvailable() ? (
+          <AnimatedGlassView animatedProps={aprops as ViewStyle} style={style}>
+            {children}
+          </AnimatedGlassView>
+        ) : (
+          <View className="bg-surface-primary border-outline border" style={style}>
+            {children}
+          </View>
+        )}
+      </Animated.View>
+    </Modal>
+  );
+};
+
+export type MenuItemProps = {
+  Icon?: LucideIcon;
+  label: string;
+  disabled?: boolean;
+  onPress?: () => void;
+};
+
+Menu.Item = function MenuItem({ Icon, label, disabled = false, onPress }: MenuItemProps) {
+  const { onClose } = useMenuContext();
+
+  const handlePress = useCallback(() => {
+    if (disabled) return;
+    onPress?.();
+    onClose.current();
+  }, [disabled, onPress, onClose]);
+
+  const colors = useCSSVariables({ label: "--color-on-surface-primary" });
+
+  return (
+    <Pressable
+      onPress={handlePress}
+      disabled={disabled}
+      accessibilityRole="menuitem"
+      accessibilityState={{ disabled }}
+      className="active:bg-surface-tertiary/50 flex-row items-center gap-2.5 rounded-lg p-2.5 disabled:opacity-50">
+      <View className="size-4 items-center justify-center">
+        {Icon && <Icon size={16} color={colors.label as string} />}
+      </View>
+      <Text className="text-base" style={{ color: colors.label as string }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+};
+
+Menu.Separator = function MenuSeparator() {
+  return <View accessible={false} className="h-hairline bg-outline" />;
+};
+
+export default function Menu({ children }: { children: ReactNode }) {
+  const [opened, setOpened] = useState(false);
+
+  const triggerRef = useRef<View>(null);
+  const [triggerLayout, setTriggerLayout] = useState<TriggerLayout | null>(null);
+
+  const onClose = useRef<() => void>(() => {});
+
+  const open = useCallback(() => setOpened(true), []);
+  const close = useCallback(() => setOpened(false), []);
+
+  return (
+    <MenuContext.Provider
+      value={{
+        opened,
+        open,
+        close,
+        trigger: {
+          ref: triggerRef,
+          layout: triggerLayout,
+          setLayout: setTriggerLayout,
+        },
+        onClose,
+      }}>
+      {children}
+    </MenuContext.Provider>
+  );
+}
