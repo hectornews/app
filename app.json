@@ -6,8 +6,15 @@
     "scheme": "hector",
     "owner": "tnychn",
     "plugins": [
-      "expo-font",
       "expo-dev-client",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Lora-Bold.ttf"
+          ]
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -29,7 +36,9 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "dev.tnychn.app.hector",
