@@ -12,11 +12,13 @@ const callbackSetPlus = (info: CustomerInfo) => {
   store.set($_plus, entitled);
 };
 
-Purchases.setLogLevel(Purchases.LOG_LEVEL.WARN);
-if (Platform.OS === "ios") {
-  Purchases.configure({ apiKey: process.env.EXPO_PUBLIC_REVCAT_IOS_API_KEY ?? "" });
-}
-Purchases.getAppUserID().then(console.log); // DEBUG
+if (process.env.EXPO_PUBLIC_REVCAT_IOS_API_KEY) {
+  Purchases.setLogLevel(Purchases.LOG_LEVEL.WARN);
+  if (Platform.OS === "ios") {
+    Purchases.configure({ apiKey: process.env.EXPO_PUBLIC_REVCAT_IOS_API_KEY ?? "" });
+  }
+  Purchases.getAppUserID().then(console.log); // DEBUG
 
-Purchases.getCustomerInfo().then(callbackSetPlus);
-Purchases.addCustomerInfoUpdateListener(callbackSetPlus);
+  Purchases.getCustomerInfo().then(callbackSetPlus);
+  Purchases.addCustomerInfoUpdateListener(callbackSetPlus);
+}
