@@ -9,6 +9,8 @@ export class Worker {
 
   private client = axios.create({
     baseURL: process.env.EXPO_PUBLIC_WORKER_API_URL,
+    adapter: "fetch",
+    env: { fetch },
   });
 
   public constructor() {

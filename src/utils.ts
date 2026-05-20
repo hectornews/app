@@ -1,4 +1,4 @@
-import axios from "axios";
+import { fetch } from "react-native-nitro-fetch";
 import * as cheerio from "cheerio/slim";
 
 import { BASE_URL } from "~/client/utils";
@@ -18,10 +18,15 @@ export function getLinkFavicon(url: URL, size: number = 16): URL {
 }
 
 export async function fetchLinkThumbnail(url: URL): Promise<URL | null> {
-  const { data: html } = await axios.get(url.toString(), {
-    timeout: 2000,
-    responseType: "text",
-  });
+  const TIMEOUT = 2000;
+
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), TIMEOUT);
+
+  const res = await fetch(url, { signal: controller.signal });
+  if (!res.ok) return null;
+
+  const html = await res.text();
   const $ = cheerio.load(html);
   const source = $(`meta[property="og:image"]`).first().attr("content");
   return source ? new URL(source, url) : null;

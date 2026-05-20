@@ -1,3 +1,4 @@
+import { fetch } from "react-native-nitro-fetch";
 import axios from "axios";
 import * as z from "zod";
 
@@ -13,6 +14,8 @@ export default class Client {
   private client = axios.create({
     baseURL: Client.BASE_URL,
     responseType: "json",
+    adapter: "fetch",
+    env: { fetch },
   });
 
   private async fetch<T>(endpoint: string): Promise<T> {

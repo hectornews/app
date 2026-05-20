@@ -1,3 +1,4 @@
+import { fetch } from "react-native-nitro-fetch";
 import axios from "axios";
 import * as cheerio from "cheerio/slim";
 
@@ -18,6 +19,8 @@ export default class Client {
     baseURL: Client.BASE_URL,
     responseType: "text",
     withCredentials: true,
+    adapter: "fetch",
+    env: { fetch },
   });
 
   public constructor() {
