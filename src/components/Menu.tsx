@@ -14,6 +14,12 @@ import { type LucideIcon } from "lucide-react-native";
 
 import { useClassNameStyle, useColorVariables } from "~/hooks";
 
+const MENU_MIN_WIDTH = 160;
+const MENU_TRIGGER_GAP = -4;
+const SCREEN_PADDING = 8;
+const ANIMATION_DURATION = 150;
+const ANIMATION_SCALE = 0.8;
+
 type TriggerLayout = {
   x: number;
   y: number;
@@ -30,12 +36,12 @@ type MenuContextValue = {
     layout: TriggerLayout | null;
     setLayout: (layout: TriggerLayout) => void;
   };
-  onClose: React.RefObject<() => void>;
+  onClose: React.RefObject<() => Promise<unknown>>;
 };
 
 const MenuContext = createContext<MenuContextValue | null>(null);
 
-const useMenuContext = () => {
+const useMenu = () => {
   const context = useContext(MenuContext);
   if (context) return context;
   throw new Error("Menu components must be used inside <Menu>");
@@ -48,7 +54,7 @@ Menu.Trigger = function MenuTrigger({
   children: ReactNode;
   asChild?: boolean;
 }) {
-  const { open, trigger } = useMenuContext();
+  const { open, trigger } = useMenu();
 
   const handlePress = useCallback(() => {
     trigger.ref.current?.measure((_x, _y, width, height, x, y) => {
@@ -58,7 +64,7 @@ Menu.Trigger = function MenuTrigger({
   }, [open, trigger]);
 
   if (asChild && React.isValidElement(children)) {
-    const { onPress, ...props } = children.props as PressableProps;
+    const { onPress, onLongPress, ...props } = children.props as PressableProps;
     return (
       <View ref={trigger.ref} collapsable={false}>
         {React.cloneElement(children, {
@@ -67,6 +73,10 @@ Menu.Trigger = function MenuTrigger({
             handlePress();
             onPress?.(e);
           },
+          onLongPress: (e) => {
+            handlePress();
+            onLongPress?.(e);
+          },
         } as PressableProps)}
       </View>
     );
@@ -74,7 +84,9 @@ Menu.Trigger = function MenuTrigger({
 
   return (
     <View ref={trigger.ref} collapsable={false}>
-      <Pressable onPress={handlePress}>{children}</Pressable>
+      <Pressable onPress={handlePress} onLongPress={handlePress}>
+        {children}
+      </Pressable>
     </View>
   );
 };
@@ -82,15 +94,9 @@ Menu.Trigger = function MenuTrigger({
 const AnimatedGlassView = Animated.createAnimatedComponent(GlassView);
 
 Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
-  const MENU_MIN_WIDTH = 160;
-  const MENU_TRIGGER_GAP = -4;
-  const SCREEN_PADDING = 8;
-  const ANIMATION_DURATION = 150;
-  const ANIMATION_SCALE = 0.8;
+  const { opened, close, onClose, trigger } = useMenu();
 
-  const { opened, close, onClose, trigger } = useMenuContext();
-
-  const screen = useWindowDimensions();
+  const dimensions = useWindowDimensions();
 
   const opacity = useSharedValue(0);
   const scale = useSharedValue(0.9);
@@ -105,13 +111,16 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
   }, [opacity, scale]);
 
   const handleClose = useCallback(() => {
-    opacity.set(withTiming(0, { duration: ANIMATION_DURATION }));
-    scale.set(
-      withTiming(ANIMATION_SCALE, { duration: ANIMATION_DURATION }, (finished) => {
-        if (finished) scheduleOnRN(setVisible, false);
-      }),
-    );
-    close();
+    return new Promise((resolve) => {
+      const callback = (finished?: boolean) => {
+        if (!finished) return;
+        scheduleOnRN(setVisible, false);
+        scheduleOnRN(resolve, true);
+      };
+      opacity.set(withTiming(0, { duration: ANIMATION_DURATION }));
+      scale.set(withTiming(ANIMATION_SCALE, { duration: ANIMATION_DURATION }, callback));
+      close();
+    });
   }, [close, opacity, scale]);
 
   useEffect(() => {
@@ -122,7 +131,8 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
   const positions: Partial<{ top: number; left: number }> = {};
 
   if (trigger.layout) {
-    const spaceBelow = screen.height - (trigger.layout.y + trigger.layout.height) - SCREEN_PADDING;
+    const spaceBelow =
+      dimensions.height - (trigger.layout.y + trigger.layout.height) - SCREEN_PADDING;
     const spaceAbove = trigger.layout.y - SCREEN_PADDING;
     const flipped = layout.height > 0 && spaceBelow < layout.height && spaceAbove > spaceBelow;
 
@@ -132,7 +142,7 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
 
     positions.left = Math.min(
       Math.max(trigger.layout.x, SCREEN_PADDING),
-      screen.width - Math.max(layout.width, MENU_MIN_WIDTH) - SCREEN_PADDING,
+      dimensions.width - Math.max(layout.width, MENU_MIN_WIDTH) - SCREEN_PADDING,
     );
   }
 
@@ -146,6 +156,8 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
   }));
 
   const style = useClassNameStyle("rounded-2xl p-2.5");
+
+  if (!visible) return null;
 
   return (
     <Modal
@@ -181,13 +193,16 @@ export type MenuItemProps = {
 };
 
 Menu.Item = function MenuItem({ Icon, label, disabled = false, onPress }: MenuItemProps) {
-  const { onClose } = useMenuContext();
+  const { onClose } = useMenu();
 
   const handlePress = useCallback(() => {
     if (disabled) return;
-    onPress?.();
-    onClose.current();
-  }, [disabled, onPress, onClose]);
+    onClose.current().finally(
+      () =>
+        // FIXME(iOS): workaround to resolve conflicts of React Native Modal with Share and WebBrowser;
+        setTimeout(() => onPress?.(), 250), // add an extra 250ms delay just to be safe
+    );
+  }, [disabled, onClose, onPress]);
 
   const colors = useColorVariables();
 
@@ -218,13 +233,13 @@ export default function Menu({ children }: { children: ReactNode }) {
   const triggerRef = useRef<View>(null);
   const [triggerLayout, setTriggerLayout] = useState<TriggerLayout | null>(null);
 
-  const onClose = useRef<() => void>(() => {});
+  const onClose = useRef<() => Promise<unknown>>(async () => {});
 
   const open = useCallback(() => setOpened(true), []);
   const close = useCallback(() => setOpened(false), []);
 
   return (
-    <MenuContext.Provider
+    <MenuContext
       value={{
         opened,
         open,
@@ -237,6 +252,6 @@ export default function Menu({ children }: { children: ReactNode }) {
         onClose,
       }}>
       {children}
-    </MenuContext.Provider>
+    </MenuContext>
   );
 }

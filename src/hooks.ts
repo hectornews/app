@@ -143,7 +143,7 @@ export const useOpenLink = () => {
         controlsColor: theme.colors.primary,
         dismissButtonStyle: "close",
         enableBarCollapsing: true,
-        presentationStyle: WebBrowser.WebBrowserPresentationStyle.OVER_FULL_SCREEN,
+        presentationStyle: WebBrowser.WebBrowserPresentationStyle.AUTOMATIC,
       });
     } else {
       Linking.openURL(url.toString());
