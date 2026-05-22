@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 
-import PressableScale from "~/components/PressableScale";
+import { PressableScale } from "~/components";
 import { Emitter, EventType } from "~/event";
 import type { TabsParamList } from "~/navigation.types";
 

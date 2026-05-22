@@ -1,10 +1,11 @@
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { useTheme } from "@react-navigation/native";
+import * as Haptics from "expo-haptics";
 import { CheckIcon, ChevronDown } from "lucide-react-native";
 
-import { IconMenuButton, Menu } from "~/components";
-import { useCSSVariables } from "~/hooks";
+import { Menu } from "~/components";
+import { useColorVariables } from "~/hooks";
 
 import { FEED_TITLES, FEEDS, type Feed } from "./feeds";
 import { Filter, FILTER_ICONS } from "./filter";
@@ -29,7 +30,6 @@ export default function Header({
   const outerStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -delta.value }],
   }));
-
   const innerStyle = useAnimatedStyle(() => ({
     opacity: interpolate(delta.value, [0, HEIGHT], [1, 0]),
   }));
@@ -40,8 +40,8 @@ export default function Header({
         className="top-safe absolute w-full"
         style={[{ height: HEIGHT, backgroundColor: theme.colors.card }, outerStyle]}>
         <Animated.View
-          className="border-b-hairline border-outline h-full flex-row items-center justify-between px-4 py-2"
-          style={innerStyle}>
+          className="border-b-hairline h-full flex-row items-center justify-between px-4 py-2"
+          style={[{ borderColor: theme.colors.border }, innerStyle]}>
           <FeedMenu value={feed} onChange={onFeedChange} />
           <FilterMenu value={filter} onChange={onFilterChange} />
         </Animated.View>
@@ -51,7 +51,7 @@ export default function Header({
 }
 
 const FeedMenu = ({ value, onChange }: { value: Feed; onChange: (feed: Feed) => void }) => {
-  const colors = useCSSVariables({ icon: "--color-on-surface-ghost" });
+  const colors = useColorVariables();
   return (
     <Menu>
       <Menu.Trigger>
@@ -63,7 +63,7 @@ const FeedMenu = ({ value, onChange }: { value: Feed; onChange: (feed: Feed) => 
             )}>
             {value === "top" ? "Hacker News" : FEED_TITLES[value]}
           </Text>
-          <ChevronDown size={18} color={colors.icon as string} />
+          <ChevronDown size={18} color={colors.ghostOnSurface} />
         </View>
       </Menu.Trigger>
       <Menu.Modal>
@@ -81,16 +81,27 @@ const FeedMenu = ({ value, onChange }: { value: Feed; onChange: (feed: Feed) => 
 };
 
 const FilterMenu = ({ value, onChange }: { value: Filter; onChange: (filter: Filter) => void }) => {
+  const colors = useColorVariables();
+  const Icon = FILTER_ICONS[value];
   return (
-    <IconMenuButton Icon={FILTER_ICONS[value]}>
-      {Object.values(Filter).map((filter) => (
-        <Menu.Item
-          key={filter}
-          label={filter.titlecase()}
-          Icon={filter === value ? CheckIcon : undefined}
-          onPress={() => onChange(filter)}
-        />
-      ))}
-    </IconMenuButton>
+    <Menu>
+      <Menu.Trigger asChild>
+        <Pressable
+          className="active:bg-surface-secondary size-8.5 items-center justify-center rounded-lg"
+          onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)}>
+          <Icon size={18} color={colors.secondaryOnSurface} />
+        </Pressable>
+      </Menu.Trigger>
+      <Menu.Modal>
+        {Object.values(Filter).map((filter) => (
+          <Menu.Item
+            key={filter}
+            label={filter.titlecase()}
+            Icon={filter === value ? CheckIcon : undefined}
+            onPress={() => onChange(filter)}
+          />
+        ))}
+      </Menu.Modal>
+    </Menu>
   );
 };
