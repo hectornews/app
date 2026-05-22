@@ -83,7 +83,7 @@ const AnimatedGlassView = Animated.createAnimatedComponent(GlassView);
 
 Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
   const MENU_MIN_WIDTH = 160;
-  const MENU_TRIGGER_GAP = -12;
+  const MENU_TRIGGER_GAP = -4;
   const SCREEN_PADDING = 8;
   const ANIMATION_DURATION = 150;
   const ANIMATION_SCALE = 0.8;
@@ -96,7 +96,7 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
   const scale = useSharedValue(0.9);
 
   const [visible, setVisible] = useState(false);
-  const [height, setHeight] = useState(0);
+  const [layout, setLayout] = useState({ width: 0, height: 0 });
 
   const handleOpen = useCallback(() => {
     setVisible(true);
@@ -124,15 +124,15 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
   if (trigger.layout) {
     const spaceBelow = screen.height - (trigger.layout.y + trigger.layout.height) - SCREEN_PADDING;
     const spaceAbove = trigger.layout.y - SCREEN_PADDING;
-    const flipped = height > 0 && spaceBelow < height && spaceAbove > spaceBelow;
+    const flipped = layout.height > 0 && spaceBelow < layout.height && spaceAbove > spaceBelow;
 
     positions.top = flipped
-      ? trigger.layout.y - height - MENU_TRIGGER_GAP
+      ? trigger.layout.y - layout.height - MENU_TRIGGER_GAP
       : trigger.layout.y + trigger.layout.height + MENU_TRIGGER_GAP;
 
     positions.left = Math.min(
       Math.max(trigger.layout.x, SCREEN_PADDING),
-      screen.width - MENU_MIN_WIDTH - SCREEN_PADDING,
+      screen.width - Math.max(layout.width, MENU_MIN_WIDTH) - SCREEN_PADDING,
     );
   }
 
@@ -158,7 +158,7 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
       <Animated.View
         style={[astyle, { minWidth: MENU_MIN_WIDTH, ...positions }]}
         className="absolute overflow-hidden"
-        onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+        onLayout={(e) => setLayout(e.nativeEvent.layout)}>
         {isGlassEffectAPIAvailable() ? (
           <AnimatedGlassView animatedProps={aprops as ViewStyle} style={style}>
             {children}
