@@ -8,24 +8,20 @@ import {
   useMutation,
   useQueries,
   useQuery,
-} from "@tanstack/react-query";
-import type {
-  DefaultError,
-  InfiniteData,
-  QueryKey,
-  UseInfiniteQueryOptions,
-  UseInfiniteQueryResult,
+  type DefaultError,
+  type InfiniteData,
+  type QueryKey,
+  type UseInfiniteQueryOptions,
+  type UseInfiniteQueryResult,
 } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import * as z from "zod";
 
-import { StorageKey } from "~/store";
-import { $user } from "~/store/auth";
-import { useFavoriteToggle, useUpvoteToggle } from "~/store/list";
+import { $user, StorageKey, useFavoriteToggle, useUpvoteToggle } from "~/store";
 
-import $client from ".";
+import $client from "./client";
+import { Tag } from "./models";
 import type { Feed, Item, ProfileList, Search, Submission, Vote } from "./models";
-import { Tag } from "./types";
 import $worker from "./worker";
 
 const BATCH_SIZE = 10;
@@ -263,14 +259,14 @@ const useProfileListSyncQuery = (list: ProfileList) => {
       queryKey: [list, "@sync", { tag, username: user?.username }],
       queryFn: async () => {
         const next = $client.listProfileListItems(list, tag, user?.username ?? "");
+        const responses = [];
         let page = 0;
         let more = true;
-        const responses = [];
         while (more) {
           const response = await next(page);
-          page++;
-          more = response.more;
           responses.push(response);
+          more = response.more;
+          page++;
         }
         client.setQueryData([list, { tag, username: user?.username }], {
           pages: responses,
@@ -286,15 +282,12 @@ const useProfileListSyncQuery = (list: ProfileList) => {
 
   return useQueries({
     queries: [queryProfileListSyncOptions("stories"), queryProfileListSyncOptions("comments")],
-    combine: (results) => {
-      const [stories, comments] = results;
-      return {
-        stories,
-        comments,
-        data: [...(stories.data ?? []), ...(comments.data ?? [])],
-        isSuccess: stories.isSuccess && comments.isSuccess,
-      };
-    },
+    combine: ([stories, comments]) => ({
+      stories,
+      comments,
+      data: [...(stories.data ?? []), ...(comments.data ?? [])],
+      isSuccess: stories.isSuccess && comments.isSuccess,
+    }),
   });
 };
 

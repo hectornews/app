@@ -8,7 +8,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Uniwind } from "uniwind";
 
-import { client } from "~/client/hooks";
+import { client } from "~/client";
 import { useNavigationTheme } from "~/hooks";
 import type { RootStackParamList } from "~/navigation.types";
 

@@ -6,9 +6,9 @@ import {
   StarIcon,
 } from "lucide-react-native";
 
-import { Feed } from "~/client/models";
+import { Feed } from "~/client";
 
-export { Feed } from "~/client/models";
+export { Feed } from "~/client";
 
 export const FEEDS: Feed[] = Object.values(Feed);
 

@@ -2,8 +2,8 @@ import { useCallback, useMemo } from "react";
 import { useMMKVObject } from "react-native-mmkv";
 import { useAtomValue } from "jotai";
 
-import { storage, StorageKey } from ".";
 import { $user } from "./auth";
+import { storage, StorageKey } from "./store";
 
 const useList = <T>(key: StorageKey) => {
   const user = useAtomValue($user);

@@ -1,8 +1,7 @@
 import Purchases from "react-native-purchases";
 import axios from "axios";
 
-import { store } from "~/store";
-import { $user } from "~/store/auth";
+import { $user, store } from "~/store";
 
 export class Worker {
   public static instance = new Worker();

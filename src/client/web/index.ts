@@ -2,12 +2,11 @@ import { fetch } from "react-native-nitro-fetch";
 import axios from "axios";
 import * as cheerio from "cheerio/slim";
 
-import { store } from "~/store";
-import { $user } from "~/store/auth";
+import { $user, store } from "~/store";
 import { isInternalLink } from "~/utils";
 
-import { Tag } from "../types";
 import { BASE_URL } from "../utils";
+import { Tag } from "./models";
 import type { Comment, Page, ProfileList, Story, Submission, Vote } from "./models";
 
 export * from "./models";

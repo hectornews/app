@@ -2,13 +2,13 @@ import { startTransition, useCallback, useDeferredValue, useMemo, useOptimistic 
 import { useMMKVObject } from "react-native-mmkv";
 import * as z from "zod";
 
-import { storage, StorageKey } from ".";
+import { storage, StorageKey } from "./store";
 
 export const SettingsKey = {
   InterfaceAppearance: "interface.appearance",
   LinkUseInAppBrowser: "link.useInAppBrowser",
   StoryShowThumbnail: "story.showThumbnail",
-  StoryShowTeleprompter: "story.showTeleprompter",
+  StoryShowBanner: "story.showBanner",
   StoryShowSummary: "story.showSummary",
   CommentShowJumper: "comment.showJumper",
   CommentUseCollapseJump: "comment.useCollapseJump",
@@ -22,7 +22,7 @@ export const Settings = z.object({
   [SettingsKey.InterfaceAppearance]: z.enum(["system", "light", "dark"]).default("system"),
   [SettingsKey.LinkUseInAppBrowser]: z.boolean().default(true),
   [SettingsKey.StoryShowThumbnail]: z.boolean().default(true),
-  [SettingsKey.StoryShowTeleprompter]: z.boolean().default(true),
+  [SettingsKey.StoryShowBanner]: z.boolean().default(true),
   [SettingsKey.StoryShowSummary]: z.boolean().default(true),
   [SettingsKey.CommentShowJumper]: z.boolean().default(true),
   [SettingsKey.CommentUseCollapseJump]: z.boolean().default(true),

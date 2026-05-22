@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import Purchases, { type CustomerInfo } from "react-native-purchases";
 import { atom } from "jotai";
 
-import { store } from ".";
+import { store } from "./store";
 
 const $_plus = atom(false);
 export const $plus = atom((get) => get($_plus));

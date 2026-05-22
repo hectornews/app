@@ -6,7 +6,7 @@ import moment from "moment";
 
 import { BASE_URL } from "~/client/utils";
 
-import { storage, StorageKey } from ".";
+import { storage, StorageKey } from "./store";
 
 const COOKIE_NAME = "user";
 

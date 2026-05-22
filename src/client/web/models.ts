@@ -1,3 +1,11 @@
+/* eslint-disable @typescript-eslint/no-redeclare */
+
+export const Tag = {
+  Stories: "stories",
+  Comments: "comments",
+} as const;
+export type Tag = (typeof Tag)[keyof typeof Tag];
+
 export type ProfileList = "favorites" | "upvoted";
 
 export type Vote = "up" | "un";

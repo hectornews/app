@@ -7,7 +7,7 @@ import { countChildren } from "./utils";
 
 export { Search } from "./algolia";
 export { Feed, type Profile } from "./firebase";
-export type { ProfileList, Vote, Submission } from "./web";
+export { type ProfileList, type Vote, type Submission, Tag } from "./web";
 
 const _Story = Algolia.Story.extend({
   comments: z.number().optional(),
