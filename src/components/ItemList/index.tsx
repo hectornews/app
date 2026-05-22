@@ -8,7 +8,7 @@ import {
   type ListRenderItem,
 } from "@shopify/flash-list";
 
-import { isItemStory, type Item, type Story } from "~/client/models";
+import { isItemStory, type Item, type Story } from "~/client";
 
 import QueryState from "../QueryState";
 import Spinner from "../Spinner";
@@ -38,10 +38,9 @@ export default function ItemList<T extends Item>({
 }: ItemListProps<T>) {
   const [refreshing, setRefreshing] = useState(false);
 
-  items = items.filter((item, index) => renderItemPredicate?.(item, index) ?? true);
-
   const renderItem: ListRenderItem<T> = useCallback(
     ({ item, index }) => {
+      if (!(renderItemPredicate?.(item, index) ?? true)) return null;
       const props = extraItemProps?.(item, index);
       return (
         <>
@@ -55,7 +54,7 @@ export default function ItemList<T extends Item>({
         </>
       );
     },
-    [extraItemProps],
+    [extraItemProps, renderItemPredicate],
   );
 
   return (
@@ -90,7 +89,9 @@ export default function ItemList<T extends Item>({
             <Spinner />
           </View>
         ) : !infiniteQuery.hasNextPage && items.length > 0 ? (
-          <Text className="my-5 text-center text-sm font-medium text-neutral-500">– END –</Text>
+          <Text className="text-on-surface-ghost my-5 text-center text-sm font-medium">
+            – END –
+          </Text>
         ) : null
       }
       {...props}

@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from "react";
-import { Platform } from "react-native";
 import PagerView from "react-native-pager-view";
 import {
   clamp,
@@ -9,7 +8,7 @@ import {
 } from "react-native-reanimated";
 import { type FlashListRef } from "@shopify/flash-list";
 
-import type { Story } from "~/client/models";
+import { type Story } from "~/client";
 import { useSetNavigationOptions, useTabPressEffect } from "~/hooks";
 import { Feed, FEEDS, Filter, Header, List } from "~/screens/homefeed";
 import { HEIGHT as HEADER_HEIGHT } from "~/screens/homefeed/Header";
@@ -19,14 +18,7 @@ export default function HomeScreen() {
   const [filter, setFilter] = useState<Filter>(Filter.All);
 
   const pager = useRef<PagerView>(null);
-  const lists = useRef<Record<Feed, FlashListRef<Story> | null>>({
-    [Feed.Top]: null,
-    [Feed.New]: null,
-    [Feed.Best]: null,
-    [Feed.Ask]: null,
-    [Feed.Show]: null,
-    [Feed.Job]: null,
-  });
+  const lists = useRef<Partial<Record<Feed, FlashListRef<Story> | null>>>({});
 
   const offset = useSharedValue(0);
   const delta = useSharedValue(0);
@@ -52,7 +44,7 @@ export default function HomeScreen() {
 
   useTabPressEffect(() => {
     lists.current[feed]?.scrollToOffset({
-      offset: Platform.OS === "ios" ? -HEADER_HEIGHT : 0,
+      offset: -HEADER_HEIGHT,
       animated: true,
     });
   });
@@ -92,7 +84,7 @@ export default function HomeScreen() {
               feed={f}
               filter={filter}
               active={feed === f}
-              onAnimatedScroll={Platform.select({ ios: handleAnimatedListScroll })}
+              onAnimatedScroll={handleAnimatedListScroll}
             />
           )),
         [feed, filter, handleAnimatedListScroll],

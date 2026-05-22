@@ -1,12 +1,10 @@
 import { useMemo } from "react";
-import { Platform } from "react-native";
 import Animated, { type ScrollHandlerProcessed } from "react-native-reanimated";
 import { type FlashListRef } from "@shopify/flash-list";
 
-import { useFeedItemsQuery } from "~/client/hooks";
-import type { Item, Story } from "~/client/models";
+import { useFeedItemsQuery, type Item, type Story } from "~/client";
 import { ItemList } from "~/components";
-import { useReads } from "~/store/list";
+import { useReads } from "~/store";
 
 import { type Feed } from "./feeds";
 import { Filter } from "./filter";
@@ -31,26 +29,25 @@ export default function List({
 
   const { queryFeed, queryItems } = useFeedItemsQuery(active ? feed : undefined);
 
-  const stories = useMemo(() => queryItems.data?.pages.flat() ?? [], [queryItems.data]);
+  const items = useMemo(() => queryItems.data?.pages.flat() ?? [], [queryItems.data]);
 
   return (
     <AnimatedItemList
       ref={ref as React.Ref<FlashListRef<Item>>}
-      items={stories}
+      items={items}
       infiniteQuery={queryItems}
       dependentQueries={[queryFeed]}
       extraItemProps={(_item, index) => ({
         index, // show index
         feed, // include feed
       })}
-      renderItemPredicate={(item) =>
-        filter === Filter.All || (filter === Filter.Unread && !reads.includes(item.id))
+      renderItemPredicate={
+        filter === Filter.Unread ? (item) => !reads.includes(item.id) : undefined
       }
       onScroll={onAnimatedScroll}
-      contentInset={{ top: Platform.select({ ios: HEADER_HEIGHT }) }}
+      contentInset={{ top: HEADER_HEIGHT }}
       initialScrollIndex={0}
-      // iOS: ensure scroll position starts below header
-      initialScrollIndexParams={{ viewOffset: Platform.select({ ios: -HEADER_HEIGHT }) }}
+      initialScrollIndexParams={{ viewOffset: -HEADER_HEIGHT }} // ensure scroll position starts below header
       onEndReachedThreshold={1}
     />
   );
