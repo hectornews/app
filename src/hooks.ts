@@ -162,11 +162,11 @@ export const useLinkThumbnail = (url?: URL): URL | undefined => {
   return thumbnail?.protocol === "https:" ? thumbnail : undefined;
 };
 
-export const usePushItem = (): ((id: number, feed?: Feed, index?: number) => void) => {
+export const usePushItem = (): ((params: { id: number; feed?: Feed; index?: number }) => void) => {
   const navigation = useNavigation<any>();
   const isFocused = useIsFocused();
-  return (id: number, feed?: Feed, index?: number) =>
-    isFocused && navigation.push("Item", { item: id, feed: feed ?? "", index: index ?? "" });
+  return (params: { id: number; feed?: Feed; index?: number }) =>
+    isFocused && navigation.push("Item", params);
 };
 
 export const usePushProfile = (): ((username: string) => void) => {

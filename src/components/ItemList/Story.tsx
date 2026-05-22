@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, TouchableOpacity, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
@@ -17,22 +17,19 @@ import {
 import moment from "moment";
 import { withUniwind } from "uniwind";
 
-import type { Feed, Story } from "~/client/models";
+import { type Feed, type Story } from "~/client";
 import { BASE_URL } from "~/client/utils";
 import {
-  useCSSVariables,
+  useColorVariables,
   useLinkThumbnail,
   useOpenLink,
   usePushItem,
   usePushProfile,
   useShareLink,
 } from "~/hooks";
-import { $user } from "~/store/auth";
-import { useBookmarkToggle, useReadToggle } from "~/store/list";
-import { SettingsKey, useSetting } from "~/store/settings";
+import { $user, SettingsKey, useBookmarkToggle, useReadToggle, useSetting } from "~/store";
 import { getItemInternalLink, isInternalLink } from "~/utils";
 
-import IconMenuButton from "../IconMenuButton";
 import Menu from "../Menu";
 
 const StyledImage = withUniwind(Image);
@@ -50,14 +47,14 @@ const ItemListStory = memo(function ItemListStory({
   feed,
   showThumbnail,
 }: ItemListStoryProps) {
+  const user = useAtomValue($user);
+
   const isFocused = useIsFocused();
 
   const openLink = useOpenLink();
   const shareLink = useShareLink();
   const pushItem = usePushItem();
   const pushProfile = usePushProfile();
-
-  const user = useAtomValue($user);
 
   const [read, toggleRead] = useReadToggle(story.id);
   const [bookmarked, toggleBookmark] = useBookmarkToggle(story.id);
@@ -69,19 +66,16 @@ const ItemListStory = memo(function ItemListStory({
   const thumbnail = useLinkThumbnail(showThumbnail ? url : undefined);
 
   const handlePress = (open: boolean) => {
-    pushItem(story.id, feed, index);
+    pushItem({ id: story.id, feed, index });
     if (open && url) openLink(url);
   };
 
-  const colors = useCSSVariables({
-    icon: "--color-on-surface-secondary",
-    iconBookmark: "--color-amber-500",
-  });
+  const colors = useColorVariables();
 
   return (
     <Pressable
       className={cn(
-        "active:bg-surface-secondary flex-row items-center gap-5 px-4 py-3",
+        "active:bg-surface-secondary flex-row items-center gap-5 px-4 py-2.5",
         read && "opacity-50",
       )}
       disabled={!isFocused}
@@ -100,98 +94,104 @@ const ItemListStory = memo(function ItemListStory({
             {url ? url.hostname : BASE_URL.hostname}
           </Text>
         </Text>
-        <Text className="text-on-surface-primary text-lg font-bold">{story.title}</Text>
+        <Text className="text-on-surface-primary font-display text-lg/6">{story.title}</Text>
         {showThumbnail && (
           <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
-            {moment(story.created_at).fromNow()}
-            {" • "}
+            {`${moment(story.created_at).fromNow()} • `}
             <Text onPress={() => pushProfile(story.author)} onLongPress={() => {}}>
               {story.author}
             </Text>
           </Text>
         )}
-        <View className={cn("mt-1.5 flex-row items-center justify-between")}>
+        <View className="flex-row items-center justify-between">
           {story.type !== "job" && (
             <Pressable
               hitSlop={8}
               onPress={() => {}}
               onLongPress={() => {}}
               delayLongPress={250}
-              className="flex-row items-center gap-3.5">
-              <Pressable
-                hitSlop={8}
-                disabled={!user}
-                onPress={() => {
-                  // handleVote();
-                  // if (!upvoted) {
-                  //   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                  // }
-                }}
-                onLongPress={() => {}}
-                delayLongPress={250}
-                className="flex-row items-center gap-1">
-                <ArrowUpIcon
-                  size={20}
-                  color={colors.icon as string}
-                  // strokeWidth={expired ? 2.5 : 2}
-                  // style={tw.style(upvoted ? "text-orange-500" : "text-black dark:text-white/90")}
-                />
-                <Text
-                  className={cn(
-                    "text-on-surface-secondary text-sm font-medium",
-                    // upvoted ? "text-orange-500" : "text-black dark:text-white/90",
-                    // expired && "font-bold",
-                  )}>
-                  {story.points.humanize()}
-                </Text>
-              </Pressable>
-              <View className="flex-row items-center gap-1">
-                <MessageCircleIcon size={20} color={colors.icon as string} />
-                <Text className="text-on-surface-secondary text-sm font-medium">
-                  {story.comments.humanize()}
-                </Text>
+              className="flex-row gap-2.5">
+              <View className="flex-row items-center gap-4">
+                <Pressable
+                  hitSlop={8}
+                  disabled={!user}
+                  onPress={() => {
+                    // handleVote();
+                    // if (!upvoted) {
+                    //   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                    // }
+                  }}
+                  onLongPress={() => {}}
+                  delayLongPress={250}
+                  className="flex-row items-center gap-1">
+                  <ArrowUpIcon
+                    size={20}
+                    color={colors.secondaryOnSurface}
+                    // strokeWidth={expired ? 2.5 : 2}
+                    // style={tw.style(upvoted ? "text-orange-500" : "text-black dark:text-white/90")}
+                  />
+                  <Text
+                    className={cn(
+                      "text-on-surface-secondary text-sm font-medium",
+                      // upvoted ? "text-orange-500" : "text-black dark:text-white/90",
+                      // expired && "font-bold",
+                    )}>
+                    {story.points.humanize()}
+                  </Text>
+                </Pressable>
+                <View className="flex-row items-center gap-1">
+                  <MessageCircleIcon size={20} color={colors.secondaryOnSurface} />
+                  <Text className="text-on-surface-secondary text-sm font-medium">
+                    {story.comments.humanize()}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  hitSlop={8}
+                  activeOpacity={0.75}
+                  onPress={() => {
+                    toggleBookmark();
+                    if (!bookmarked) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  }}
+                  onLongPress={() => {}}
+                  delayLongPress={250}>
+                  <BookmarkIcon
+                    size={20}
+                    color={bookmarked ? colors.iconBookmark : colors.secondaryOnSurface}
+                    fill={bookmarked ? colors.iconBookmark : "transparent"}
+                  />
+                </TouchableOpacity>
               </View>
-              <Pressable
-                hitSlop={8}
-                onPress={() => {
-                  toggleBookmark();
-                  if (!bookmarked) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                }}
-                onLongPress={() => {}}
-                delayLongPress={250}
-                className="active:opacity-75">
-                <BookmarkIcon
-                  size={20}
-                  color={(bookmarked ? colors.iconBookmark : colors.icon) as string}
-                  fill={bookmarked ? (colors.iconBookmark as string) : "transparent"}
-                />
-              </Pressable>
-              <IconMenuButton
-                hitSlop={8}
-                Icon={EllipsisIcon}
-                className="size-auto active:bg-transparent">
-                <Menu.Item
-                  Icon={bookmarked ? BookmarkOffIcon : BookmarkIcon}
-                  label={bookmarked ? "Unbookmark" : "Bookmark"}
-                  onPress={() => toggleBookmark()}
-                />
-                <Menu.Item
-                  Icon={read ? EyeOffIcon : EyeIcon}
-                  label={read ? "Mark as Unread" : "Mark as Read"}
-                  onPress={() => toggleRead()}
-                />
-                <Menu.Item
-                  Icon={ShareIcon}
-                  label="Share HN Link"
-                  onPress={() => shareLink(getItemInternalLink(story.id))}
-                />
-              </IconMenuButton>
+              <Menu>
+                <Menu.Trigger asChild>
+                  <Pressable
+                    className="active:bg-surface-secondary size-8 items-center justify-center rounded-lg"
+                    onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)}>
+                    <EllipsisIcon size={18} color={colors.secondaryOnSurface} />
+                  </Pressable>
+                </Menu.Trigger>
+                <Menu.Modal>
+                  <Menu.Item
+                    Icon={bookmarked ? BookmarkOffIcon : BookmarkIcon}
+                    label={bookmarked ? "Unbookmark" : "Bookmark"}
+                    onPress={() => toggleBookmark()}
+                  />
+                  <Menu.Item
+                    Icon={read ? EyeOffIcon : EyeIcon}
+                    label={read ? "Mark as Unread" : "Mark as Read"}
+                    onPress={() => toggleRead()}
+                  />
+                  <Menu.Item
+                    Icon={ShareIcon}
+                    label="Share HN Link"
+                    onPress={() => shareLink(getItemInternalLink(story.id))}
+                  />
+                </Menu.Modal>
+              </Menu>
             </Pressable>
           )}
           {!showThumbnail && (
             <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
-              {moment(story.created_at).fromNow()}
-              {" • "}
+              {`${moment(story.created_at).fromNow()} • `}
               <Text onPress={() => pushProfile(story.author)} onLongPress={() => {}}>
                 {story.author}
               </Text>
