@@ -1,17 +1,14 @@
 import { ActivityIndicator, Platform, type ActivityIndicatorProps } from "react-native";
 
-import { useCSSVariables } from "~/hooks";
+import { useColorVariables } from "~/hooks";
 
 export default function Spinner(props: ActivityIndicatorProps) {
-  const colors = useCSSVariables({
-    ios: "--color-on-surface-ghost",
-    android: "--color-accent",
-  });
+  const colors = useColorVariables();
   return (
     <ActivityIndicator
       color={Platform.select({
-        ios: colors.ios as string,
-        android: colors.android as string,
+        ios: colors.ghostOnSurface,
+        android: colors.accent,
       })}
       {...props}
     />

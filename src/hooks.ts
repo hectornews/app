@@ -13,54 +13,100 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { type ClassValue } from "clsx";
-import { useCSSVariable, useResolveClassNames } from "uniwind";
+import { Uniwind, useCSSVariable, useResolveClassNames } from "uniwind";
 
-import { type Feed } from "~/client/models";
-import { SettingsKey, useSetting } from "~/store/settings";
+import { type Feed } from "~/client";
+import { SettingsKey, useSetting } from "~/store";
 
 import { Emitter, EventType } from "./event";
 import { fetchLinkThumbnail } from "./utils";
+
+export const useMergedProps = <T extends Record<string, any>>(
+  ...allProps: (T | null | undefined)[]
+): T =>
+  useMemo(() => {
+    const merged: any = {};
+    for (const props of allProps) {
+      if (!props) continue;
+      for (const [key, value] of Object.entries(props)) {
+        if (value === undefined || value === null) continue;
+        if (key === "className") {
+          merged.className = cn(merged.className, value);
+        } else if (key === "style") {
+          if (!Array.isArray(merged.style)) merged.style = [];
+          merged.style.push(...(Array.isArray(value) ? value : [value]));
+        } else if (typeof value === "function" && /^on[A-Z]/.test(key)) {
+          const existing = merged[key] as ((...args: unknown[]) => void) | undefined;
+          merged[key] = existing
+            ? (...args: unknown[]) => {
+                existing(...args);
+                value(...args);
+              }
+            : value;
+        } else {
+          merged[key] = value;
+        }
+      }
+    }
+    return merged satisfies T;
+  }, [allProps]);
 
 export const useClassNameStyle = (...inputs: ClassValue[]) => {
   return useResolveClassNames(cn(...inputs));
 };
 
-export const useCSSVariables = <T extends Record<string, string>>(variables: T) => {
+export const useCSSVariables = <
+  T extends Record<string, string>,
+  R extends Record<keyof T, string | number> = { [K in keyof T]: string },
+>(
+  variables: T,
+): R => {
   const keys = Object.keys(variables) as (keyof T)[];
   const values = useCSSVariable(keys.map((key) => variables[key]));
-  return keys.reduce(
-    (result, key, index) => {
-      result[key] = values[index]!;
-      return result;
-    },
-    {} as { [K in keyof T]: string | number },
-  );
+  return keys.reduce((result, key, index) => {
+    result[key] = values[index]! as R[keyof T];
+    return result;
+  }, {} as R);
+};
+
+export const useColorVariables = <T extends Record<string, string>>(extend?: T) => {
+  const variables = {
+    // @layer theme
+    accent: "--color-accent",
+    primarySurface: "--color-surface-primary",
+    secondarySurface: "--color-surface-secondary",
+    tertiarySurface: "--color-surface-tertiary",
+    primaryOnSurface: "--color-on-surface-primary",
+    secondaryOnSurface: "--color-on-surface-secondary",
+    ghostOnSurface: "--color-on-surface-ghost",
+    outline: "--color-outline",
+    // @theme static
+    iconBookmark: "--color-icon-bookmark",
+    iconFavorite: "--color-icon-favorite",
+  } as const;
+  const normalized = (Object.keys(extend ?? []) as (keyof T)[]).reduce((result, key) => {
+    result[key] = `--color-${extend![key]}` as T[keyof T];
+    return result;
+  }, {} as T);
+  return useCSSVariables<typeof variables & T>({ ...variables, ...(normalized satisfies T) });
 };
 
 export const useNavigationTheme = () => {
   const scheme = useColorScheme();
-
-  const theme = useCSSVariables({
-    primary: "--color-accent",
-    surface: "--color-surface-primary",
-    text: "--color-on-surface-primary",
-    border: "--color-outline",
-    notification: "--color-red-500",
-  });
-
+  const colors = useColorVariables();
   return useMemo(() => {
     return {
       ...(scheme === "dark" ? NavigationDarkTheme : NavigationDefaultTheme),
       colors: {
-        primary: theme.primary as string,
-        background: theme.surface as string,
-        card: theme.surface as string,
-        text: theme.text as string,
-        border: theme.border as string,
-        notification: theme.notification as string,
+        primary: colors.accent,
+        background: colors.primarySurface,
+        card: colors.primarySurface,
+        text: colors.primaryOnSurface,
+        border: colors.outline,
+        notification: Uniwind.getCSSVariable("--color-red-500")! as string,
       },
     } as Theme;
-  }, [scheme, theme]);
+  }, [scheme, colors]);
 };
 
 export const useTabPressEffect = (callback: () => void) => {

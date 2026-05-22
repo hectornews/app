@@ -12,7 +12,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { GlassView, isGlassEffectAPIAvailable } from "expo-glass-effect";
 import { type LucideIcon } from "lucide-react-native";
 
-import { useClassNameStyle, useCSSVariables } from "~/hooks";
+import { useClassNameStyle, useColorVariables } from "~/hooks";
 
 type TriggerLayout = {
   x: number;
@@ -88,9 +88,9 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
   const ANIMATION_DURATION = 150;
   const ANIMATION_SCALE = 0.8;
 
-  const screen = useWindowDimensions();
-
   const { opened, close, onClose, trigger } = useMenuContext();
+
+  const screen = useWindowDimensions();
 
   const opacity = useSharedValue(0);
   const scale = useSharedValue(0.9);
@@ -189,7 +189,7 @@ Menu.Item = function MenuItem({ Icon, label, disabled = false, onPress }: MenuIt
     onClose.current();
   }, [disabled, onPress, onClose]);
 
-  const colors = useCSSVariables({ label: "--color-on-surface-primary" });
+  const colors = useColorVariables();
 
   return (
     <Pressable
@@ -199,9 +199,9 @@ Menu.Item = function MenuItem({ Icon, label, disabled = false, onPress }: MenuIt
       accessibilityState={{ disabled }}
       className="active:bg-surface-tertiary/50 flex-row items-center gap-2.5 rounded-lg p-2.5 disabled:opacity-50">
       <View className="size-4 items-center justify-center">
-        {Icon && <Icon size={16} color={colors.label as string} />}
+        {Icon && <Icon size={16} color={colors.primaryOnSurface} />}
       </View>
-      <Text className="text-base" style={{ color: colors.label as string }}>
+      <Text className="text-base" style={{ color: colors.primaryOnSurface }}>
         {label}
       </Text>
     </Pressable>

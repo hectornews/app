@@ -17,7 +17,6 @@
       --color-outline: var(--color-neutral-200);
       --color-accent: #ff6600;
     }
-
     @variant dark {
       --color-surface-primary: var(--color-neutral-950);
       --color-surface-secondary: var(--color-neutral-900);
@@ -29,6 +28,11 @@
       --color-accent: #ff6600;
     }
   }
+}
+
+@theme static {
+  --color-icon-bookmark: var(--color-amber-500);
+  --color-icon-favorite: var(--color-rose-500);
 }
 
 @utility h-hairline {
