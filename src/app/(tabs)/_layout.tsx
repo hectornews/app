@@ -1,5 +1,4 @@
-import { Platform, Pressable } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import { createBottomTabNavigator, type BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useTheme } from "@react-navigation/native";
 import {
@@ -11,6 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 
+import PressableScale from "~/components/PressableScale";
 import { Emitter, EventType } from "~/event";
 import type { TabsParamList } from "~/navigation.types";
 
@@ -47,23 +47,26 @@ const TabBar = ({ state, navigation }: BottomTabBarProps) => {
   const theme = useTheme();
   return (
     <Animated.View
-      className="border-outline border-t-hairline flex-row shadow-lg"
-      style={{ backgroundColor: theme.colors.card }}>
+      className="border-t-hairline flex-row shadow-lg"
+      style={{
+        borderColor: theme.colors.border,
+        backgroundColor: theme.colors.card,
+      }}>
       {state.routes.map((route, index) => {
-        const isFocused = state.index === index;
+        const focused = state.index === index;
         return (
           <TabButton
             key={route.key}
             Icon={TABS[index].Icon}
-            isFocused={isFocused}
+            focused={focused}
             onPress={() => {
               const event = navigation.emit({
                 type: "tabPress",
                 target: route.key,
                 canPreventDefault: true,
               });
-              if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
-              if (isFocused) Emitter.emit(EventType.TabPress, route.name);
+              if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+              if (focused) Emitter.emit(EventType.TabPress, route.name);
             }}
           />
         );
@@ -74,34 +77,23 @@ const TabBar = ({ state, navigation }: BottomTabBarProps) => {
 
 const TabButton = ({
   Icon,
-  isFocused,
+  focused,
   onPress,
 }: {
   Icon: LucideIcon;
-  isFocused: boolean;
+  focused: boolean;
   onPress: () => void;
 }) => {
-  const ANIMATION_DURATION = 100;
-  const ANIMATION_SCALE = 0.9;
-
   const theme = useTheme();
-
-  const scale = useSharedValue(1);
-  const astyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
-
   return (
-    <Pressable
-      className="pb-safe-or-3 grow items-center justify-center pt-3 text-center"
+    <PressableScale
       onPress={onPress}
-      onPressIn={() => scale.set(withTiming(ANIMATION_SCALE, { duration: ANIMATION_DURATION }))}
-      onPressOut={() => scale.set(withTiming(1, { duration: ANIMATION_DURATION }))}>
-      <Animated.View style={astyle}>
-        <Icon
-          size={Platform.select({ ios: 26, android: 24 })}
-          color={isFocused ? theme.colors.primary : theme.colors.text}
-          strokeWidth={2.25}
-        />
-      </Animated.View>
-    </Pressable>
+      className="pb-safe-or-3 grow items-center justify-center pt-3 text-center">
+      <Icon
+        size={26}
+        strokeWidth={2.25}
+        color={focused ? theme.colors.primary : theme.colors.text}
+      />
+    </PressableScale>
   );
 };
