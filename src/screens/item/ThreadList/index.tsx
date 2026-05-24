@@ -1,0 +1,327 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Text, useColorScheme, View } from "react-native";
+import Animated, {
+  SlideInDown,
+  SlideInRight,
+  SlideOutDown,
+  SlideOutRight,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useQueryClient } from "@tanstack/react-query";
+import * as Haptics from "expo-haptics";
+import { FlashList, type FlashListRef, type ListRenderItemInfo } from "@shopify/flash-list";
+import { ChevronDownIcon, CornerLeftUpIcon } from "lucide-react-native";
+
+import { useCommentsQuery, type Comment, type Story } from "~/client";
+import { PressableScale, QueryState } from "~/components";
+import { SettingsKey, useSetting } from "~/store";
+import { useColorVariables } from "~/utils";
+
+import { BANNER_HEIGHT } from "../Header";
+import ThreadListItem from "./Item";
+
+const TRUNCATE_THRESHOLD = 10;
+
+type ViewMode = "comment thread" | "parent context";
+
+export default function ThreadList({
+  ref,
+  story,
+  comment,
+  onScrollPastHeader,
+  Header,
+}: {
+  ref: React.RefObject<FlashListRef<Comment> | null>;
+  story: Story;
+  comment?: Comment;
+  onScrollPastHeader: (past: boolean) => void;
+  Header: React.ComponentType<{ story: Story }>;
+}) {
+  const client = useQueryClient();
+  const insets = useSafeAreaInsets();
+
+  const [enabledShowJumper] = useSetting(SettingsKey.CommentShowJumper);
+  const [enabledShowBanner] = useSetting(SettingsKey.StoryShowBanner);
+  const [enabledUseCollapseJump] = useSetting(SettingsKey.CommentUseCollapseJump);
+
+  const anchor = useRef(-1);
+  const returner = useRef(-1);
+
+  const [cardHeight, setCardHeight] = useState(0);
+  const [jumping, setJumping] = useState(false);
+  const [shouldShowJumper, setShouldShowJumper] = useState(true);
+
+  const [root, setRoot] = useState(comment);
+  const [viewmode, setViewMode] = useState<undefined | ViewMode>();
+  const [collapsed, setCollapsed] = useState(new Set<number>());
+
+  const item = root && comment && root.id === comment.id ? root : story;
+
+  const query = useCommentsQuery(item);
+  const { data: comments = [] } = query;
+
+  const allComments = useMemo(() => {
+    let results = [...comments];
+    if (root && comment && root.id === comment.id) {
+      results = [{ ...root, depth: 0 }, ...results.map((c) => ({ ...c, depth: c.depth + 1 }))];
+    } else if (root && viewmode === "parent context") {
+      const target = results.findIndex((c) => c.id === root.id);
+      if (target >= 0) {
+        const ancestors: Comment[] = [];
+        let depth = results[target].depth;
+        for (let i = target - 1; i >= 0 && depth > 0; i--) {
+          if (results[i].depth === depth - 1) {
+            ancestors.unshift(results[i]);
+            depth = results[i].depth;
+          }
+        }
+        results = [...ancestors, root];
+      }
+    } else if (root) {
+      const start = results.findIndex((c) => c.id === root.id);
+      const depth = results[start].depth;
+      results = results.slice(start);
+      const end = results.findIndex((c, i) => i > 0 && c.depth <= depth);
+      results = results.slice(0, end).map((c) => ({ ...c, depth: c.depth - depth }));
+    }
+    return results;
+  }, [root, viewmode, comment, comments]);
+
+  const visibleComments = useMemo(() => {
+    const results = [];
+    let skipDepth: number | null = null;
+    for (const c of allComments) {
+      if (c.depth > TRUNCATE_THRESHOLD) continue;
+      if (skipDepth === null || c.depth <= skipDepth) {
+        results.push(c);
+        skipDepth = collapsed.has(c.id) ? c.depth : null;
+      }
+    }
+    return results;
+  }, [collapsed, allComments]);
+
+  // prefetch all comments if item is a comment of a story
+  useCommentsQuery(item.type === "comment" ? story : undefined);
+
+  const scrollToIndex = useCallback(
+    (index: number, animated?: boolean) => {
+      const viewOffset = enabledShowBanner && index > 0 ? -(BANNER_HEIGHT + 5) : -5;
+      return ref.current?.scrollToIndex({
+        index,
+        animated,
+        viewOffset,
+      });
+    },
+    [ref, enabledShowBanner],
+  );
+
+  useEffect(() => {
+    // scroll to root when start viewing a comment thread / parent context
+    if (root) {
+      if (viewmode === "comment thread") {
+        ref.current?.scrollToTop({ animated: false });
+      } else if (viewmode === "parent context") {
+        ref.current?.scrollToEnd({ animated: false });
+      }
+    }
+    // scroll back to context when root is reset
+    else if (returner.current >= 0) {
+      scrollToIndex(returner.current, false);
+      returner.current = -1;
+    }
+  }, [ref, root, viewmode, scrollToIndex]);
+
+  const jumpComment = useCallback(
+    (index: number) => {
+      if (index > -1) {
+        setJumping(true);
+        anchor.current = index;
+        scrollToIndex(index, true)?.finally(() => setJumping(false));
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+      }
+    },
+    [scrollToIndex],
+  );
+
+  const jumpTopLevelComment = (dir: "up" | "down") => {
+    if (dir === "down") {
+      for (let i = anchor.current + 1; i < visibleComments.length; i++) {
+        const c = visibleComments[i];
+        if (c.depth === 0 && !collapsed.has(c.id)) {
+          return jumpComment(i);
+        }
+      }
+      return ref.current?.scrollToEnd({ animated: true });
+    } else if (dir === "up") {
+      for (let i = anchor.current - 1; i >= 0; i--) {
+        const c = visibleComments[i];
+        if (c.depth === 0 && !collapsed.has(c.id)) {
+          return jumpComment(i);
+        }
+      }
+      return ref.current?.scrollToTop({ animated: true });
+    }
+  };
+
+  const handleToggleCollapse = useCallback(
+    ({ id: cid }: Comment) => {
+      if (!collapsed.has(cid)) {
+        setCollapsed((old) => new Set(old).add(cid));
+        if (enabledUseCollapseJump) {
+          jumpComment(visibleComments.findIndex((c) => c.id === cid));
+        } else {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+        }
+      } else {
+        setCollapsed((old) => {
+          const current = new Set(old);
+          current.delete(cid);
+          return current;
+        });
+      }
+    },
+    [collapsed, visibleComments, enabledUseCollapseJump, jumpComment],
+  );
+
+  const renderItem = useCallback(
+    ({ item, index }: ListRenderItemInfo<Comment>) => (
+      <>
+        <ThreadListItem
+          story={story}
+          comment={item}
+          root={root}
+          collapsed={collapsed.has(item.id)}
+          truncated={item.depth >= TRUNCATE_THRESHOLD}
+          onPress={() => handleToggleCollapse(item)}
+          onLongPress={() => {}} // TODO
+          onReply={() => {}} // TODO
+          onViewThread={() => {
+            setRoot(item);
+            setViewMode("comment thread");
+            if (!root) returner.current = index;
+          }}
+          onViewContext={() => {
+            setRoot(item);
+            setViewMode("parent context");
+            if (!root) returner.current = index;
+          }}
+        />
+        {(!visibleComments[index + 1] || visibleComments[index + 1].depth === 0) && (
+          <View className="bg-outline h-px" />
+        )}
+      </>
+    ),
+    [story, root, collapsed, visibleComments, handleToggleCollapse],
+  );
+
+  return (
+    <>
+      {/* fix: wrapped in a View to resolve https://github.com/Shopify/flash-list/issues/1938 */}
+      <View className="grow">
+        <FlashList
+          ref={ref}
+          data={visibleComments}
+          keyExtractor={(item) => item.id.toString()}
+          renderItem={renderItem}
+          refreshing={query.isRefetching}
+          onRefresh={() => client.invalidateQueries({ queryKey: ["item", story.id] })}
+          scrollIndicatorInsets={{ bottom: insets.bottom }}
+          automaticallyAdjustsScrollIndicatorInsets={false}
+          onScroll={({ nativeEvent }) => {
+            const offset = nativeEvent.contentOffset.y;
+            const past = offset > (cardHeight ?? Infinity);
+            onScrollPastHeader(past);
+          }}
+          viewabilityConfig={{ viewAreaCoveragePercentThreshold: 100 }}
+          onViewableItemsChanged={({ viewableItems }) => {
+            const index = viewableItems[0]?.index;
+            if (typeof index === "number") anchor.current = index;
+            setShouldShowJumper(viewableItems.length < visibleComments.length);
+          }}
+          ListHeaderComponent={
+            <View onLayout={({ nativeEvent }) => setCardHeight(nativeEvent.layout.height)}>
+              <Header story={story} />
+              <View className="bg-outline h-1" />
+            </View>
+          }
+          ListFooterComponent={
+            visibleComments.length > 0 ? (
+              <View className="h-18 items-center justify-center">
+                <Text className="text-on-surface-ghost text-center text-sm font-medium">
+                  – END –
+                </Text>
+              </View>
+            ) : null
+          }
+          ListEmptyComponent={<QueryState query={query} emptyText="No Comments" />}
+          contentContainerClassName="pb-safe-offset-2"
+        />
+      </View>
+      {!root && visibleComments.length > 0 && shouldShowJumper && enabledShowJumper && (
+        <Animated.View
+          entering={SlideInRight.duration(500)}
+          exiting={SlideOutRight.duration(500)}
+          className="bottom-safe-offset-2 absolute right-4">
+          <CommentJumper
+            onPress={() => !jumping && jumpTopLevelComment("down")}
+            onLongPress={() => jumpTopLevelComment("up")}
+          />
+        </Animated.View>
+      )}
+      {root && (
+        <Animated.View
+          entering={SlideInDown.duration(500)}
+          exiting={SlideOutDown.duration(500)}
+          className="bottom-safe-offset-2 absolute inset-x-0 mx-4">
+          <ContextReturner
+            viewmode={viewmode}
+            onPress={() => {
+              setRoot(undefined);
+              setViewMode(undefined);
+            }}
+          />
+        </Animated.View>
+      )}
+    </>
+  );
+}
+
+const ContextReturner = ({ viewmode, onPress }: { viewmode?: ViewMode; onPress: () => void }) => {
+  const scheme = useColorScheme();
+  return (
+    <PressableScale
+      activeScale={0.95}
+      onPress={onPress}
+      className="border-outline h-14 flex-row items-center gap-2 rounded-full border bg-black px-4 dark:bg-white">
+      <CornerLeftUpIcon size={24} color={scheme === "dark" ? "black" : "white"} />
+      <View className="gap-0.5">
+        <Text className="text-xs font-medium text-white dark:text-black">
+          You are viewing a {viewmode}.
+        </Text>
+        <Text className="text-sm font-medium text-white dark:text-black">
+          Return to All Comments
+        </Text>
+      </View>
+    </PressableScale>
+  );
+};
+
+const CommentJumper = ({
+  onPress,
+  onLongPress,
+}: {
+  onPress: () => void;
+  onLongPress: () => void;
+}) => {
+  const colors = useColorVariables();
+  return (
+    <PressableScale
+      onPress={onPress}
+      onLongPress={onLongPress}
+      className="bg-surface-primary size-10 rounded-full">
+      <View className="bg-accent/50 size-full items-center justify-center rounded-full">
+        <ChevronDownIcon size={24} color={colors.accent} />
+      </View>
+    </PressableScale>
+  );
+};
