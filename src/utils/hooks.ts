@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Linking, Share, useColorScheme } from "react-native";
 import {
   DarkTheme as NavigationDarkTheme,
@@ -10,7 +10,7 @@ import {
   useTheme,
   type Theme,
 } from "@react-navigation/native";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { type ClassValue } from "clsx";
 import { Uniwind, useCSSVariable, useResolveClassNames } from "uniwind";
@@ -178,4 +178,81 @@ export const usePushProfile = (): ((username: string) => void) => {
   const navigation = useNavigation<any>();
   const isFocused = useIsFocused();
   return (username: string) => isFocused && navigation.push("Profile", { username });
+};
+
+export const useOptimisticToggle = <TVariables>({
+  value,
+  onToggle,
+  mutationFn,
+  getVariables,
+}: {
+  value: boolean; // the current committed (server-confirmed) boolean state
+  onToggle: (value: boolean) => void; // local optimistic setter — called immediately on toggle and on rollback
+  mutationFn: (variables: TVariables) => Promise<unknown>;
+  getVariables: (next: boolean) => TVariables; // derives mutation variables from the next intended boolean value
+}): {
+  isPending: boolean;
+  mutate: (next?: boolean, options?: { onError?: (error: Error) => void }) => void;
+} => {
+  const DEBOUNCE_MS = 500;
+
+  // Tracks the value as it was when the current burst began, so we can
+  // detect a net-zero change and skip the network call entirely.
+  const committed = useRef(value);
+
+  // Keep current value accessible inside the debounce callback without
+  // re-creating the timer every render.
+  const current = useRef(value);
+
+  const timer = useRef<number | null>(null);
+  const [isPending, setIsPending] = useState(false);
+
+  const { mutate: _mutate } = useMutation({
+    mutationFn,
+    onMutate: () => {
+      // mark the new committed value right as the request goes out
+      committed.current = current.current;
+    },
+    onError: () => {
+      // roll back to what was committed before the burst
+      onToggle(committed.current);
+      current.current = committed.current;
+    },
+    onSettled: () => setIsPending(false),
+  });
+
+  const mutate = useCallback(
+    (next?: boolean, { onError }: { onError?: (error: Error) => void } = {}) => {
+      // flip from the current optimistic value if no explicit target is given
+      next = next ?? !current.current;
+
+      // apply optimistically right away
+      onToggle(next);
+      current.current = next;
+
+      // clear any pending debounce timer — we'll restart it
+      if (timer.current !== null) {
+        clearTimeout(timer.current);
+      } else {
+        // first toggle in this burst: snapshot the pre-burst committed value.
+        committed.current = !next; // inverse of the first optimistic step
+        setIsPending(true);
+      }
+
+      timer.current = setTimeout(() => {
+        timer.current = null;
+
+        const final = current.current;
+        const previous = committed.current;
+
+        // net-zero burst — the value is back to where we started, skip the call
+        if (final === previous) return setIsPending(false);
+
+        _mutate(getVariables(final), { onError });
+      }, DEBOUNCE_MS);
+    },
+    [DEBOUNCE_MS, onToggle, getVariables, _mutate],
+  );
+
+  return { mutate, isPending };
 };

@@ -1,3 +1,4 @@
+import { useCallback, useMemo, useState } from "react";
 import { useMMKVObject } from "react-native-mmkv";
 import { useIsFocused } from "@react-navigation/native";
 import {
@@ -18,6 +19,7 @@ import { useAtomValue } from "jotai";
 import * as z from "zod";
 
 import { $user, StorageKey, useFavoriteToggle, useUpvoteToggle } from "~/store";
+import { useOptimisticToggle } from "~/utils";
 
 import $client from "./client";
 import { Tag } from "./models";
@@ -71,29 +73,42 @@ const useInfiniteQuery = <
 };
 
 export const useFavoriteMutation = (id: number) => {
-  const user = useAtomValue($user);
-  const [, toggleFavorite] = useFavoriteToggle(id);
-  return useMutation({
-    mutationFn: async ({ value }: { value?: boolean }) => await $client.favorite(id, value),
-    onSuccess: (_data, { value }) => toggleFavorite(value),
-    onSettled: () =>
-      client.invalidateQueries({
-        queryKey: [StorageKey.Favorites, { username: user?.username }],
-      }),
+  const [value, toggle] = useFavoriteToggle(id);
+  const optimistic = useOptimisticToggle<{ value?: boolean }>({
+    value,
+    onToggle: toggle,
+    mutationFn: ({ value }) => $client.favorite(id, value),
+    getVariables: (next) => ({ value: next }),
   });
+  return { ...optimistic, value };
 };
 
 export const useVoteMutation = (id: number) => {
-  const user = useAtomValue($user);
-  const [, toggleUpvote] = useUpvoteToggle(id);
-  return useMutation({
-    mutationFn: async ({ how }: { how: Vote }) => await $client.vote(id, how),
-    onSuccess: (_data, { how }) => toggleUpvote(how === "up"),
-    onSettled: () =>
-      client.invalidateQueries({
-        queryKey: [StorageKey.Upvotes, { username: user?.username }],
-      }),
+  const [value, toggle, upvote] = useUpvoteToggle(id);
+  const { mutate: _mutate, ...optimistic } = useOptimisticToggle<{ how: Vote }>({
+    value,
+    onToggle: toggle,
+    mutationFn: ({ how }) => $client.vote(id, how),
+    getVariables: (next) => ({ how: next ? "up" : "un" }),
   });
+
+  const [now] = useState(() => Date.now());
+
+  const expired = useMemo(() => {
+    if (upvote === undefined) return false;
+    if (upvote.$timestamp === undefined) return true;
+    return now - upvote.$timestamp >= 60 * 60 * 1000; // 1 hour grace period
+  }, [upvote, now]);
+
+  const mutate = useCallback(
+    (...params: Parameters<typeof _mutate>) => {
+      if (expired) return;
+      return _mutate(...params);
+    },
+    [_mutate, expired],
+  );
+
+  return { ...optimistic, mutate, value, expired };
 };
 
 export const useCommentMutation = () => {
