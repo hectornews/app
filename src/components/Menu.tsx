@@ -12,7 +12,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { GlassView, isGlassEffectAPIAvailable } from "expo-glass-effect";
 import { type LucideIcon } from "lucide-react-native";
 
-import { useClassNameStyle, useColorVariables } from "~/hooks";
+import { useClassNameStyle, useColorVariables } from "~/utils";
 
 const MENU_MIN_WIDTH = 160;
 const MENU_TRIGGER_GAP = -4;

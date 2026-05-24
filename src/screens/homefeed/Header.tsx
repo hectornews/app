@@ -5,7 +5,7 @@ import * as Haptics from "expo-haptics";
 import { CheckIcon, ChevronDown } from "lucide-react-native";
 
 import { Menu } from "~/components";
-import { useColorVariables } from "~/hooks";
+import { useColorVariables } from "~/utils";
 
 import { FEED_TITLES, FEEDS, type Feed } from "./feeds";
 import { Filter, FILTER_ICONS } from "./filter";

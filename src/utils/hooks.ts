@@ -16,9 +16,9 @@ import { type ClassValue } from "clsx";
 import { Uniwind, useCSSVariable, useResolveClassNames } from "uniwind";
 
 import { type Feed } from "~/client";
+import { Emitter, EventType } from "~/event";
 import { SettingsKey, useSetting } from "~/store";
 
-import { Emitter, EventType } from "./event";
 import { fetchLinkThumbnail } from "./utils";
 
 export const useMergedProps = <T extends Record<string, any>>(
@@ -30,21 +30,26 @@ export const useMergedProps = <T extends Record<string, any>>(
       if (!props) continue;
       for (const [key, value] of Object.entries(props)) {
         if (value === undefined || value === null) continue;
-        if (key === "className") {
-          merged.className = cn(merged.className, value);
-        } else if (key === "style") {
-          if (!Array.isArray(merged.style)) merged.style = [];
-          merged.style.push(...(Array.isArray(value) ? value : [value]));
-        } else if (typeof value === "function" && /^on[A-Z]/.test(key)) {
-          const existing = merged[key] as ((...args: unknown[]) => void) | undefined;
-          merged[key] = existing
-            ? (...args: unknown[]) => {
-                existing(...args);
-                value(...args);
-              }
-            : value;
-        } else {
-          merged[key] = value;
+        switch (key) {
+          case "className":
+            merged.className = cn(merged.className, value);
+            break;
+          case "style":
+            if (!Array.isArray(merged.style)) merged.style = [];
+            merged.style.push(...(Array.isArray(value) ? value : [value]));
+            break;
+          default:
+            if (typeof value === "function" && /^on[A-Z]/.test(key)) {
+              const existing = merged[key] as ((...args: unknown[]) => void) | undefined;
+              merged[key] = existing
+                ? (...args: unknown[]) => {
+                    existing(...args);
+                    value(...args);
+                  }
+                : value;
+            } else {
+              merged[key] = value;
+            }
         }
       }
     }

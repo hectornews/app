@@ -4,9 +4,7 @@ import { parseDocument } from "htmlparser2";
 
 import { BASE_URL } from "~/client/utils";
 import { SettingsKey, useSettings } from "~/store";
-import { isInternalLink } from "~/utils";
-
-import { useOpenLink, usePushItem } from "../hooks";
+import { isInternalLink, useOpenLink, usePushItem } from "~/utils";
 
 const PARAGRAPH_SPLIT_REGEXP = /\<p\>|\<\/pre\>/;
 const QUOTE_REGEXP = /(^|\>)&gt;(?:&gt;)? ?(?<x>.+?)($|\<)/gm;

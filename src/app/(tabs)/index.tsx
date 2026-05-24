@@ -9,9 +9,9 @@ import {
 import { type FlashListRef } from "@shopify/flash-list";
 
 import { type Story } from "~/client";
-import { useSetNavigationOptions, useTabPressEffect } from "~/hooks";
 import { Feed, FEEDS, Filter, Header, List } from "~/screens/homefeed";
 import { HEIGHT as HEADER_HEIGHT } from "~/screens/homefeed/Header";
+import { useSetNavigationOptions, useTabPressEffect } from "~/utils";
 
 export default function HomeScreen() {
   const [feed, setFeed] = useState<Feed>(Feed.Top);

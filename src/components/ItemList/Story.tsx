@@ -19,16 +19,17 @@ import { withUniwind } from "uniwind";
 
 import { type Feed, type Story } from "~/client";
 import { BASE_URL } from "~/client/utils";
+import { $user, SettingsKey, useBookmarkToggle, useReadToggle, useSetting } from "~/store";
 import {
+  getItemInternalLink,
+  isInternalLink,
   useColorVariables,
   useLinkThumbnail,
   useOpenLink,
   usePushItem,
   usePushProfile,
   useShareLink,
-} from "~/hooks";
-import { $user, SettingsKey, useBookmarkToggle, useReadToggle, useSetting } from "~/store";
-import { getItemInternalLink, isInternalLink } from "~/utils";
+} from "~/utils";
 
 import Menu from "../Menu";
 

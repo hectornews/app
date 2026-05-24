@@ -1,7 +1,7 @@
 import { Pressable, type PressableProps } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
-import { useMergedProps } from "~/hooks";
+import { useMergedProps } from "~/utils";
 
 export default function PressableScale({
   activeScale = 0.9,

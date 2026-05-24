@@ -1,6 +1,6 @@
 import { ActivityIndicator, Platform, type ActivityIndicatorProps } from "react-native";
 
-import { useColorVariables } from "~/hooks";
+import { useColorVariables } from "~/utils";
 
 export default function Spinner(props: ActivityIndicatorProps) {
   const colors = useColorVariables();
