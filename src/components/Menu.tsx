@@ -168,8 +168,7 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
       onRequestClose={handleClose}>
       <Pressable className="flex-1" onPress={handleClose} />
       <Animated.View
-        style={[astyle, { minWidth: MENU_MIN_WIDTH, ...positions }]}
-        className="absolute overflow-hidden"
+        style={[astyle, { position: "absolute", minWidth: MENU_MIN_WIDTH, ...positions }]}
         onLayout={(e) => setLayout(e.nativeEvent.layout)}>
         {isGlassEffectAPIAvailable() ? (
           <AnimatedGlassView animatedProps={aprops as ViewStyle} style={style}>

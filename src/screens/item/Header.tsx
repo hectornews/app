@@ -168,7 +168,7 @@ const HeaderActions = ({ story }: { story: Story }) => {
           <Pressable
             className="active:bg-surface-secondary size-8.5 items-center justify-center rounded-lg"
             onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)}>
-            <ShareIcon size={18} color={colors.secondaryOnSurface} />
+            <ShareIcon size={22} color={colors.secondaryOnSurface} />
           </Pressable>
         </Menu.Trigger>
         <Menu.Modal>
@@ -203,7 +203,7 @@ const Banner = ({ story, onPress }: { story: Story; onPress: () => void }) => {
     <Animated.View
       entering={FadeIn.duration(200)}
       exiting={FadeOut.duration(200)}
-      className="border-outline border-b-hairline bg-surface-primary absolute inset-x-0 top-0 shadow-md shadow-black"
+      className="border-outline border-b-hairline bg-surface-primary light:shadow-black/5 absolute inset-x-0 top-0 shadow-md dark:shadow-black/95"
       style={{ height: BANNER_HEIGHT }}>
       <Pressable
         onPress={onPress}

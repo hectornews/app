@@ -292,13 +292,13 @@ const ContextReturner = ({ viewmode, onPress }: { viewmode?: ViewMode; onPress: 
     <PressableScale
       activeScale={0.95}
       onPress={onPress}
-      className="border-outline h-14 flex-row items-center gap-2 rounded-full border bg-black px-4 dark:bg-white">
+      className="light:bg-black/90 h-14 flex-row items-center gap-2 rounded-full px-4 dark:bg-white/90">
       <CornerLeftUpIcon size={24} color={scheme === "dark" ? "black" : "white"} />
-      <View className="gap-0.5">
-        <Text className="text-xs font-medium text-white dark:text-black">
+      <View className="flex-1 gap-0.5">
+        <Text className="light:text-white text-xs font-medium dark:text-black">
           You are viewing a {viewmode}.
         </Text>
-        <Text className="text-sm font-medium text-white dark:text-black">
+        <Text className="light:text-white text-sm font-medium dark:text-black">
           Return to All Comments
         </Text>
       </View>
@@ -318,10 +318,8 @@ const CommentJumper = ({
     <PressableScale
       onPress={onPress}
       onLongPress={onLongPress}
-      className="bg-surface-primary size-10 rounded-full">
-      <View className="bg-accent/50 size-full items-center justify-center rounded-full">
-        <ChevronDownIcon size={24} color={colors.accent} />
-      </View>
+      className="bg-accent size-10 items-center justify-center rounded-full opacity-75 active:opacity-100">
+      <ChevronDownIcon size={24} color="white" />
     </PressableScale>
   );
 };

@@ -100,7 +100,8 @@ export default function TextView({
             key={id ? `${id}-${i}` : i}
             className={cn(
               "text-on-surface-primary text-base",
-              quoted && "border-on-surface-ghost/75 text-on-surface-secondary border-l-4 pl-2.5",
+              quoted &&
+                "light:border-on-surface-ghost/25 dark:border-on-surface-ghost/75 text-on-surface-secondary border-l-4 pl-2.5",
             )}
             style={{ lineHeight: settings[SettingsKey.CommentLineSpacing] * BASE_REM }}>
             {document.children.map((c, i) => renderChildNode(c, i))}

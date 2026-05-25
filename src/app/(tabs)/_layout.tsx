@@ -1,4 +1,4 @@
-import Animated from "react-native-reanimated";
+import { View } from "react-native";
 import { createBottomTabNavigator, type BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useTheme } from "@react-navigation/native";
 import {
@@ -43,12 +43,15 @@ export default function TabsNavigator() {
   );
 }
 
-const TabBar = ({ state, navigation }: BottomTabBarProps) => {
+TabBar.HEIGHT = 78;
+
+function TabBar({ state, navigation }: BottomTabBarProps) {
   const theme = useTheme();
   return (
-    <Animated.View
-      className="border-t-hairline flex-row shadow-lg"
+    <View
+      className="border-t-hairline pb-safe flex-row pt-2"
       style={{
+        height: TabBar.HEIGHT,
         borderColor: theme.colors.border,
         backgroundColor: theme.colors.card,
       }}>
@@ -71,9 +74,9 @@ const TabBar = ({ state, navigation }: BottomTabBarProps) => {
           />
         );
       })}
-    </Animated.View>
+    </View>
   );
-};
+}
 
 const TabButton = ({
   Icon,
@@ -86,9 +89,7 @@ const TabButton = ({
 }) => {
   const theme = useTheme();
   return (
-    <PressableScale
-      onPress={onPress}
-      className="pb-safe-or-3 grow items-center justify-center pt-3 text-center">
+    <PressableScale onPress={onPress} className="grow items-center justify-center text-center">
       <Icon
         size={26}
         strokeWidth={2.25}

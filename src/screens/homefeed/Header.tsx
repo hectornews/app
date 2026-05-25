@@ -89,7 +89,7 @@ const FilterMenu = ({ value, onChange }: { value: Filter; onChange: (filter: Fil
         <Pressable
           className="active:bg-surface-secondary size-8.5 items-center justify-center rounded-lg"
           onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)}>
-          <Icon size={18} color={colors.secondaryOnSurface} />
+          <Icon size={22} color={colors.secondaryOnSurface} />
         </Pressable>
       </Menu.Trigger>
       <Menu.Modal>
