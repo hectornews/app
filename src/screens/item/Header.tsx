@@ -23,7 +23,6 @@ import { withUniwind } from "uniwind";
 import { useFavoriteMutation, type Feed, type Story } from "~/client";
 import { Menu, PressableScale } from "~/components";
 import type { RootStackScreenProps } from "~/navigation.types";
-import { FEED_TITLES } from "~/screens/homefeed/feeds";
 import { $user, SettingsKey, useBookmarkToggle, useSetting } from "~/store";
 import {
   getItemInternalLink,
@@ -32,6 +31,7 @@ import {
   useOpenLink,
   useShareLink,
 } from "~/utils";
+import { FEED_TITLES } from "~/utils/feeds";
 
 export const HEIGHT = 48;
 export const BANNER_HEIGHT = 64;

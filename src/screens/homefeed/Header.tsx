@@ -6,9 +6,8 @@ import { CheckIcon, ChevronDown } from "lucide-react-native";
 
 import { Menu } from "~/components";
 import { useColorVariables } from "~/utils";
-
-import { FEED_TITLES, FEEDS, type Feed } from "./feeds";
-import { Filter, FILTER_ICONS } from "./filter";
+import { FEED_TITLES, FEEDS, type Feed } from "~/utils/feeds";
+import { Filter, FILTER_ICONS } from "~/utils/filter";
 
 export const HEIGHT = 56;
 

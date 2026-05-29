@@ -10,7 +10,6 @@ export const Feed = {
   New: "new",
   Show: "show",
   Ask: "ask",
-  Job: "job",
 } as const;
 export type Feed = (typeof Feed)[keyof typeof Feed];
 

@@ -1,8 +1,8 @@
 import {
-  BriefcaseBusinessIcon,
   ClockPlusIcon,
   MessageCircleQuestionMarkIcon,
   RocketIcon,
+  ShapesIcon,
   StarIcon,
 } from "lucide-react-native";
 
@@ -13,12 +13,11 @@ export { Feed } from "~/client";
 export const FEEDS: Feed[] = Object.values(Feed);
 
 export const FEED_ICONS = {
-  [Feed.Top]: undefined,
+  [Feed.Top]: RocketIcon,
   [Feed.Best]: StarIcon,
   [Feed.New]: ClockPlusIcon,
-  [Feed.Show]: RocketIcon,
+  [Feed.Show]: ShapesIcon,
   [Feed.Ask]: MessageCircleQuestionMarkIcon,
-  [Feed.Job]: BriefcaseBusinessIcon,
 } as const;
 
 export const FEED_TITLES = {
@@ -27,5 +26,4 @@ export const FEED_TITLES = {
   [Feed.New]: "New",
   [Feed.Show]: "Show HN",
   [Feed.Ask]: "Ask HN",
-  [Feed.Job]: "Job",
 } as const;

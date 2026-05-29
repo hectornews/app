@@ -5,9 +5,9 @@ import { type FlashListRef } from "@shopify/flash-list";
 import { useFeedItemsQuery, type Item, type Story } from "~/client";
 import { ItemList } from "~/components";
 import { useReads } from "~/store";
+import { type Feed } from "~/utils/feeds";
+import { Filter } from "~/utils/filter";
 
-import { type Feed } from "./feeds";
-import { Filter } from "./filter";
 import { HEIGHT as HEADER_HEIGHT } from "./Header";
 
 const AnimatedItemList = Animated.createAnimatedComponent(ItemList);
