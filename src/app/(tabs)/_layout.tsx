@@ -4,7 +4,6 @@ import { useTheme } from "@react-navigation/native";
 import {
   BookmarkIcon,
   NewspaperIcon,
-  PlusIcon,
   SearchIcon,
   UserIcon,
   type LucideIcon,
@@ -12,18 +11,17 @@ import {
 
 import { PressableScale } from "~/components";
 import { Emitter, EventType } from "~/event";
-import type { TabsParamList } from "~/navigation.types";
+import type { TabsParamList } from "~/navigation";
 
 import BookmarksScreen from "./bookmarks";
 import CatalogScreen from "./catalog";
 import HomeScreen from "./index";
 import ProfileScreen from "./profile";
-import SubmitScreen from "./submit";
 
 const TABS = [
   { name: "Home", component: HomeScreen, Icon: NewspaperIcon },
   { name: "Catalog", component: CatalogScreen, Icon: SearchIcon },
-  { name: "Submit", component: SubmitScreen, Icon: PlusIcon },
+  // { name: "Submit", component: SubmitScreen, Icon: PlusIcon },
   { name: "Bookmarks", component: BookmarksScreen, Icon: BookmarkIcon },
   { name: "Profile", component: ProfileScreen, Icon: UserIcon },
 ] as const;

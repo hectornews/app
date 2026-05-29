@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import PagerView from "react-native-pager-view";
 import {
   clamp,
@@ -6,9 +6,11 @@ import {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import { type FlashListRef } from "@shopify/flash-list";
 
 import { type Story } from "~/client";
+import type { TabScreenProps } from "~/navigation";
 import { Header, List } from "~/screens/homefeed";
 import { HEIGHT as HEADER_HEIGHT } from "~/screens/homefeed/Header";
 import { useSetNavigationOptions, useTabPressEffect } from "~/utils";
@@ -22,6 +24,7 @@ export default function HomeScreen() {
   const pager = useRef<PagerView>(null);
   const lists = useRef<Partial<Record<Feed, FlashListRef<Story> | null>>>({});
 
+  // FIXME: manage these individually per page instead of shared across all pages
   const offset = useSharedValue(0);
   const delta = useSharedValue(0);
 
@@ -51,21 +54,37 @@ export default function HomeScreen() {
     });
   });
 
+  const handleFeedChange = (feed: Feed) => {
+    setFeed(feed);
+    const p = FEEDS.indexOf(feed);
+    pager.current?.setPageWithoutAnimation(p);
+  };
+
   useSetNavigationOptions({
     header: () => (
       <Header
         feed={feed}
         filter={filter}
         delta={delta}
-        onFeedChange={(feed) => {
-          setFeed(feed); // immediate update
-          const p = FEEDS.indexOf(feed);
-          pager.current?.setPageWithoutAnimation(p);
-        }}
+        onFeedChange={handleFeedChange}
         onFilterChange={setFilter}
       />
     ),
   });
+
+  const route = useRoute<TabScreenProps<"Home">["route"]>();
+  const navigation = useNavigation<TabScreenProps<"Home">["navigation"]>();
+
+  // set feed on navigation param change
+  useEffect(() => {
+    const feed = route.params?.feed;
+    if (feed) handleFeedChange(feed);
+  }, [route.params]);
+
+  // set navigation params on feed change
+  useEffect(() => {
+    navigation.setParams({ feed });
+  }, [navigation, feed]);
 
   return (
     <PagerView

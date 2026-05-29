@@ -1,4 +1,3 @@
-import "expo-dev-client";
 import "#/global.css";
 import "~/global";
 
@@ -9,7 +8,8 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Uniwind } from "uniwind";
 
 import { client } from "~/client";
-import type { RootStackParamList } from "~/navigation.types";
+import Drawer from "~/components/Drawer";
+import type { RootStackParamList } from "~/navigation";
 import { useNavigationTheme } from "~/utils";
 
 import TabsNavigator from "./(tabs)/_layout";
@@ -23,10 +23,16 @@ export default function RootLayout() {
     <NavigationContainer theme={theme}>
       <QueryClientProvider client={client}>
         <SafeAreaListener onChange={({ insets }) => Uniwind.updateInsets(insets)}>
-          <Stack.Navigator>
-            <Stack.Screen name="Tabs" component={TabsNavigator} options={{ headerShown: false }} />
-            <Stack.Screen name="Item" component={ItemScreen} />
-          </Stack.Navigator>
+          <Drawer>
+            <Stack.Navigator>
+              <Stack.Screen
+                name="Tabs"
+                component={TabsNavigator}
+                options={{ headerShown: false }}
+              />
+              <Stack.Screen name="Item" component={ItemScreen} />
+            </Stack.Navigator>
+          </Drawer>
         </SafeAreaListener>
       </QueryClientProvider>
     </NavigationContainer>

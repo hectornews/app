@@ -6,8 +6,11 @@ import {
   useFocusEffect,
   useIsFocused,
   useNavigation,
+  useNavigationState,
   useRoute,
   useTheme,
+  type NavigationState,
+  type PartialState,
   type Theme,
 } from "@react-navigation/native";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -132,6 +135,19 @@ export const useSetNavigationOptions = (options: object) => {
     navigation.setOptions(options);
   }, [navigation, options]);
 };
+
+export const useCurrentRoute = () =>
+  useNavigationState((state) => {
+    if (!state) return { name: "Home" };
+
+    type Route = (NavigationState | PartialState<NavigationState>)["routes"][number];
+
+    let route: Route = state.routes[state.index];
+    while (route.state?.routes && typeof route.state?.index === "number") {
+      route = route.state?.routes[route.state?.index];
+    }
+    return route;
+  });
 
 export const useShareLink = () => {
   const theme = useTheme();

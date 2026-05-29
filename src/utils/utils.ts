@@ -3,6 +3,10 @@ import * as cheerio from "cheerio/slim";
 
 import { BASE_URL } from "~/client/utils";
 
+export const PRIVACY_POLICY_URL = new URL(
+  "https://github.com/hectornews/app/blob/main/PRIVACY_POLICY.md",
+);
+
 export function isInternalLink(url: URL): boolean {
   return url.hostname === BASE_URL.hostname && url.pathname === "/item";
 }

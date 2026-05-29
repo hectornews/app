@@ -4,7 +4,7 @@ import { type FlashListRef } from "@shopify/flash-list";
 
 import { isItemStory, Item, Story, useItemQuery, type Comment } from "~/client";
 import { QueryState } from "~/components";
-import type { RootStackScreenProps } from "~/navigation.types";
+import type { RootStackScreenProps } from "~/navigation";
 import { Header, PostCard, ThreadList } from "~/screens/item";
 import { useReadToggle } from "~/store";
 import { useSetNavigationOptions } from "~/utils";

@@ -22,7 +22,7 @@ import { withUniwind } from "uniwind";
 
 import { useFavoriteMutation, type Feed, type Story } from "~/client";
 import { Menu, PressableScale } from "~/components";
-import type { RootStackScreenProps } from "~/navigation.types";
+import type { RootStackScreenProps } from "~/navigation";
 import { $user, SettingsKey, useBookmarkToggle, useSetting } from "~/store";
 import {
   getItemInternalLink,
