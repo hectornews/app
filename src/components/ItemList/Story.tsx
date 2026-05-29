@@ -66,9 +66,9 @@ const ItemListStory = memo(function ItemListStory({
   const url = story.url ? new URL(story.url) : undefined;
   const thumbnail = useLinkThumbnail(showThumbnail ? url : undefined);
 
-  const handlePress = (open: boolean) => {
-    pushItem({ id: story.id, feed, index });
-    if (open && url) openLink(url);
+  const handlePress = () => {
+    if (story.type === "job") url && openLink(url);
+    else pushItem({ id: story.id, feed, index });
   };
 
   const colors = useColorVariables();
@@ -80,20 +80,20 @@ const ItemListStory = memo(function ItemListStory({
         read && "opacity-50",
       )}
       disabled={!isFocused}
-      onPress={() => handlePress(false)}
+      onPress={handlePress}
       onLongPress={() => {}}
       delayLongPress={250}>
       <View className="flex-1 gap-2">
-        <Text className="text-sm font-medium" numberOfLines={1}>
-          {index !== undefined && (
-            <Text className="text-on-surface-ghost">{`#${index + 1} • `}</Text>
+        <Text className="text-on-surface-ghost text-sm font-medium" numberOfLines={1}>
+          {story.type === "job" && "Job"}
+          {story.type !== "job" && index !== undefined && (
+            <>
+              <Text>{`#${index + 1} • `}</Text>
+              <Text onPress={url ? () => openLink(url) : undefined} onLongPress={() => {}}>
+                {url ? url.hostname : BASE_URL.hostname}
+              </Text>
+            </>
           )}
-          <Text
-            onPress={url ? () => openLink(url) : undefined}
-            onLongPress={() => {}}
-            className="text-on-surface-ghost">
-            {url ? url.hostname : BASE_URL.hostname}
-          </Text>
         </Text>
         <Text className="text-on-surface-primary font-display text-lg/6">{story.title}</Text>
         {showThumbnail && (
