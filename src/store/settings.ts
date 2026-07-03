@@ -26,8 +26,8 @@ export const Settings = z.object({
   [SettingsKey.CommentShowJumper]: z.boolean().default(true),
   [SettingsKey.CommentUseCollapseJump]: z.boolean().default(true),
   [SettingsKey.CommentUseEnhancedRendering]: z.boolean().default(true),
-  [SettingsKey.CommentLineSpacing]: z.number().min(1).max(2).default(1.5),
-  [SettingsKey.CommentParagraphSpacing]: z.number().min(0).max(20).default(10),
+  [SettingsKey.CommentLineSpacing]: z.number().min(1).max(2).multipleOf(0.5).default(1.5),
+  [SettingsKey.CommentParagraphSpacing]: z.number().min(0).max(20).multipleOf(5).default(10),
 });
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export type Settings = z.infer<typeof Settings>;
