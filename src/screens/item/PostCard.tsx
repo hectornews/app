@@ -76,7 +76,7 @@ export default function PostCard({ story }: { story: Story }) {
             </Text>
           </View>
         )}
-        {story.text && <TextView html={story.text} />}
+        {story.text && <TextView>{story.text}</TextView>}
         <View className="mt-3 flex-row items-end justify-between gap-10">
           <View className="shrink flex-row items-center gap-5">
             {story.type !== "job" && (

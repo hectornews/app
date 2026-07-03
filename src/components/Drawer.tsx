@@ -3,7 +3,6 @@ import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { Drawer as DrawerLayout } from "react-native-drawer-layout";
 import { useNavigation } from "@react-navigation/native";
 import * as Application from "expo-application";
-import { Image } from "expo-image";
 import { useAtomValue } from "jotai";
 import {
   ArrowUpCircleIcon,
@@ -14,24 +13,25 @@ import {
   SettingsIcon,
   UserCircleIcon,
 } from "lucide-react-native";
-import { withUniwind } from "uniwind";
 
 import { isScreenTab, type RootStackScreenProps } from "~/navigation";
 import { $user } from "~/store";
 import { PRIVACY_POLICY_URL, useColorVariables, useCurrentRoute, useOpenLink } from "~/utils";
 import { FEED_ICONS, FEED_TITLES, FEEDS, type Feed } from "~/utils/feeds";
 
-type DrawerContextValue = {
+type DrawerContext = {
   opened: boolean;
   open: () => void;
   close: () => void;
 };
-
-const DrawerContext = createContext<DrawerContextValue | null>(null);
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+const DrawerContext = createContext<DrawerContext | null>(null);
 
 export const useDrawer = () => useContext(DrawerContext)!;
 
 const WIDTH = 300;
+
+const STACKED_ROUTES = ["Item", "Settings"];
 
 export default function Drawer({ children }: { children: ReactNode }) {
   const dimensions = useWindowDimensions();
@@ -53,7 +53,7 @@ export default function Drawer({ children }: { children: ReactNode }) {
         open={opened}
         onOpen={() => setOpened(true)}
         onClose={() => setOpened(false)}
-        swipeEnabled={route.name !== "Item"}
+        swipeEnabled={!STACKED_ROUTES.includes(route.name)}
         swipeEdgeWidth={dimensions.width}
         swipeMinDistance={32}
         drawerType="slide"
@@ -64,8 +64,6 @@ export default function Drawer({ children }: { children: ReactNode }) {
     </DrawerContext>
   );
 }
-
-const StyledImage = withUniwind(Image);
 
 const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
   const user = useAtomValue($user);
@@ -80,10 +78,10 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
   return (
     <View className="bg-surface-primary py-safe-offset-4 flex-1 justify-between">
       <View className="gap-4">
-        <View className="w-full flex-row items-center justify-center gap-1.5 self-center px-6 pb-4">
+        {/* <View className="w-full flex-row items-center justify-center gap-1.5 self-center px-6 pb-4">
           <StyledImage source={require("@/icon.png")} className="aspect-square size-6 rounded" />
           <Text className="font-display text-on-surface-primary text-xl tracking-wide">Hector</Text>
-        </View>
+        </View> */}
         <View className="gap-2.5">
           <Text className="text-on-surface-ghost px-6 text-base font-bold tracking-tight">
             Feeds

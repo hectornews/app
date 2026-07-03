@@ -10,8 +10,8 @@ import {
 
 import { isItemStory, type Item, type Story } from "~/client";
 
+import { Spinner } from "../primitives";
 import QueryState from "../QueryState";
-import Spinner from "../Spinner";
 import ItemListStory, { type ItemListStoryProps } from "./Story";
 
 export type ItemListProps<T extends Item> = Omit<FlashListProps<T>, "data" | "renderItem"> & {

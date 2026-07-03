@@ -1,11 +1,10 @@
 import { Alert, Pressable, Text, TouchableOpacity, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
-import { useNavigation, useRoute, useTheme } from "@react-navigation/native";
+import { useRoute } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { useAtomValue } from "jotai";
 import {
-  ArrowLeftIcon,
   ArrowUpIcon,
   BookmarkIcon,
   ClockIcon,
@@ -21,7 +20,8 @@ import moment from "moment";
 import { withUniwind } from "uniwind";
 
 import { useFavoriteMutation, type Feed, type Story } from "~/client";
-import { Menu, PressableScale } from "~/components";
+import { Menu, StackHeader } from "~/components";
+import { DEFAULT_HEIGHT } from "~/components/StackHeader";
 import type { RootStackScreenProps } from "~/navigation";
 import { $user, SettingsKey, useBookmarkToggle, useSetting } from "~/store";
 import {
@@ -33,7 +33,7 @@ import {
 } from "~/utils";
 import { FEED_TITLES } from "~/utils/feeds";
 
-export const HEIGHT = 48;
+export const HEIGHT = DEFAULT_HEIGHT;
 export const BANNER_HEIGHT = 64;
 
 export default function Header({
@@ -45,26 +45,21 @@ export default function Header({
   shouldShowBanner: boolean;
   onBannerPress: () => void;
 }) {
-  const theme = useTheme();
+  const route = useRoute<RootStackScreenProps<"Item">["route"]>();
+  const { feed, index } = route.params;
   const [enabledShowBanner] = useSetting(SettingsKey.StoryShowBanner);
   return (
     <>
-      <View
-        className="border-b-hairline pt-safe"
-        style={{
-          borderColor: theme.colors.border,
-          backgroundColor: theme.colors.card,
-        }}>
-        <View
-          className="flex-row items-center justify-between px-4 py-2.5"
-          style={{ height: HEIGHT }}>
-          <View className="flex-row items-center gap-2">
-            <HeaderBackButton />
-            <HeaderTitle />
-          </View>
-          {story && <HeaderActions story={story} />}
-        </View>
-      </View>
+      <StackHeader
+        title={
+          feed !== undefined && index !== undefined
+            ? `${FEED_TITLES[feed as Feed]} #${Number(index) + 1}`
+            : "Comments"
+        }
+        titleCentered={false}
+        height={HEIGHT}
+        Left={story && <HeaderActions story={story} />}
+      />
       {story && enabledShowBanner && shouldShowBanner && (
         <View className="relative">
           <Banner story={story} onPress={onBannerPress} />
@@ -73,38 +68,6 @@ export default function Header({
     </>
   );
 }
-
-const HeaderBackButton = () => {
-  const navigation = useNavigation();
-  const colors = useColorVariables();
-  return (
-    <PressableScale
-      hitSlop={{
-        top: 8,
-        bottom: 8,
-        left: 16,
-        right: 8,
-      }}
-      activeScale={0.8}
-      onPress={() => navigation.goBack()}
-      className="items-center justify-center">
-      <ArrowLeftIcon size={26} color={colors.secondaryOnSurface} />
-    </PressableScale>
-  );
-};
-
-const HeaderTitle = () => {
-  const theme = useTheme();
-  const route = useRoute<RootStackScreenProps<"Item">["route"]>();
-  const { feed, index } = route.params;
-  return (
-    <Text className="text-xl font-medium" style={{ color: theme.colors.text }}>
-      {feed !== undefined && index !== undefined
-        ? `${FEED_TITLES[feed as Feed]} #${Number(index) + 1}`
-        : "Comments"}
-    </Text>
-  );
-};
 
 const HeaderActions = ({ story }: { story: Story }) => {
   const user = useAtomValue($user);

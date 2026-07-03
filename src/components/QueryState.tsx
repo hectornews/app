@@ -1,7 +1,7 @@
 import { Text, TouchableOpacity, View } from "react-native";
 import { type UseQueryResult } from "@tanstack/react-query";
 
-import Spinner from "./Spinner";
+import { Spinner } from "./primitives";
 
 export default function QueryState({
   query,

@@ -249,7 +249,7 @@ const ThreadListItem = memo(function ThreadListItem({
               // onLongPress={onLongPress}
               // hitSlop={{ right: 16, bottom: 10 }}
               className={cn(collapsed && "hidden")}>
-              <TextView id={comment.id} html={comment.text} />
+              <TextView id={comment.id}>{comment.text}</TextView>
             </View>
           </>
         )}

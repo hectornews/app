@@ -3,14 +3,18 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-na
 
 import { useMergedProps } from "~/utils";
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 export default function PressableScale({
   activeScale = 0.9,
   duration = 100,
+  style,
   children,
   ...props
 }: PressableProps & {
   activeScale?: number;
   duration?: number;
+  asChild?: boolean;
 }) {
   props = useMergedProps(props, {
     onPressIn: () => scale.set(withTiming(activeScale, { duration })),
@@ -23,12 +27,8 @@ export default function PressableScale({
   }));
 
   return (
-    <Pressable {...props}>
-      {(state) => (
-        <Animated.View style={astyle}>
-          {typeof children === "function" ? children(state) : children}
-        </Animated.View>
-      )}
-    </Pressable>
+    <AnimatedPressable {...props} style={[astyle, style]}>
+      {(state) => (typeof children === "function" ? children(state) : children)}
+    </AnimatedPressable>
   );
 }

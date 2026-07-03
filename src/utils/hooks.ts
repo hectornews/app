@@ -15,8 +15,7 @@ import {
 } from "@react-navigation/native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
-import { type ClassValue } from "clsx";
-import { Uniwind, useCSSVariable, useResolveClassNames } from "uniwind";
+import { Uniwind, useCSSVariable } from "uniwind";
 
 import { type Feed } from "~/client";
 import { Emitter, EventType } from "~/event";
@@ -58,10 +57,6 @@ export const useMergedProps = <T extends Record<string, any>>(
     }
     return merged satisfies T;
   }, [allProps]);
-
-export const useClassNameStyle = (...inputs: ClassValue[]) => {
-  return useResolveClassNames(cn(...inputs));
-};
 
 export const useCSSVariables = <
   T extends Record<string, string>,

@@ -67,7 +67,7 @@ const FeedTitleMenu = ({ value, onChange }: { value: Feed; onChange: (feed: Feed
         <View className="flex-row items-center gap-2">
           <Text
             className={cn(
-              "text-on-surface-primary decoration-accent text-3xl font-bold underline",
+              "text-accent text-3xl font-bold",
               value === "top" && "font-display tracking-tight",
             )}>
             {value === "top" ? "Hacker News" : FEED_TITLES[value]}

@@ -11,8 +11,9 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import { GlassView, isGlassEffectAPIAvailable } from "expo-glass-effect";
 import { type LucideIcon } from "lucide-react-native";
+import { withUniwind } from "uniwind";
 
-import { useClassNameStyle, useColorVariables } from "~/utils";
+import { useColorVariables } from "~/utils";
 
 const MENU_MIN_WIDTH = 160;
 const MENU_TRIGGER_GAP = -4;
@@ -27,7 +28,7 @@ type TriggerLayout = {
   height: number;
 };
 
-type MenuContextValue = {
+type MenuContext = {
   opened: boolean;
   open: () => void;
   close: () => void;
@@ -38,8 +39,8 @@ type MenuContextValue = {
   };
   onClose: React.RefObject<() => Promise<unknown>>;
 };
-
-const MenuContext = createContext<MenuContextValue | null>(null);
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+const MenuContext = createContext<MenuContext | null>(null);
 
 const useMenu = () => {
   const context = useContext(MenuContext);
@@ -91,7 +92,8 @@ Menu.Trigger = function MenuTrigger({
   );
 };
 
-const AnimatedGlassView = Animated.createAnimatedComponent(GlassView);
+const StyledGlassView = withUniwind(GlassView);
+const AnimatedStyledGlassView = Animated.createAnimatedComponent(StyledGlassView);
 
 Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
   const { opened, close, onClose, trigger } = useMenu();
@@ -155,8 +157,6 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
     transform: [{ scale: scale.get() }],
   }));
 
-  const style = useClassNameStyle("rounded-2xl p-2.5");
-
   if (!visible) return null;
 
   return (
@@ -171,11 +171,14 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
         style={[astyle, { position: "absolute", minWidth: MENU_MIN_WIDTH, ...positions }]}
         onLayout={(e) => setLayout(e.nativeEvent.layout)}>
         {isGlassEffectAPIAvailable() ? (
-          <AnimatedGlassView animatedProps={aprops as ViewStyle} style={style}>
+          <AnimatedStyledGlassView
+            isInteractive={false}
+            animatedProps={aprops as ViewStyle}
+            className="rounded-2xl p-2.5">
             {children}
-          </AnimatedGlassView>
+          </AnimatedStyledGlassView>
         ) : (
-          <View className="bg-surface-primary border-outline border" style={style}>
+          <View className="bg-surface-primary border-outline rounded-2xl border p-2.5">
             {children}
           </View>
         )}

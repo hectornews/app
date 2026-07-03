@@ -16,16 +16,16 @@ const BASE_REM = 16;
 
 export default function TextView({
   id,
-  html,
   linking = true,
   enhanced,
   numberOfParagraphs = 0,
+  children: html,
 }: {
   id?: number;
-  html: string;
   linking?: boolean;
   enhanced?: boolean;
   numberOfParagraphs?: number;
+  children: string;
 }) {
   const pushItem = usePushItem();
   const openLink = useOpenLink();
@@ -43,7 +43,7 @@ export default function TextView({
 
   const renderTextNode = (node: TextNode, tag: string) => {
     let text = node.data;
-    if (tag === "code") text = text.replace(/(^\n)|(\n$)/, ""); // trim leading/trailing newlines
+    if (tag === "code") text = text.replace(/(^\x20{4})/gm, ""); // trim leading 4 spaces on each line
     if (_enhanced && tag !== "code") text = text.replace(BULLET_REGEXP, `${BULLET} $<x> `);
     return text;
   };

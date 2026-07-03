@@ -31,7 +31,7 @@ import {
   useShareLink,
 } from "~/utils";
 
-import Menu from "../Menu";
+import { Menu } from "../primitives";
 
 const StyledImage = withUniwind(Image);
 

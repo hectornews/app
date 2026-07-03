@@ -15,7 +15,6 @@ import { ChevronDownIcon, CornerLeftUpIcon } from "lucide-react-native";
 import { useCommentsQuery, type Comment, type Story } from "~/client";
 import { PressableScale, QueryState } from "~/components";
 import { SettingsKey, useSetting } from "~/store";
-import { useColorVariables } from "~/utils";
 
 import { BANNER_HEIGHT } from "../Header";
 import ThreadListItem from "./Item";
@@ -313,7 +312,6 @@ const CommentJumper = ({
   onPress: () => void;
   onLongPress: () => void;
 }) => {
-  const colors = useColorVariables();
   return (
     <PressableScale
       onPress={onPress}
