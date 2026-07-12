@@ -17,17 +17,19 @@ export type PagerHandle = {
 PagerHeader.HEIGHT = 36;
 Pager.Header = PagerHeader;
 
-function PagerHeader<K extends readonly T[], T extends string>({
+function PagerHeader<K extends Record<T, string>, T extends string>({
   ref,
-  keys,
+  labels,
   value,
   onValueChange,
 }: {
   ref: React.RefObject<PagerHandle | null>;
-  keys: K;
-  value: K[number];
-  onValueChange: (value: K[number]) => void;
+  labels: K;
+  value: T;
+  onValueChange: (value: T) => void;
 }) {
+  const keys = Object.keys(labels) as T[];
+
   const layouts = useSharedValue<Record<T, { x: number; width: number }>>(
     keys.reduce(
       (value, k) => ({ ...value, [k]: { x: 0, width: 0 } }),
@@ -72,7 +74,7 @@ function PagerHeader<K extends readonly T[], T extends string>({
               "text-base font-medium",
               value === key ? "text-on-surface-primary" : "text-on-surface-secondary",
             )}>
-            {key.toString()}
+            {labels[key]}
           </Text>
         </Pressable>
       ))}
