@@ -21,7 +21,6 @@ import { withUniwind } from "uniwind";
 
 import { useFavoriteMutation, type Feed, type Story } from "~/client";
 import { Menu, StackHeader } from "~/components";
-import { DEFAULT_HEIGHT } from "~/components/StackHeader";
 import type { RootStackScreenProps } from "~/navigation";
 import { $user, SettingsKey, useBookmarkToggle, useSetting } from "~/store";
 import {
@@ -32,9 +31,6 @@ import {
   useShareLink,
 } from "~/utils";
 import { FEED_TITLES } from "~/utils/feeds";
-
-export const HEIGHT = DEFAULT_HEIGHT;
-export const BANNER_HEIGHT = 64;
 
 export default function Header({
   story,
@@ -50,16 +46,11 @@ export default function Header({
   const [enabledShowBanner] = useSetting(SettingsKey.StoryShowBanner);
   return (
     <>
-      <StackHeader
-        title={
-          feed !== undefined && index !== undefined
-            ? `${FEED_TITLES[feed as Feed]} #${Number(index) + 1}`
-            : "Comments"
-        }
-        titleCentered={false}
-        height={HEIGHT}
-        Left={story && <HeaderActions story={story} />}
-      />
+      <StackHeader centered={false} Actions={story && <HeaderActions story={story} />}>
+        {feed !== undefined && index !== undefined
+          ? `${FEED_TITLES[feed as Feed]} #${Number(index) + 1}`
+          : "Comments"}
+      </StackHeader>
       {story && enabledShowBanner && shouldShowBanner && (
         <View className="relative">
           <Banner story={story} onPress={onBannerPress} />
@@ -88,7 +79,7 @@ const HeaderActions = ({ story }: { story: Story }) => {
   const colors = useColorVariables();
 
   return (
-    <View className="flex-row items-center gap-2.5">
+    <>
       <View className="flex-row items-center gap-4">
         {user && story.type !== "job" && (
           <TouchableOpacity
@@ -153,13 +144,16 @@ const HeaderActions = ({ story }: { story: Story }) => {
           />
         </Menu.Modal>
       </Menu>
-    </View>
+    </>
   );
 };
 
 const StyledImage = withUniwind(Image);
 
-const Banner = ({ story, onPress }: { story: Story; onPress: () => void }) => {
+Banner.HEIGHT = 64;
+Header.Banner = Banner;
+
+function Banner({ story, onPress }: { story: Story; onPress: () => void }) {
   const colors = useColorVariables();
   const thumbnail = useLinkThumbnail(story?.url ? new URL(story.url) : undefined);
   return (
@@ -167,7 +161,7 @@ const Banner = ({ story, onPress }: { story: Story; onPress: () => void }) => {
       entering={FadeIn.duration(200)}
       exiting={FadeOut.duration(200)}
       className="border-outline border-b-hairline bg-surface-primary light:shadow-black/5 absolute inset-x-0 top-0 shadow-md dark:shadow-black/95"
-      style={{ height: BANNER_HEIGHT }}>
+      style={{ height: Banner.HEIGHT }}>
       <Pressable
         onPress={onPress}
         className="h-full flex-row items-center justify-between active:opacity-75">
@@ -214,4 +208,4 @@ const Banner = ({ story, onPress }: { story: Story; onPress: () => void }) => {
       </Pressable>
     </Animated.View>
   );
-};
+}

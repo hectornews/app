@@ -16,7 +16,7 @@ import { useCommentsQuery, type Comment, type Story } from "~/client";
 import { PressableScale, QueryState } from "~/components";
 import { SettingsKey, useSetting } from "~/store";
 
-import { BANNER_HEIGHT } from "../Header";
+import Header from "../Header";
 import ThreadListItem from "./Item";
 
 const TRUNCATE_THRESHOLD = 10;
@@ -28,7 +28,7 @@ export default function ThreadList({
   story,
   comment,
   onScrollPastHeader,
-  Header,
+  Header: ListHeader,
 }: {
   ref: React.RefObject<FlashListRef<Comment> | null>;
   story: Story;
@@ -104,7 +104,7 @@ export default function ThreadList({
 
   const scrollToIndex = useCallback(
     (index: number, animated?: boolean) => {
-      const viewOffset = enabledShowBanner && index > 0 ? -(BANNER_HEIGHT + 5) : -5;
+      const viewOffset = enabledShowBanner && index > 0 ? -(Header.Banner.HEIGHT + 5) : -5;
       return ref.current?.scrollToIndex({
         index,
         animated,
@@ -239,7 +239,7 @@ export default function ThreadList({
           }}
           ListHeaderComponent={
             <View onLayout={({ nativeEvent }) => setCardHeight(nativeEvent.layout.height)}>
-              <Header story={story} />
+              <ListHeader story={story} />
               <View className="bg-outline h-1" />
             </View>
           }

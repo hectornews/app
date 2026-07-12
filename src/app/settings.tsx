@@ -91,7 +91,7 @@ export default function SettingsScreen() {
   const [settings, updateSettings] = useSettings();
 
   useSetNavigationOptions({
-    header: () => <StackHeader title="Settings" />,
+    header: () => <StackHeader>Settings</StackHeader>,
   });
 
   return (
