@@ -26,7 +26,7 @@ export type Tab = (typeof Tab)[keyof typeof Tab];
 export const isScreenTab = (name: string): name is Tab => Object.values(Tab).includes(name as Tab);
 
 export type TabsParamList = {
-  [Tab.Home]: { feed?: Feed };
+  [Tab.Home]: undefined;
   [Tab.Catalog]: undefined;
   [Tab.Bookmarks]: undefined;
   [Tab.Profile]: undefined;

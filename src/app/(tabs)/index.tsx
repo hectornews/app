@@ -1,27 +1,27 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useAnimatedReaction, withTiming } from "react-native-reanimated";
-import { useNavigation, useRoute } from "@react-navigation/native";
 
 import Pager, { type PagerHandle } from "~/components/Pager";
-import type { TabScreenProps } from "~/navigation";
 import { FeedList, Header } from "~/screens/homefeed";
 import { type FeedListHandle } from "~/screens/homefeed/FeedList";
 import { useSetNavigationOptions, useTabPressEffect } from "~/utils";
-import { FEEDS, type Feed } from "~/utils/feeds";
+import { Feed } from "~/utils/feeds";
 import { Filter } from "~/utils/filter";
 
-export default function HomeScreen() {
-  const route = useRoute<TabScreenProps<"Home">["route"]>();
-  const navigation = useNavigation<TabScreenProps<"Home">["navigation"]>();
+const FEEDS: Feed[] = Object.values(Feed);
 
+export default function HomeScreen() {
   const [index, setIndex] = useState(0);
   const [filter, setFilter] = useState<Filter>(Filter.All);
 
   const feed = useMemo(() => FEEDS[index], [index]);
 
   const pager = useRef<PagerHandle>(null);
-  const lists = useRef<Record<Feed, FeedListHandle>>(
-    FEEDS.reduce((value, feed) => ({ ...value, [feed]: null }), {} as Record<Feed, FeedListHandle>),
+  const lists = useRef<Record<Feed, FeedListHandle | null>>(
+    FEEDS.reduce(
+      (value, feed) => ({ ...value, [feed]: null }),
+      {} as Record<Feed, FeedListHandle | null>,
+    ),
   );
 
   const list = lists.current[feed];
@@ -31,8 +31,8 @@ export default function HomeScreen() {
   useAnimatedReaction(
     () => handle?.offsetX.get(),
     () => {
-      if (list.deltaY.get() > 0) {
-        list.deltaY.set(withTiming(0, { duration: 200 }));
+      if ((list?.deltaY.get() ?? 0) > 0) {
+        list?.deltaY.set(withTiming(0, { duration: 200 }));
       }
     },
   );
@@ -43,17 +43,6 @@ export default function HomeScreen() {
     ref?.setPage(i);
     setIndex(i);
   };
-
-  // set feed on navigation param change
-  useEffect(() => {
-    const feed = route.params?.feed;
-    if (feed) handleFeedChange(feed);
-  }, [route.params]);
-
-  // set navigation params on feed change
-  useEffect(() => {
-    navigation.setParams({ feed });
-  }, [navigation, feed]);
 
   useTabPressEffect(() => {
     const list = lists.current[feed];

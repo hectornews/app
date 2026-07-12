@@ -19,7 +19,7 @@ import {
 import moment from "moment";
 import { withUniwind } from "uniwind";
 
-import { useFavoriteMutation, type Feed, type Story } from "~/client";
+import { useFavoriteMutation, type Story } from "~/client";
 import { Menu, StackHeader } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
 import { $user, SettingsKey, useBookmarkToggle, useSetting } from "~/store";
@@ -30,7 +30,7 @@ import {
   useOpenLink,
   useShareLink,
 } from "~/utils";
-import { FEED_TITLES } from "~/utils/feeds";
+import { FEED_TITLES, type Feed } from "~/utils/feeds";
 
 export default function Header({
   story,

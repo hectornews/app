@@ -10,10 +10,12 @@ import { Menu, PressableScale, TabHeader } from "~/components";
 import { useDrawer } from "~/components/Drawer";
 import Pager, { type PagerHandle } from "~/components/Pager";
 import { useColorVariables } from "~/utils";
-import { FEEDS, type Feed } from "~/utils/feeds";
+import { Feed } from "~/utils/feeds";
 import { Filter, FILTER_ICONS } from "~/utils/filter";
 
 import { type FeedListHandle } from "./FeedList";
+
+const FEEDS: Feed[] = Object.values(Feed);
 
 Header.HEIGHT = TabHeader.HEIGHT + Pager.Header.HEIGHT;
 
@@ -28,7 +30,7 @@ export default function Header({
   feed: Feed;
   filter: Filter;
   pager: React.RefObject<PagerHandle | null>;
-  lists: React.RefObject<Partial<Record<Feed, FeedListHandle>>>;
+  lists: React.RefObject<Record<Feed, FeedListHandle | null>>;
   onFeedChange: (feed: Feed) => void;
   onFilterChange: (filter: Filter) => void;
 }) {

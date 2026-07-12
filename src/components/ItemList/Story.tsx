@@ -17,7 +17,7 @@ import {
 import moment from "moment";
 import { withUniwind } from "uniwind";
 
-import { type Feed, type Story } from "~/client";
+import { type Story } from "~/client";
 import { BASE_URL } from "~/client/utils";
 import { $user, SettingsKey, useBookmarkToggle, useReadToggle, useSetting } from "~/store";
 import {
@@ -30,6 +30,7 @@ import {
   usePushProfile,
   useShareLink,
 } from "~/utils";
+import { type Feed } from "~/utils/feeds";
 
 import { Menu } from "../primitives";
 
