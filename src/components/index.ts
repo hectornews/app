@@ -2,5 +2,6 @@ export * from "./primitives";
 
 export { default as Drawer } from "./Drawer";
 export { default as StackHeader } from "./StackHeader";
+export { default as TabHeader } from "./TabHeader";
 export { default as QueryState } from "./QueryState";
 export { default as ItemList } from "./ItemList";
