@@ -1,93 +1,71 @@
-import { Pressable, Text, View } from "react-native";
-import Animated, { interpolate, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import type React from "react";
+import { Pressable, View } from "react-native";
+import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
 import { useTheme } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
-import { CheckIcon, ChevronDown, MenuIcon } from "lucide-react-native";
+import { Image } from "expo-image";
+import { CheckIcon, MenuIcon } from "lucide-react-native";
 
-import { Menu, PressableScale } from "~/components";
+import { Menu, PressableScale, TabHeader } from "~/components";
 import { useDrawer } from "~/components/Drawer";
+import Pager, { type PagerHandle } from "~/components/Pager";
 import { useColorVariables } from "~/utils";
-import { FEED_TITLES, FEEDS, type Feed } from "~/utils/feeds";
+import { FEEDS, type Feed } from "~/utils/feeds";
 import { Filter, FILTER_ICONS } from "~/utils/filter";
 
-export const HEIGHT = 56;
+import { type FeedListHandle } from "./FeedList";
+
+Header.HEIGHT = TabHeader.HEIGHT + Pager.Header.HEIGHT;
 
 export default function Header({
   feed,
   filter,
-  delta,
+  pager,
+  lists,
   onFeedChange,
   onFilterChange,
 }: {
   feed: Feed;
   filter: Filter;
-  delta: SharedValue<number>;
+  pager: React.RefObject<PagerHandle | null>;
+  lists: React.RefObject<Partial<Record<Feed, FeedListHandle>>>;
   onFeedChange: (feed: Feed) => void;
   onFilterChange: (filter: Filter) => void;
 }) {
+  const HEIGHT = Header.HEIGHT; // captured to be used in callback worklets
+
   const drawer = useDrawer();
-
   const theme = useTheme();
-
   const colors = useColorVariables();
 
-  const outerAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -delta.value }],
-  }));
-  const innerAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(delta.value, [0, HEIGHT], [1, 0]),
+  const list = lists.current[feed]!;
+
+  const astyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -list.deltaY.get() }],
+    opacity: interpolate(list.deltaY.get(), [0, HEIGHT], [1, 0]),
   }));
 
   return (
     <View className="pt-safe z-50 w-full" style={{ backgroundColor: theme.colors.card }}>
       <Animated.View
-        className="top-safe absolute w-full"
-        style={[{ height: HEIGHT, backgroundColor: theme.colors.card }, outerAnimatedStyle]}>
-        <Animated.View
-          className="border-b-hairline h-full flex-row items-center justify-between px-4 py-2"
-          style={[{ borderColor: theme.colors.border }, innerAnimatedStyle]}>
-          <View className="flex-row items-center gap-2.5">
+        className="top-safe border-b-hairline absolute w-full px-4"
+        style={[{ borderColor: theme.colors.border, backgroundColor: theme.colors.card }, astyle]}>
+        <View style={{ height: TabHeader.HEIGHT }}>
+          <View className="grow flex-row items-center justify-between">
             <PressableScale hitSlop={8} onPress={() => drawer.open()}>
               <MenuIcon size={22} color={colors.secondaryOnSurface} />
             </PressableScale>
-            <FeedTitleMenu value={feed} onChange={onFeedChange} />
+            <View className="absolute inset-0 flex items-center justify-center">
+              <Image source={require("@/mascot.png")} style={{ width: 24, height: 24 }} />
+            </View>
+            <FilterMenu value={filter} onChange={onFilterChange} />
           </View>
-          <FilterMenu value={filter} onChange={onFilterChange} />
-        </Animated.View>
+        </View>
+        <Pager.Header ref={pager} keys={FEEDS} value={feed} onValueChange={onFeedChange} />
       </Animated.View>
     </View>
   );
 }
-
-const FeedTitleMenu = ({ value, onChange }: { value: Feed; onChange: (feed: Feed) => void }) => {
-  const colors = useColorVariables();
-  return (
-    <Menu>
-      <Menu.Trigger>
-        <View className="flex-row items-center gap-2">
-          <Text
-            className={cn(
-              "text-accent text-3xl font-bold",
-              value === "top" && "font-display tracking-tight",
-            )}>
-            {value === "top" ? "Hacker News" : FEED_TITLES[value]}
-          </Text>
-          <ChevronDown size={18} color={colors.ghostOnSurface} />
-        </View>
-      </Menu.Trigger>
-      <Menu.Modal>
-        {FEEDS.map((feed) => (
-          <Menu.Item
-            key={feed}
-            label={FEED_TITLES[feed]}
-            Icon={value === feed ? CheckIcon : undefined}
-            onPress={() => onChange(feed)}
-          />
-        ))}
-      </Menu.Modal>
-    </Menu>
-  );
-};
 
 const FilterMenu = ({ value, onChange }: { value: Filter; onChange: (filter: Filter) => void }) => {
   const colors = useColorVariables();

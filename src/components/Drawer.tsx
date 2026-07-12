@@ -31,7 +31,7 @@ export const useDrawer = () => useContext(DrawerContext)!;
 
 const WIDTH = 300;
 
-const STACKED_ROUTES = ["Item", "Settings"];
+const UNSWIPEABLE_ROUTES = ["Home", "Item", "Settings"];
 
 export default function Drawer({ children }: { children: ReactNode }) {
   const dimensions = useWindowDimensions();
@@ -53,7 +53,7 @@ export default function Drawer({ children }: { children: ReactNode }) {
         open={opened}
         onOpen={() => setOpened(true)}
         onClose={() => setOpened(false)}
-        swipeEnabled={!STACKED_ROUTES.includes(route.name)}
+        swipeEnabled={!UNSWIPEABLE_ROUTES.includes(route.name)}
         swipeEdgeWidth={dimensions.width}
         swipeMinDistance={32}
         drawerType="slide"
