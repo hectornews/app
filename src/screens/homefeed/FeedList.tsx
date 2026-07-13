@@ -1,4 +1,4 @@
-import { useImperativeHandle, useMemo, useRef } from "react";
+import { memo, useImperativeHandle, useMemo, useRef } from "react";
 import Animated, {
   clamp,
   useAnimatedScrollHandler,
@@ -24,7 +24,7 @@ export type FeedListHandle = {
 
 const AnimatedItemList = Animated.createAnimatedComponent(ItemList);
 
-export default function FeedList({
+const FeedList = memo(function FeedList({
   ref,
   feed,
   filter,
@@ -92,4 +92,6 @@ export default function FeedList({
       onEndReachedThreshold={1}
     />
   );
-}
+});
+
+export default FeedList;

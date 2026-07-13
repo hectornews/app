@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { useAnimatedReaction, withTiming } from "react-native-reanimated";
 
 import Pager, { type PagerHandle } from "~/components/Pager";
@@ -7,6 +7,8 @@ import { type FeedListHandle } from "~/screens/homefeed/FeedList";
 import { useSetNavigationOptions, useTabPressEffect } from "~/utils";
 import { Feed } from "~/utils/feeds";
 import { Filter } from "~/utils/filter";
+
+const MemoizedPager = memo(Pager);
 
 const FEEDS: Feed[] = Object.values(Feed);
 
@@ -67,7 +69,7 @@ export default function HomeScreen() {
   });
 
   return (
-    <Pager
+    <MemoizedPager
       ref={pager}
       style={{ flex: 1 }}
       onPageSelected={({ nativeEvent: { position } }) => {
@@ -88,6 +90,6 @@ export default function HomeScreen() {
           )),
         [feed, filter],
       )}
-    </Pager>
+    </MemoizedPager>
   );
 }

@@ -39,6 +39,7 @@ export default function ItemList<T extends Item>({
   const [refreshing, setRefreshing] = useState(false);
 
   const renderItem: ListRenderItem<T> = useCallback(
+    // FIXME: performance issue here?
     ({ item, index }) => {
       if (!(renderItemPredicate?.(item, index) ?? true)) return null;
       const props = extraItemProps?.(item, index);

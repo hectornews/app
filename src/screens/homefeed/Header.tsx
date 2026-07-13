@@ -1,4 +1,4 @@
-import type React from "react";
+import { memo } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
 import { useTheme } from "@react-navigation/native";
@@ -16,6 +16,8 @@ import { Filter, FILTER_ICONS } from "~/utils/filter";
 import { type FeedListHandle } from "./FeedList";
 
 Header.HEIGHT = TabHeader.HEIGHT + Pager.Header.HEIGHT;
+
+const MemoizedPagerHeader = memo<typeof Pager.Header<Feed>>(Pager.Header);
 
 export default function Header({
   feed,
@@ -61,7 +63,12 @@ export default function Header({
             <FilterMenu value={filter} onChange={onFilterChange} />
           </View>
         </View>
-        <Pager.Header ref={pager} labels={FEED_TITLES} value={feed} onValueChange={onFeedChange} />
+        <MemoizedPagerHeader
+          ref={pager}
+          labels={FEED_TITLES}
+          value={feed}
+          onValueChange={onFeedChange}
+        />
       </Animated.View>
     </View>
   );

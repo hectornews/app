@@ -17,14 +17,14 @@ export type PagerHandle = {
 PagerHeader.HEIGHT = 36;
 Pager.Header = PagerHeader;
 
-function PagerHeader<K extends Record<T, string>, T extends string>({
+function PagerHeader<T extends string>({
   ref,
   labels,
   value,
   onValueChange,
 }: {
   ref: React.RefObject<PagerHandle | null>;
-  labels: K;
+  labels: Record<T, string>;
   value: T;
   onValueChange: (value: T) => void;
 }) {

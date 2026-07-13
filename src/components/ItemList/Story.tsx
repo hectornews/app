@@ -1,6 +1,5 @@
 import { memo } from "react";
 import { Pressable, Text, TouchableOpacity, View } from "react-native";
-import { useIsFocused } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { useAtomValue } from "jotai";
@@ -51,8 +50,6 @@ const ItemListStory = memo(function ItemListStory({
 }: ItemListStoryProps) {
   const user = useAtomValue($user);
 
-  const isFocused = useIsFocused();
-
   const openLink = useOpenLink();
   const shareLink = useShareLink();
   const pushItem = usePushItem();
@@ -80,7 +77,6 @@ const ItemListStory = memo(function ItemListStory({
         "active:bg-surface-secondary flex-row items-center gap-5 px-4 py-2.5",
         read && "opacity-50",
       )}
-      disabled={!isFocused}
       onPress={handlePress}
       onLongPress={() => {}}
       delayLongPress={250}>
@@ -203,7 +199,7 @@ const ItemListStory = memo(function ItemListStory({
       </View>
       {showThumbnail && url && !isInternalLink(url) && (
         <Pressable
-          disabled={!url || !isFocused}
+          disabled={!url}
           onPress={() => openLink(url)}
           onLongPress={() => {}}
           delayLongPress={250}
