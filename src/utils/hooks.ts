@@ -133,14 +133,16 @@ export const useSetNavigationOptions = (options: object) => {
 
 export const useCurrentRoute = () =>
   useNavigationState((state) => {
-    if (!state) return { name: "Home" };
+    if (!state) return { name: "Home", params: undefined };
 
     type Route = (NavigationState | PartialState<NavigationState>)["routes"][number];
 
-    let route: Route = state.routes[state.index];
-    while (route.state?.routes && typeof route.state?.index === "number") {
-      route = route.state?.routes[route.state?.index];
+    let route: Route = state.routes[state.index ?? 0];
+    while (route.state?.routes) {
+      const index: number = route.state.index ?? route.state.routes.length - 1;
+      route = route.state.routes[index];
     }
+    if (route.name === "Tabs") return { name: "Home", params: undefined }; // FIXME
     return route;
   });
 

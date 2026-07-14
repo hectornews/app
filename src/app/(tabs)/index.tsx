@@ -46,15 +46,6 @@ export default function HomeScreen() {
     setIndex(i);
   };
 
-  useTabPressEffect(() => {
-    const list = lists.current[feed];
-    const ref = list?.getFlashListRef();
-    ref?.scrollToOffset({
-      offset: -Header.HEIGHT,
-      animated: true,
-    });
-  });
-
   useSetNavigationOptions({
     header: () => (
       <Header
@@ -66,6 +57,15 @@ export default function HomeScreen() {
         onFilterChange={setFilter}
       />
     ),
+  });
+
+  useTabPressEffect(() => {
+    const list = lists.current[feed];
+    const ref = list?.getFlashListRef();
+    ref?.scrollToOffset({
+      offset: -Header.HEIGHT,
+      animated: true,
+    });
   });
 
   return (
