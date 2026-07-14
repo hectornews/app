@@ -1,4 +1,22 @@
+import { fetch } from "react-native-nitro-fetch";
+import axios, { type CreateAxiosDefaults } from "axios";
+
 export const BASE_URL = new URL("https://news.ycombinator.com/");
+
+export const $axios = (config?: CreateAxiosDefaults) => {
+  const $axios = axios.create({
+    adapter: "fetch",
+    env: { fetch },
+    ...config,
+  });
+  $axios.interceptors.request.use((config) => {
+    const method = config.method?.toUpperCase();
+    const url = new URL(config.url ?? "", config.baseURL);
+    console.debug(method, url);
+    return config;
+  });
+  return $axios;
+};
 
 export function countChildren<T extends { children?: T[] }>(children?: T[]): number {
   if (children === undefined) return 0;

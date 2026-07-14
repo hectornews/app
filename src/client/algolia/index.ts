@@ -1,7 +1,6 @@
-import { fetch } from "react-native-nitro-fetch";
-import axios from "axios";
 import * as z from "zod";
 
+import { $axios } from "../utils";
 import type { Comment, Item, Poll, Story } from "./models";
 import * as Search from "./models.search";
 
@@ -11,11 +10,9 @@ export * as Search from "./models.search";
 export default class Client {
   public static BASE_URL = "https://hn.algolia.com/api/v1/";
 
-  private client = axios.create({
+  private client = $axios({
     baseURL: Client.BASE_URL,
     responseType: "json",
-    adapter: "fetch",
-    env: { fetch },
   });
 
   private async fetch<T>(endpoint: string): Promise<T> {

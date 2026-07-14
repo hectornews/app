@@ -1,7 +1,6 @@
-import { fetch } from "react-native-nitro-fetch";
-import axios from "axios";
 import * as z from "zod";
 
+import { $axios } from "../utils";
 import { Profile, type Feed, type Item } from "./models";
 
 export * from "./models";
@@ -9,11 +8,9 @@ export * from "./models";
 export default class Client {
   public static BASE_URL = "https://hacker-news.firebaseio.com/v0/";
 
-  private client = axios.create({
+  private client = $axios({
     baseURL: Client.BASE_URL,
     responseType: "json",
-    adapter: "fetch",
-    env: { fetch },
   });
 
   private async fetch<T>(endpoint: string): Promise<T> {

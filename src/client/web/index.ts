@@ -1,11 +1,9 @@
-import { fetch } from "react-native-nitro-fetch";
-import axios from "axios";
 import * as cheerio from "cheerio/slim";
 
 import { $user, store } from "~/store";
 import { isInternalLink } from "~/utils";
 
-import { BASE_URL } from "../utils";
+import { $axios, BASE_URL } from "../utils";
 import { Tag } from "./models";
 import type { Comment, Page, ProfileList, Story, Submission, Vote } from "./models";
 
@@ -14,12 +12,10 @@ export * from "./models";
 export default class Client {
   public static BASE_URL = BASE_URL.toString();
 
-  private client = axios.create({
+  private client = $axios({
     baseURL: Client.BASE_URL,
     responseType: "text",
     withCredentials: true,
-    adapter: "fetch",
-    env: { fetch },
   });
 
   public constructor() {
