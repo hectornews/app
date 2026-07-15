@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Images, NitroImage, useImageLoader } from "react-native-nitro-image";
 import * as Haptics from "expo-haptics";
-import { Image } from "expo-image";
 import { useAtomValue } from "jotai";
 import {
   ArrowUpIcon,
@@ -33,7 +33,8 @@ import { type Feed } from "~/utils/feeds";
 
 import { Menu } from "../primitives";
 
-const StyledImage = withUniwind(Image);
+const StyledNitroImage = withUniwind(NitroImage);
+const placeholder = Images.createBlankImage(265, 265, false);
 
 export type ItemListStoryProps = {
   story: Story;
@@ -63,6 +64,8 @@ const ItemListStory = memo(function ItemListStory({
 
   const url = story.url ? new URL(story.url) : undefined;
   const thumbnail = useLinkThumbnail(showThumbnail ? url : undefined);
+
+  const thumbloader = useImageLoader(thumbnail ? { url: thumbnail.toString() } : placeholder);
 
   const handlePress = () => {
     if (story.type === "job") url && openLink(url);
@@ -205,12 +208,10 @@ const ItemListStory = memo(function ItemListStory({
           delayLongPress={250}
           className="aspect-square w-1/4">
           {thumbnail && (
-            <StyledImage
-              source={thumbnail.toString()}
+            <StyledNitroImage
+              image={thumbloader!}
               recyclingKey={story.id.toString()}
-              transition={200}
-              allowDownscaling={false}
-              className="h-full w-full rounded"
+              className="size-full bg-cover"
             />
           )}
         </Pressable>
