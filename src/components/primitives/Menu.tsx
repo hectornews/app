@@ -191,20 +191,34 @@ export type MenuItemProps = {
   Icon?: LucideIcon;
   label: string;
   disabled?: boolean;
+  deferred?: boolean;
   onPress?: () => void;
 };
 
-Menu.Item = function MenuItem({ Icon, label, disabled = false, onPress }: MenuItemProps) {
+Menu.Item = function MenuItem({
+  Icon,
+  label,
+  disabled = false,
+  deferred = false,
+  onPress,
+}: MenuItemProps) {
   const { onClose } = useMenu();
 
   const handlePress = useCallback(() => {
     if (disabled) return;
-    onClose.current().finally(
-      () =>
-        // FIXME(iOS): workaround to resolve conflicts of React Native Modal with Share and WebBrowser;
-        setTimeout(() => onPress?.(), 250), // add an extra 250ms delay just to be safe
-    );
-  }, [disabled, onClose, onPress]);
+    // defer the onPress callback only when necessary e.g., when triggering a share or opening a web browser
+    // in other cases, we can just close the menu and call onPress immediately for a snappier feel
+    if (deferred) {
+      onClose.current().finally(
+        () =>
+          // iOS: workaround to resolve conflicts of React Native Modal with Share and WebBrowser;
+          setTimeout(() => onPress?.(), 250), // add an extra 250ms delay just to be safe
+      );
+    } else {
+      onPress?.();
+      onClose.current();
+    }
+  }, [disabled, deferred, onClose, onPress]);
 
   const colors = useColorVariables();
 

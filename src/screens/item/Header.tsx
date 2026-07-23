@@ -130,16 +130,19 @@ const HeaderActions = ({ story }: { story: Story }) => {
             Icon={LinkIcon}
             label="Share Story Link"
             disabled={!story.url}
+            deferred={true}
             onPress={() => shareLink(story.url!)}
           />
           <Menu.Item
             Icon={ForwardIcon}
             label="Share HN Link"
+            deferred={true}
             onPress={() => shareLink(getItemInternalLink(story.id))}
           />
           <Menu.Item
             Icon={CompassIcon}
             label="Open in Browser"
+            deferred={true}
             onPress={() => openLink(getItemInternalLink(story.id))}
           />
         </Menu.Modal>

@@ -184,6 +184,7 @@ const ItemListStory = memo(function ItemListStory({
                   <Menu.Item
                     Icon={ShareIcon}
                     label="Share HN Link"
+                    deferred={true}
                     onPress={() => shareLink(getItemInternalLink(story.id))}
                   />
                 </Menu.Modal>

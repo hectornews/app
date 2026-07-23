@@ -230,11 +230,13 @@ const ThreadListItem = memo(function ThreadListItem({
                         <Menu.Item
                           Icon={ForwardIcon}
                           label="Share Link"
+                          deferred={true}
                           onPress={() => shareLink(getItemInternalLink(comment.id))}
                         />
                         <Menu.Item
                           Icon={CompassIcon}
                           label="Open in Browser"
+                          deferred={true}
                           onPress={() => openLink(getItemInternalLink(comment.id))}
                         />
                       </Menu.Modal>
