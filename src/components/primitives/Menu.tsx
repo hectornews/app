@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { PressableProps, ViewStyle } from "react-native";
-import { Modal, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Modal, Text, useWindowDimensions, View } from "react-native";
+import { Pressable } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
@@ -14,6 +15,8 @@ import { type LucideIcon } from "lucide-react-native";
 import { withUniwind } from "uniwind";
 
 import { useColorVariables } from "~/utils";
+
+import Touchable from "./Touchable";
 
 const MENU_MIN_WIDTH = 160;
 const MENU_TRIGGER_GAP = -4;
@@ -48,13 +51,7 @@ const useMenu = () => {
   throw new Error("Menu components must be used inside <Menu>");
 };
 
-Menu.Trigger = function MenuTrigger({
-  children,
-  asChild,
-}: {
-  children: ReactNode;
-  asChild?: boolean;
-}) {
+Menu.Trigger = function MenuTrigger({ children }: { children: ReactNode }) {
   const { open, trigger } = useMenu();
 
   const handlePress = useCallback(() => {
@@ -64,30 +61,22 @@ Menu.Trigger = function MenuTrigger({
     });
   }, [open, trigger]);
 
-  if (asChild && React.isValidElement(children)) {
-    const { onPress, onLongPress, ...props } = children.props as PressableProps;
-    return (
-      <View ref={trigger.ref} collapsable={false}>
-        {React.cloneElement(children, {
-          ...props,
-          onPress: (e) => {
-            handlePress();
-            onPress?.(e);
-          },
-          onLongPress: (e) => {
-            handlePress();
-            onLongPress?.(e);
-          },
-        } as PressableProps)}
-      </View>
-    );
-  }
+  if (!React.isValidElement(children)) throw new Error("children is not a valid React element");
 
+  const { onPress, onLongPress, ...props } = children.props as PressableProps;
   return (
     <View ref={trigger.ref} collapsable={false}>
-      <Pressable onPress={handlePress} onLongPress={handlePress}>
-        {children}
-      </Pressable>
+      {React.cloneElement(children, {
+        ...props,
+        onPress: (e) => {
+          handlePress();
+          onPress?.(e);
+        },
+        onLongPress: (e) => {
+          handlePress();
+          onLongPress?.(e);
+        },
+      } as PressableProps)}
     </View>
   );
 };
@@ -166,7 +155,7 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
       transparent={true}
       statusBarTranslucent={true}
       onRequestClose={handleClose}>
-      <Pressable className="flex-1" onPress={handleClose} />
+      <Pressable style={{ flex: 1 }} onPress={handleClose} />
       <Animated.View
         style={[astyle, { position: "absolute", minWidth: MENU_MIN_WIDTH, ...positions }]}
         onLayout={(e) => setLayout(e.nativeEvent.layout)}>
@@ -223,19 +212,22 @@ Menu.Item = function MenuItem({
   const colors = useColorVariables();
 
   return (
-    <Pressable
+    <Touchable
+      defaultOpacity={1}
+      activeOpacity={0.5}
       onPress={handlePress}
       disabled={disabled}
       accessibilityRole="menuitem"
       accessibilityState={{ disabled }}
-      className="active:bg-surface-tertiary/50 flex-row items-center gap-2.5 rounded-lg p-2.5 disabled:opacity-50">
-      <View className="size-4 items-center justify-center">
+      animationDuration={{ in: 200, out: 250 }}
+      className="flex-row items-center gap-2.5 rounded-lg p-2.5">
+      <View className={cn("size-4 items-center justify-center", disabled && "opacity-25")}>
         {Icon && <Icon size={16} color={colors.primaryOnSurface} />}
       </View>
-      <Text className="text-base" style={{ color: colors.primaryOnSurface }}>
+      <Text className={cn("text-on-surface-primary text-base", disabled && "opacity-50")}>
         {label}
       </Text>
-    </Pressable>
+    </Touchable>
   );
 };
 

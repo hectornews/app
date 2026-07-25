@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 
-import { PressableScale } from "~/components";
+import { Touchable } from "~/components";
 import { Emitter, EventType } from "~/event";
 import type { TabsParamList } from "~/navigation";
 
@@ -87,12 +87,15 @@ const TabButton = ({
 }) => {
   const theme = useTheme();
   return (
-    <PressableScale onPress={onPress} className="grow items-center justify-center text-center">
+    <Touchable
+      activeScale={0.9}
+      onPress={onPress}
+      className="grow items-center justify-center text-center">
       <Icon
         size={26}
         strokeWidth={2.25}
         color={focused ? theme.colors.primary : theme.colors.text}
       />
-    </PressableScale>
+    </Touchable>
   );
 };

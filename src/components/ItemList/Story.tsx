@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { Images, NitroImage, useImageLoader } from "react-native-nitro-image";
 import * as Haptics from "expo-haptics";
 import { useAtomValue } from "jotai";
@@ -16,7 +16,7 @@ import {
 import moment from "moment";
 import { withUniwind } from "uniwind";
 
-import { type Story } from "~/client";
+import { useVoteMutation, type Story } from "~/client";
 import { BASE_URL } from "~/client/utils";
 import { $user, SettingsKey, useBookmarkToggle, useReadToggle, useSetting } from "~/store";
 import {
@@ -31,7 +31,7 @@ import {
 } from "~/utils";
 import { type Feed } from "~/utils/feeds";
 
-import { Menu } from "../primitives";
+import { Menu, Pressable, Touchable } from "../primitives";
 
 const StyledNitroImage = withUniwind(NitroImage);
 const placeholder = Images.createBlankImage(265, 265, false);
@@ -67,6 +67,15 @@ const ItemListStory = memo(function ItemListStory({
 
   const thumbloader = useImageLoader(thumbnail ? { url: thumbnail.toString() } : placeholder);
 
+  const { value: upvoted, ...mutationVote } = useVoteMutation(story.id);
+  const votable = !mutationVote.isPending && !mutationVote.expired;
+
+  const handleVote = () => {
+    mutationVote.mutate(upvoted, {
+      onError: (error) => Alert.alert("Vote Failed", String(error)),
+    });
+  };
+
   const handlePress = () => {
     if (story.type === "job") url && openLink(url);
     else pushItem({ id: story.id, feed, index });
@@ -75,14 +84,13 @@ const ItemListStory = memo(function ItemListStory({
   const colors = useColorVariables();
 
   return (
-    <Pressable
-      className={cn(
-        "active:bg-surface-secondary flex-row items-center gap-5 px-4 py-2.5",
-        read && "opacity-50",
-      )}
-      onPress={handlePress}
-      onLongPress={() => {}}
-      delayLongPress={250}>
+    <Touchable
+      className={cn("flex-row items-center gap-5 px-4 py-2.5", read && "opacity-50")}
+      defaultUnderlayOpacity={0}
+      activeUnderlayOpacity={1}
+      underlayColor={colors.secondarySurface}
+      animationDuration={{ in: 0, out: 100 }}
+      onPress={handlePress}>
       <View className="flex-1 gap-2">
         <Text className="text-on-surface-ghost text-sm font-medium" numberOfLines={1}>
           {story.type === "job" && "Job"}
@@ -106,69 +114,57 @@ const ItemListStory = memo(function ItemListStory({
         )}
         <View className="flex-row items-center justify-between">
           {story.type !== "job" && (
-            <Pressable
-              hitSlop={8}
-              onPress={() => {}}
-              onLongPress={() => {}}
-              delayLongPress={250}
-              className="flex-row gap-2.5">
+            <Pressable hitSlop={6} className="flex-row gap-2.5">
               <View className="flex-row items-center gap-4">
-                <Pressable
+                <Touchable
                   hitSlop={8}
-                  disabled={!user}
-                  onPress={() => {
-                    // handleVote();
-                    // if (!upvoted) {
-                    //   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                    // }
-                  }}
-                  onLongPress={() => {}}
-                  delayLongPress={250}
+                  activeOpacity={0.75}
+                  disabled={!user || !votable}
+                  onPress={() => handleVote()}
+                  haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}
                   className="flex-row items-center gap-1">
                   <ArrowUpIcon
                     size={20}
-                    color={colors.secondaryOnSurface}
-                    // strokeWidth={expired ? 2.5 : 2}
-                    // style={tw.style(upvoted ? "text-orange-500" : "text-black dark:text-white/90")}
+                    strokeWidth={mutationVote.expired ? 2.5 : 2}
+                    color={upvoted ? colors.accent : colors.secondaryOnSurface}
                   />
                   <Text
                     className={cn(
-                      "text-on-surface-secondary text-sm font-medium",
-                      // upvoted ? "text-orange-500" : "text-black dark:text-white/90",
-                      // expired && "font-bold",
+                      "text-sm",
+                      upvoted ? "text-accent" : "text-on-surface-secondary",
+                      mutationVote.expired ? "font-bold" : "font-medium",
                     )}>
                     {story.points.humanize()}
                   </Text>
-                </Pressable>
+                </Touchable>
                 <View className="flex-row items-center gap-1">
                   <MessageCircleIcon size={20} color={colors.secondaryOnSurface} />
                   <Text className="text-on-surface-secondary text-sm font-medium">
                     {story.comments.humanize()}
                   </Text>
                 </View>
-                <TouchableOpacity
+                <Touchable
                   hitSlop={8}
                   activeOpacity={0.75}
-                  onPress={() => {
-                    toggleBookmark();
-                    if (!bookmarked) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  }}
-                  onLongPress={() => {}}
-                  delayLongPress={250}>
+                  onPress={() => toggleBookmark()}
+                  haptics={!bookmarked ? Haptics.ImpactFeedbackStyle.Light : undefined}>
                   <BookmarkIcon
                     size={20}
                     color={bookmarked ? colors.iconBookmark : colors.secondaryOnSurface}
                     fill={bookmarked ? colors.iconBookmark : "transparent"}
                   />
-                </TouchableOpacity>
+                </Touchable>
               </View>
               <Menu>
-                <Menu.Trigger asChild>
-                  <Pressable
-                    className="active:bg-surface-secondary size-8 items-center justify-center rounded-lg"
-                    onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)}>
+                <Menu.Trigger>
+                  <Touchable
+                    defaultUnderlayOpacity={0}
+                    activeUnderlayOpacity={1}
+                    underlayColor={colors.tertiarySurface}
+                    className="size-8 items-center justify-center rounded-lg"
+                    haptics={Haptics.ImpactFeedbackStyle.Soft}>
                     <EllipsisIcon size={18} color={colors.secondaryOnSurface} />
-                  </Pressable>
+                  </Touchable>
                 </Menu.Trigger>
                 <Menu.Modal>
                   <Menu.Item
@@ -202,12 +198,7 @@ const ItemListStory = memo(function ItemListStory({
         </View>
       </View>
       {showThumbnail && url && !isInternalLink(url) && (
-        <Pressable
-          disabled={!url}
-          onPress={() => openLink(url)}
-          onLongPress={() => {}}
-          delayLongPress={250}
-          className="aspect-square w-1/4">
+        <Pressable disabled={!url} onPress={() => openLink(url)} className="aspect-square w-1/4">
           {thumbnail && (
             <StyledNitroImage
               image={thumbloader!}
@@ -217,7 +208,7 @@ const ItemListStory = memo(function ItemListStory({
           )}
         </Pressable>
       )}
-    </Pressable>
+    </Touchable>
   );
 });
 

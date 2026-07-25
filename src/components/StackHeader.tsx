@@ -5,7 +5,7 @@ import { ArrowLeftIcon } from "lucide-react-native";
 
 import { useColorVariables } from "~/utils";
 
-import { PressableScale } from "./primitives";
+import { Touchable } from "./primitives";
 
 StackHeader.HEIGHT = 52;
 
@@ -13,7 +13,7 @@ const StackHeaderBackButton = () => {
   const navigation = useNavigation();
   const colors = useColorVariables();
   return (
-    <PressableScale
+    <Touchable
       hitSlop={{
         top: 8,
         bottom: 8,
@@ -24,7 +24,7 @@ const StackHeaderBackButton = () => {
       onPress={() => navigation.goBack()}
       className="items-center justify-center">
       <ArrowLeftIcon size={26} color={colors.secondaryOnSurface} />
-    </PressableScale>
+    </Touchable>
   );
 };
 

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
-import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Text, useWindowDimensions, View } from "react-native";
 import { Drawer as DrawerLayout } from "react-native-drawer-layout";
 import { useNavigation } from "@react-navigation/native";
 import * as Application from "expo-application";
@@ -18,6 +18,8 @@ import {
 import { isScreenTab, type RootStackScreenProps } from "~/navigation";
 import { $user } from "~/store";
 import { PRIVACY_POLICY_URL, useColorVariables, useCurrentRoute, useOpenLink } from "~/utils";
+
+import { Touchable } from "./primitives";
 
 type DrawerContext = {
   opened: boolean;
@@ -91,7 +93,7 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
         ).map(
           ({ screen, Icon, authed }) =>
             (authed === undefined || (authed && user) || (!authed && !user)) && (
-              <Pressable
+              <Touchable
                 key={screen}
                 onPress={() => {
                   onNavigate();
@@ -103,8 +105,11 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
                     navigation.navigate(screen);
                   }
                 }}
+                defaultUnderlayOpacity={0}
+                activeUnderlayOpacity={1}
+                underlayColor={colors.secondarySurface}
                 disabled={route.name === screen}
-                className="active:bg-surface-secondary flex-row items-center gap-4 px-6 py-2.5">
+                className="flex-row items-center gap-4 px-6 py-2.5">
                 <Icon
                   size={24}
                   color={route.name === screen ? colors.accent : colors.secondaryOnSurface}
@@ -118,21 +123,11 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
                   )}>
                   {screen}
                 </Text>
-              </Pressable>
+              </Touchable>
             ),
         )}
       </View>
       <View className="gap-4">
-        {user && (
-          <Pressable
-            onPress={() => navigation.navigate("Tabs", { screen: "Profile" })}
-            className="active:bg-surface-secondary flex-row items-center gap-3 px-6 py-2.5">
-            <View className="bg-surface-tertiary size-8 items-center justify-center rounded-full">
-              <Text className="text-on-surface-ghost text-lg">T</Text>
-            </View>
-            <Text className="text-on-surface-secondary text-xl/none font-bold">tnychn</Text>
-          </Pressable>
-        )}
         <View className="h-hairline bg-outline mx-6" />
         <View className="flex-row items-center justify-between px-6">
           <Text className="text-on-surface-ghost text-xs font-medium">

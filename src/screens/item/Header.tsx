@@ -1,4 +1,4 @@
-import { Alert, Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useRoute } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
@@ -20,7 +20,7 @@ import moment from "moment";
 import { withUniwind } from "uniwind";
 
 import { useFavoriteMutation, type Story } from "~/client";
-import { Menu, StackHeader } from "~/components";
+import { Menu, StackHeader, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
 import { $user, SettingsKey, useBookmarkToggle, useSetting } from "~/store";
 import {
@@ -73,7 +73,6 @@ const HeaderActions = ({ story }: { story: Story }) => {
     mutationFavorite.mutate(!favorited, {
       onError: (error) => Alert.alert("Favorite Failed", String(error)),
     });
-    if (!favorited) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };
 
   const colors = useColorVariables();
@@ -82,7 +81,7 @@ const HeaderActions = ({ story }: { story: Story }) => {
     <>
       <View className="flex-row items-center gap-4">
         {user && story.type !== "job" && (
-          <TouchableOpacity
+          <Touchable
             hitSlop={{
               top: 12,
               bottom: 12,
@@ -90,15 +89,16 @@ const HeaderActions = ({ story }: { story: Story }) => {
               right: 8,
             }}
             activeOpacity={0.75}
-            onPress={() => handleFavorite()}>
+            onPress={() => handleFavorite()}
+            haptics={!favorited ? Haptics.ImpactFeedbackStyle.Medium : undefined}>
             <HeartIcon
               size={24}
               color={favorited ? colors.iconFavorite : colors.secondaryOnSurface}
               fill={favorited ? colors.iconFavorite : "transparent"}
             />
-          </TouchableOpacity>
+          </Touchable>
         )}
-        <TouchableOpacity
+        <Touchable
           hitSlop={{
             top: 12,
             bottom: 12,
@@ -106,24 +106,25 @@ const HeaderActions = ({ story }: { story: Story }) => {
             right: 8,
           }}
           activeOpacity={0.75}
-          onPress={() => {
-            toggleBookmark();
-            if (!bookmarked) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          }}>
+          onPress={() => toggleBookmark()}
+          haptics={!bookmarked ? Haptics.ImpactFeedbackStyle.Light : undefined}>
           <BookmarkIcon
             size={24}
             color={bookmarked ? colors.iconBookmark : colors.secondaryOnSurface}
             fill={bookmarked ? colors.iconBookmark : "transparent"}
           />
-        </TouchableOpacity>
+        </Touchable>
       </View>
       <Menu>
-        <Menu.Trigger asChild>
-          <Pressable
-            className="active:bg-surface-secondary size-8.5 items-center justify-center rounded-lg"
-            onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)}>
+        <Menu.Trigger>
+          <Touchable
+            defaultUnderlayOpacity={0}
+            activeUnderlayOpacity={1}
+            underlayColor={colors.tertiarySurface}
+            className="size-8.5 items-center justify-center rounded-lg"
+            haptics={Haptics.ImpactFeedbackStyle.Soft}>
             <ShareIcon size={22} color={colors.secondaryOnSurface} />
-          </Pressable>
+          </Touchable>
         </Menu.Trigger>
         <Menu.Modal>
           <Menu.Item
@@ -165,9 +166,10 @@ function Banner({ story, onPress }: { story: Story; onPress: () => void }) {
       exiting={FadeOut.duration(200)}
       className="border-outline border-b-hairline bg-surface-primary light:shadow-black/5 absolute inset-x-0 top-0 shadow-md dark:shadow-black/95"
       style={{ height: Banner.HEIGHT }}>
-      <Pressable
+      <Touchable
+        activeOpacity={0.75}
         onPress={onPress}
-        className="h-full flex-row items-center justify-between active:opacity-75">
+        className="h-full flex-row items-center justify-between">
         <View className="h-full shrink justify-center gap-0.5 px-4">
           <Text numberOfLines={1} className="text-on-surface-primary text-base font-bold">
             {story.title}
@@ -208,7 +210,7 @@ function Banner({ story, onPress }: { story: Story; onPress: () => void }) {
             className="aspect-square h-full"
           />
         )}
-      </Pressable>
+      </Touchable>
     </Animated.View>
   );
 }

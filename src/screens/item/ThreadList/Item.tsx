@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Alert, Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { useAtomValue } from "jotai";
@@ -19,7 +19,7 @@ import moment from "moment";
 
 import { useFavoriteMutation, useVoteMutation, type Comment, type Story } from "~/client";
 import { countChildren } from "~/client/utils";
-import { Menu, TextView } from "~/components";
+import { Menu, TextView, Touchable } from "~/components";
 import { $user } from "~/store";
 import {
   getItemInternalLink,
@@ -76,14 +76,12 @@ const ThreadListItem = memo(function ThreadListItem({
     mutationVote.mutate(!upvoted, {
       onError: (error) => Alert.alert("Vote Failed", String(error)),
     });
-    if (!upvoted) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
   };
 
   const handleFavorite = () => {
     mutationFavorite.mutate(!favorited, {
       onError: (error) => Alert.alert("Favorite Failed", String(error)),
     });
-    if (!favorited) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };
 
   const colors = useColorVariables();
@@ -121,19 +119,20 @@ const ThreadListItem = memo(function ThreadListItem({
           (() => {
             const count = countChildren(comment.children) + 1;
             return (
-              <Pressable
+              <Touchable
+                activeOpacity={0.75}
                 onPress={() => onViewThread()}
-                className="flex-row items-center gap-2 active:opacity-75">
+                className="flex-row items-center gap-2">
                 <Text className="text-on-surface-ghost text-sm font-medium">
                   View {count} more comment{count > 1 ? "s" : ""}
                 </Text>
                 <ArrowRightIcon size={16} color={colors.ghostOnSurface} />
-              </Pressable>
+              </Touchable>
             );
           })()
         ) : (
           <>
-            <Pressable
+            <Touchable
               onPress={onPress}
               hitSlop={{ top: 10, bottom: 10, right: 10 }}
               className="flex-row items-center justify-between">
@@ -157,7 +156,7 @@ const ThreadListItem = memo(function ThreadListItem({
                   <>
                     {user && (
                       <>
-                        <TouchableOpacity
+                        <Touchable
                           hitSlop={{
                             top: 12,
                             bottom: 12,
@@ -166,14 +165,15 @@ const ThreadListItem = memo(function ThreadListItem({
                           }}
                           activeOpacity={0.75}
                           disabled={!votable}
-                          onPress={() => handleVote()}>
+                          onPress={() => handleVote()}
+                          haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}>
                           <ArrowUpIcon
                             size={20}
                             strokeWidth={mutationVote.expired ? 2.5 : 2}
                             color={upvoted ? colors.accent : colors.secondaryOnSurface}
                           />
-                        </TouchableOpacity>
-                        <TouchableOpacity
+                        </Touchable>
+                        <Touchable
                           hitSlop={{
                             top: 12,
                             bottom: 12,
@@ -181,15 +181,16 @@ const ThreadListItem = memo(function ThreadListItem({
                             right: 8,
                           }}
                           activeOpacity={0.75}
-                          onPress={() => handleFavorite()}>
+                          onPress={() => handleFavorite()}
+                          haptics={!favorited ? Haptics.ImpactFeedbackStyle.Medium : undefined}>
                           <HeartIcon
                             size={20}
                             color={favorited ? colors.iconFavorite : colors.secondaryOnSurface}
                             fill={favorited ? colors.iconFavorite : "transparent"}
                           />
-                        </TouchableOpacity>
+                        </Touchable>
                         {onReply !== undefined && (
-                          <TouchableOpacity
+                          <Touchable
                             hitSlop={{
                               top: 12,
                               bottom: 12,
@@ -199,18 +200,21 @@ const ThreadListItem = memo(function ThreadListItem({
                             activeOpacity={0.75}
                             onPress={() => onReply()}>
                             <ReplyIcon size={20} color={colors.secondaryOnSurface} />
-                          </TouchableOpacity>
+                          </Touchable>
                         )}
                       </>
                     )}
                     <Menu>
-                      <Menu.Trigger asChild>
-                        <Pressable
+                      <Menu.Trigger>
+                        <Touchable
                           hitSlop={8}
-                          className="active:bg-surface-secondary size-6 items-center justify-center rounded-md"
-                          onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)}>
+                          defaultUnderlayOpacity={0}
+                          activeUnderlayOpacity={1}
+                          underlayColor={colors.tertiarySurface}
+                          className="size-6 items-center justify-center rounded-md"
+                          haptics={Haptics.ImpactFeedbackStyle.Soft}>
                           <EllipsisIcon size={16} color={colors.secondaryOnSurface} />
-                        </Pressable>
+                        </Touchable>
                       </Menu.Trigger>
                       <Menu.Modal>
                         {comment.id !== root?.id && (
@@ -244,13 +248,8 @@ const ThreadListItem = memo(function ThreadListItem({
                   </>
                 )}
               </View>
-            </Pressable>
-            <View
-              // FIXME: using Pressable here causes conflict with ScrollView in TextView
-              // onPress={onPress}
-              // onLongPress={onLongPress}
-              // hitSlop={{ right: 16, bottom: 10 }}
-              className={cn(collapsed && "hidden")}>
+            </Touchable>
+            <View className={cn(collapsed && "hidden")}>
               <TextView id={comment.id}>{comment.text}</TextView>
             </View>
           </>

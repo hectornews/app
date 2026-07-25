@@ -1,7 +1,7 @@
-import { Text, TouchableOpacity, View } from "react-native";
+import { Text, View } from "react-native";
 import { type UseQueryResult } from "@tanstack/react-query";
 
-import { Spinner } from "./primitives";
+import { Spinner, Touchable } from "./primitives";
 
 export default function QueryState({
   query,
@@ -23,9 +23,9 @@ export default function QueryState({
             <Text className="text-accent text-xl font-bold">(X_X)</Text>
             <Text className="text-on-surface-ghost text-sm font-medium">something went wrong</Text>
           </View>
-          <TouchableOpacity onPress={() => refetch()}>
+          <Touchable activeOpacity={0.5} onPress={() => refetch()}>
             <Text className="text-on-surface-primary font-medium">Try Again</Text>
-          </TouchableOpacity>
+          </Touchable>
         </View>
       )}
       {isPending && !isError && <Spinner />}

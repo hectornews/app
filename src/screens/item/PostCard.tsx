@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useIsFocused } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
@@ -9,7 +9,7 @@ import { ArrowUpIcon, MessageCircleIcon } from "lucide-react-native";
 import moment from "moment";
 
 import { useVoteMutation, type Story } from "~/client";
-import { TextView } from "~/components";
+import { Pressable, TextView, Touchable } from "~/components";
 import { $user, SettingsKey, useSetting } from "~/store";
 import {
   getLinkFavicon,
@@ -39,7 +39,6 @@ export default function PostCard({ story }: { story: Story }) {
     mutationVote.mutate(upvoted, {
       onError: (error) => Alert.alert("Vote Failed", String(error)),
     });
-    if (!upvoted) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
   };
 
   const colors = useColorVariables();
@@ -81,7 +80,7 @@ export default function PostCard({ story }: { story: Story }) {
           <View className="shrink flex-row items-center gap-5">
             {story.type !== "job" && (
               <>
-                <TouchableOpacity
+                <Touchable
                   hitSlop={{
                     top: 16,
                     bottom: 16,
@@ -91,6 +90,7 @@ export default function PostCard({ story }: { story: Story }) {
                   activeOpacity={0.75}
                   disabled={!user || !votable}
                   onPress={() => handleVote()}
+                  haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}
                   className="flex-row items-center gap-1.5">
                   <Animated.View>
                     <ArrowUpIcon
@@ -107,8 +107,8 @@ export default function PostCard({ story }: { story: Story }) {
                     )}>
                     {story.points + Number(upvoted)}
                   </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
+                </Touchable>
+                <Touchable
                   hitSlop={{
                     top: 16,
                     bottom: 16,
@@ -123,7 +123,7 @@ export default function PostCard({ story }: { story: Story }) {
                   <Text className="text-on-surface-secondary text-base font-medium">
                     {story.comments}
                   </Text>
-                </TouchableOpacity>
+                </Touchable>
               </>
             )}
           </View>

@@ -6,7 +6,7 @@ import { MenuIcon } from "lucide-react-native";
 import { useColorVariables } from "~/utils";
 
 import { useDrawer } from "./Drawer";
-import { PressableScale } from "./primitives";
+import { Touchable } from "./primitives";
 
 TabHeader.HEIGHT = 52;
 
@@ -14,9 +14,9 @@ const TabHeaderMenuButton = () => {
   const drawer = useDrawer();
   const colors = useColorVariables();
   return (
-    <PressableScale hitSlop={8} onPress={() => drawer.open()}>
+    <Touchable hitSlop={8} activeScale={0.9} onPress={() => drawer.open()}>
       <MenuIcon size={22} color={colors.secondaryOnSurface} />
-    </PressableScale>
+    </Touchable>
   );
 };
 

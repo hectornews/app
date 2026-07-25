@@ -13,7 +13,7 @@ import { FlashList, type FlashListRef, type ListRenderItemInfo } from "@shopify/
 import { ChevronDownIcon, CornerLeftUpIcon } from "lucide-react-native";
 
 import { useCommentsQuery, type Comment, type Story } from "~/client";
-import { PressableScale, QueryState } from "~/components";
+import { QueryState, Touchable } from "~/components";
 import { SettingsKey, useSetting } from "~/store";
 
 import Header from "../Header";
@@ -288,7 +288,7 @@ export default function ThreadList({
 const ContextReturner = ({ viewmode, onPress }: { viewmode?: ViewMode; onPress: () => void }) => {
   const scheme = useColorScheme();
   return (
-    <PressableScale
+    <Touchable
       activeScale={0.95}
       onPress={onPress}
       className="light:bg-black/90 h-14 flex-row items-center gap-2 rounded-full px-4 dark:bg-white/90">
@@ -301,7 +301,7 @@ const ContextReturner = ({ viewmode, onPress }: { viewmode?: ViewMode; onPress: 
           Return to All Comments
         </Text>
       </View>
-    </PressableScale>
+    </Touchable>
   );
 };
 
@@ -313,11 +313,14 @@ const CommentJumper = ({
   onLongPress: () => void;
 }) => {
   return (
-    <PressableScale
+    <Touchable
+      activeScale={0.9}
+      activeOpacity={1}
+      defaultOpacity={0.75}
       onPress={onPress}
       onLongPress={onLongPress}
-      className="bg-accent size-10 items-center justify-center rounded-full opacity-75 active:opacity-100">
+      className="bg-accent size-10 items-center justify-center rounded-full">
       <ChevronDownIcon size={24} color="white" />
-    </PressableScale>
+    </Touchable>
   );
 };

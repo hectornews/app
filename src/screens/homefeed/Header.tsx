@@ -1,12 +1,12 @@
 import { memo } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
 import { useTheme } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { CheckIcon, MenuIcon } from "lucide-react-native";
 
-import { Menu, PressableScale, TabHeader } from "~/components";
+import { Menu, TabHeader, Touchable } from "~/components";
 import { useDrawer } from "~/components/Drawer";
 import Pager, { type PagerHandle } from "~/components/Pager";
 import { useColorVariables } from "~/utils";
@@ -54,9 +54,9 @@ export default function Header({
         style={[{ borderColor: theme.colors.border, backgroundColor: theme.colors.card }, astyle]}>
         <View style={{ height: TabHeader.HEIGHT }}>
           <View className="grow flex-row items-center justify-between">
-            <PressableScale hitSlop={8} onPress={() => drawer.open()}>
+            <Touchable hitSlop={8} activeScale={0.9} onPress={() => drawer.open()}>
               <MenuIcon size={22} color={colors.secondaryOnSurface} />
-            </PressableScale>
+            </Touchable>
             <View className="absolute inset-0 flex items-center justify-center">
               <Image source={require("@/mascot.png")} style={{ width: 24, height: 24 }} />
             </View>
@@ -79,12 +79,15 @@ const FilterMenu = ({ value, onChange }: { value: Filter; onChange: (filter: Fil
   const Icon = FILTER_ICONS[value];
   return (
     <Menu>
-      <Menu.Trigger asChild>
-        <Pressable
-          className="active:bg-surface-secondary size-8.5 items-center justify-center rounded-lg"
-          onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)}>
+      <Menu.Trigger>
+        <Touchable
+          defaultUnderlayOpacity={0}
+          activeUnderlayOpacity={1}
+          underlayColor={colors.tertiarySurface}
+          className="size-8.5 items-center justify-center rounded-lg"
+          haptics={Haptics.ImpactFeedbackStyle.Soft}>
           <Icon size={22} color={colors.secondaryOnSurface} />
-        </Pressable>
+        </Touchable>
       </Menu.Trigger>
       <Menu.Modal>
         {Object.values(Filter).map((filter) => (
