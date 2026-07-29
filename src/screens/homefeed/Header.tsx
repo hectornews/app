@@ -63,12 +63,7 @@ export default function Header({
             <FilterMenu value={filter} onChange={onFilterChange} />
           </View>
         </View>
-        <MemoizedPagerHeader
-          ref={pager}
-          labels={FEED_TITLES}
-          value={feed}
-          onValueChange={onFeedChange}
-        />
+        <MemoizedPagerHeader ref={pager} labels={FEED_TITLES} onValueChange={onFeedChange} />
       </Animated.View>
     </View>
   );
