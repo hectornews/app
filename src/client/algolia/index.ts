@@ -29,7 +29,7 @@ export default class Client {
     params: Search.Params & { tag: typeof Search.Tag.Story },
   ): (page: number) => Promise<Search.Response<Story | Poll>>;
   public search(
-    params: Search.Params & { tag: typeof Search.Tag.Comment; attributes?: undefined },
+    params: Search.Params & { tag: typeof Search.Tag.Comment },
   ): (page: number) => Promise<Search.Response<Comment>>;
   public search(params: Search.Params) {
     const url = new URL(params.sort, Client.BASE_URL);
@@ -37,8 +37,8 @@ export default class Client {
     params.author && tags.push(`author_${params.author}`);
     url.searchParams.set("tags", tags.join(","));
     params.query && url.searchParams.set("query", params.query);
-    params.attributes &&
-      url.searchParams.set("restrictSearchableAttributes", params.attributes.join(","));
+    // params.attributes &&
+    //   url.searchParams.set("restrictSearchableAttributes", params.attributes.join(","));
     params.range > 0 &&
       url.searchParams.set(
         "numericFilters",

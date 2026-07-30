@@ -5,6 +5,16 @@ import * as z from "zod";
 import { ItemType } from "../types";
 import * as Algolia from "./models";
 
+const zurl = z.preprocess(
+  (value) => value || undefined, // handle empty strings as well
+  z
+    .url({
+      protocol: /^https?$/,
+      hostname: z.regexes.domain,
+    })
+    .optional(),
+);
+
 export const Sort = {
   Popularity: "search",
   Date: "search_by_date",
@@ -17,12 +27,12 @@ export const Tag = {
 } as const;
 export type Tag = (typeof Tag)[keyof typeof Tag];
 
-export const Attribute = {
-  Title: "title",
-  Author: "author",
-  URL: "url",
-} as const;
-export type Attribute = (typeof Attribute)[keyof typeof Attribute];
+// export const Attribute = {
+//   Title: "title",
+//   Author: "author",
+//   URL: "url",
+// } as const;
+// export type Attribute = (typeof Attribute)[keyof typeof Attribute];
 
 export const DateRange = {
   All: 0,
@@ -39,7 +49,6 @@ export type Params = {
   tag: Tag;
   sort: Sort;
   range: DateRange;
-  attributes: Attribute[];
 };
 
 const ResultMeta = z.object({
@@ -54,16 +63,7 @@ export const Story = ResultMeta.extend({
   title: z.string(),
   points: z.number(),
   num_comments: z.number(),
-  url: z.preprocess(
-    // handle empty strings as well
-    (value) => value || undefined,
-    z
-      .url({
-        protocol: /^https?$/,
-        hostname: z.regexes.domain,
-      })
-      .optional(),
-  ),
+  url: zurl,
   story_text: z.string().optional(),
 })
   .transform(
@@ -112,16 +112,7 @@ export const Comment = ResultMeta.extend({
   parent_id: z.number(),
   story_id: z.number(),
   story_title: z.string(),
-  // story_url: z.preprocess(
-  //   // handle empty strings as well
-  //   (value) => value || undefined,
-  //   z
-  //     .url({
-  //       protocol: /^https?$/,
-  //       hostname: z.regexes.domain,
-  //     })
-  //     .optional(),
-  // ),
+  story_url: zurl,
 })
   .transform(
     (data) =>
@@ -134,7 +125,7 @@ export const Comment = ResultMeta.extend({
         story_id: data.story_id,
         text: data.comment_text,
         story_title: data.story_title,
-        // story_url: data.story_url,
+        story_url: data.story_url,
       }) as z.input<Algolia.Comment>,
   )
   .pipe(Algolia.Comment);

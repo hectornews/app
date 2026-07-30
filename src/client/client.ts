@@ -79,7 +79,7 @@ export class Client {
       | (Search.Params & { tag: typeof Search.Tag.Story })
       | (Search.Params & { tag: typeof Search.Tag.Comment }),
   ) {
-    const next = Client.algolia.search(params as any);
+    const next = Client.algolia.search(params as never);
     const schema = params.tag === Search.Tag.Story ? Story : Comment;
     return async (page: number) => {
       const response = await next(page);
@@ -101,12 +101,11 @@ export class Client {
       author: username,
       sort: Search.Sort.Date,
       range: Search.DateRange.All,
-      attributes: [],
     });
   }
 
   public listProfileListItems(list: ProfileList, tag: Tag, username: string) {
-    const next = Client.web.listProfileListItems(list, tag as any, username);
+    const next = Client.web.listProfileListItems(list, tag as never, username);
     const schema = tag === Tag.Stories ? Story : Comment;
     return async (page: number) => {
       const response = await next(page);

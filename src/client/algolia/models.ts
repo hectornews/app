@@ -9,7 +9,7 @@ const zurl = z
     protocol: /^https?$/,
     hostname: z.regexes.domain,
   })
-  .nullish();
+  .optional();
 
 const ztext = z
   .string()
@@ -32,8 +32,9 @@ export const Story = ItemMeta.extend({
   get children(): z.ZodOptional<z.ZodArray<typeof Comment>> {
     return z.array(Comment).optional();
   },
-  comments: z.number().optional(), // for compatibility with Algolia.Search
-});
+})
+  // for compatibility with Algolia.Search
+  .extend({ comments: z.number().optional() });
 
 export const Job = ItemMeta.extend({
   type: z.literal(ItemType.enum.job),
@@ -52,8 +53,9 @@ export const Poll = ItemMeta.extend({
   get children(): z.ZodOptional<z.ZodArray<typeof Comment>> {
     return z.array(Comment).optional();
   },
-  comments: z.number().optional(), // for compatibility with Algolia.Search
-});
+})
+  // for compatibility with Algolia.Search
+  .extend({ comments: z.number().optional() });
 
 // probably not used but kept for completeness
 export const PollOption = ItemMeta.extend({
@@ -69,9 +71,17 @@ export const Comment = ItemMeta.extend({
   get children(): z.ZodOptional<z.ZodArray<typeof Comment>> {
     return z.array(Comment).optional();
   },
-  story_title: z.string().optional(), // for compatibility with Algolia.Search
-  // story_url: zurl.optional(), // for compatibility with Algolia.Search
-});
+})
+  // for compatibility with Algolia.Search
+  .extend({
+    story_title: z.string().optional(),
+    story_url: zurl.optional(),
+  })
+  // for compatibility with top-level Comment model
+  .extend({
+    depth: z.number().default(0),
+    greytone: z.number().default(0),
+  });
 
 export type Story = z.infer<typeof Story>;
 export type Job = z.infer<typeof Job>;
