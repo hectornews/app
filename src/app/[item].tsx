@@ -15,7 +15,7 @@ export default function ItemScreen({ route }: RootStackScreenProps<"Item">) {
   const queryItem = useItemQuery(Item, Number(id));
   const { data: item } = queryItem;
 
-  const comment = item?.type === "comment" ? item : undefined;
+  const comment = item?.type === "comment" ? (item satisfies Comment) : undefined;
   const sid = item?.type === "comment" ? item.story_id : item?.id;
 
   const queryStory = useItemQuery(Story, sid);

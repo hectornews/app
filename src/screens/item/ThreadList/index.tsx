@@ -54,16 +54,12 @@ export default function ThreadList({
   const [viewmode, setViewMode] = useState<undefined | ViewMode>();
   const [collapsed, setCollapsed] = useState(new Set<number>());
 
-  const item = root && comment && root.id === comment.id ? root : story;
-
-  const query = useCommentsQuery(item);
+  const query = useCommentsQuery(story);
   const { data: comments = [] } = query;
 
   const allComments = useMemo(() => {
     let results = [...comments];
-    if (root && comment && root.id === comment.id) {
-      results = [{ ...root, depth: 0 }, ...results.map((c) => ({ ...c, depth: c.depth + 1 }))];
-    } else if (root && viewmode === "parent context") {
+    if (root && viewmode === "parent context") {
       const target = results.findIndex((c) => c.id === root.id);
       if (target >= 0) {
         const ancestors: Comment[] = [];
@@ -78,13 +74,15 @@ export default function ThreadList({
       }
     } else if (root) {
       const start = results.findIndex((c) => c.id === root.id);
+      if (start < 0) return [];
       const depth = results[start].depth;
       results = results.slice(start);
       const end = results.findIndex((c, i) => i > 0 && c.depth <= depth);
-      results = results.slice(0, end).map((c) => ({ ...c, depth: c.depth - depth }));
+      if (end >= 0) results = results.slice(0, end);
+      results = results.map((c) => ({ ...c, depth: c.depth - depth }));
     }
     return results;
-  }, [root, viewmode, comment, comments]);
+  }, [root, viewmode, comments]);
 
   const visibleComments = useMemo(() => {
     const results = [];
@@ -98,9 +96,6 @@ export default function ThreadList({
     }
     return results;
   }, [collapsed, allComments]);
-
-  // prefetch all comments if item is a comment of a story
-  useCommentsQuery(item.type === "comment" ? story : undefined);
 
   const scrollToIndex = useCallback(
     (index: number, animated?: boolean) => {
