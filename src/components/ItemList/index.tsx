@@ -23,7 +23,6 @@ export type ItemListProps<T extends Item> = Omit<FlashListProps<T>, "data" | "re
     item: T,
     index: number,
   ) => T extends Story ? Omit<ItemListStoryProps, "story"> : never;
-  renderItemPredicate?: (item: T, index: number) => boolean;
 };
 
 export default function ItemList<T extends Item>({
@@ -32,16 +31,13 @@ export default function ItemList<T extends Item>({
   infiniteQuery,
   dependentQueries = [],
   extraItemProps,
-  renderItemPredicate,
   contentContainerClassName,
   ...props
 }: ItemListProps<T>) {
   const [refreshing, setRefreshing] = useState(false);
 
   const renderItem: ListRenderItem<T> = useCallback(
-    // FIXME: performance issue here?
     ({ item, index }) => {
-      if (!(renderItemPredicate?.(item, index) ?? true)) return null;
       const props = extraItemProps?.(item, index);
       return (
         <>
@@ -55,7 +51,7 @@ export default function ItemList<T extends Item>({
         </>
       );
     },
-    [extraItemProps, renderItemPredicate],
+    [extraItemProps],
   );
 
   return (

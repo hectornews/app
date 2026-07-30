@@ -1,4 +1,4 @@
-import { memo, useImperativeHandle, useMemo, useRef } from "react";
+import { memo, useCallback, useImperativeHandle, useMemo, useRef } from "react";
 import Animated, {
   clamp,
   useAnimatedScrollHandler,
@@ -41,7 +41,23 @@ const FeedList = memo(function FeedList({
 
   const { queryFeed, queryItems } = useFeedItemsQuery(active ? feed : undefined);
 
-  const items = useMemo(() => queryItems.data?.pages.flat() ?? [], [queryItems.data]);
+  const allItems = useMemo(() => queryItems.data?.pages.flat() ?? [], [queryItems.data]);
+
+  const filteredItems = useMemo(() => {
+    if (filter !== Filter.Unread) return allItems;
+    const readIds = new Set(reads);
+    return allItems.filter((item) => !readIds.has(item.id));
+  }, [allItems, filter, reads]);
+
+  const indices = useMemo(
+    () => new Map(allItems.map((item, index) => [item.id, index])),
+    [allItems],
+  );
+
+  const getExtraItemProps = useCallback(
+    (item: Item) => ({ index: indices.get(item.id), feed }),
+    [feed, indices],
+  );
 
   const list = useRef<FlashListRef<Item>>(null);
   const offsetY = useSharedValue(0);
@@ -75,16 +91,10 @@ const FeedList = memo(function FeedList({
   return (
     <AnimatedItemList
       ref={list}
-      items={items}
+      items={filteredItems}
       infiniteQuery={queryItems}
       dependentQueries={[queryFeed]}
-      extraItemProps={(_item, index) => ({
-        index, // show index
-        feed, // include feed
-      })}
-      renderItemPredicate={
-        filter === Filter.Unread ? (item) => !reads.includes(item.id) : undefined
-      }
+      extraItemProps={getExtraItemProps}
       onScroll={handleAnimatedListScroll}
       contentInset={{ top: Header.HEIGHT }}
       initialScrollIndex={0}
