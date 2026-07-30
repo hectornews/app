@@ -4,6 +4,7 @@ import { useIsFocused } from "@react-navigation/native";
 import {
   useInfiniteQuery as _useInfiniteQuery,
   keepPreviousData,
+  notifyManager,
   QueryClient,
   queryOptions,
   useMutation,
@@ -46,6 +47,13 @@ export const client = new QueryClient({
     },
   },
 });
+
+const clientBatchSetQueryData = <T extends { id: number }>(items: T[]) => {
+  notifyManager.batch(() => items.forEach((item) => client.setQueryData(["item", item.id], item)));
+};
+
+const flattenPageResults = <T>(data: InfiniteData<{ results: T[] }>) =>
+  data.pages.flatMap((page) => page.results);
 
 const useInfiniteQuery = <
   TQueryFnData = unknown,
@@ -158,18 +166,16 @@ export const useFeedItemsQuery = (feed?: Feed | "discover") => {
   });
   const { data: ids = [] } = queryFeed;
 
+  const idsKey = useMemo(() => ids.join(","), [ids]);
+
   const queryItems = useInfiniteQuery({
-    queryKey: ["feed", feed, ids],
-    queryFn: async ({ pageParam, client }) => {
+    queryKey: ["feed", feed, idsKey],
+    queryFn: async ({ pageParam }) => {
       const _ids = ids.slice(pageParam, pageParam + BATCH_SIZE);
-      const items = await Promise.all(
-        _ids.map(async (id) => {
-          const item = await $client.fetchFeedItem(id);
-          if (item !== null) client.setQueryData(["item", item.id], item);
-          return item;
-        }),
-      );
-      return items.filter((item) => item !== null);
+      const _items = await Promise.all(_ids.map(async (id) => await $client.fetchFeedItem(id)));
+      const items = _items.filter((item) => item !== null);
+      clientBatchSetQueryData(items);
+      return items;
     },
     initialPageParam: 0,
     getNextPageParam: (_lastPage, _allPages, lastPageParam) =>
@@ -185,19 +191,15 @@ export const useSearchQuery = (params: Search.Params) =>
   useInfiniteQuery({
     queryKey: ["search", params],
     queryFn: async ({ pageParam }) => {
-      // ignore type checking error for `params`
-      // should be assumed as checked previously
-      const next = $client.search(params as any);
+      const next = $client.search(params);
       const response = await next(pageParam);
-      response.results.forEach((item) => {
-        client.setQueryData(["item", item.id], item);
-      });
+      clientBatchSetQueryData(response.results);
       return response;
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPageParam + 1 < lastPage.pages ? lastPageParam + 1 : undefined,
-    select: (data) => data.pages.flatMap((page) => page.results),
+    select: flattenPageResults,
   });
 
 export const useSubmissionsQuery = (tag: Tag, username: string) =>
@@ -206,34 +208,35 @@ export const useSubmissionsQuery = (tag: Tag, username: string) =>
     queryFn: async ({ pageParam }) => {
       const next = $client.listSubmissionItems(tag, username);
       const response = await next(pageParam);
-      response.results.forEach((item) => {
-        client.setQueryData(["item", item.id], item);
-      });
+      clientBatchSetQueryData(response.results);
       return response;
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPageParam + 1 < lastPage.pages ? lastPageParam + 1 : undefined,
-    select: (data) => data.pages.flatMap((page) => page.results),
+    select: flattenPageResults,
     enabled: username !== "",
   });
 
 const useStoreListQuery = (key: StorageKey) => {
   const [ids = []] = useMMKVObject<number[]>(key);
+
+  const idsKey = useMemo(() => ids.join(","), [ids]);
+
   return useInfiniteQuery({
-    queryKey: [key, ids],
-    queryFn: async ({ pageParam, client }) => {
+    queryKey: [key, idsKey],
+    queryFn: async ({ pageParam }) => {
       const _ids = ids.slice(pageParam, pageParam + BATCH_SIZE);
-      const items = await Promise.all(
+      const _items = await Promise.all(
         _ids.map(async (id) => {
-          // `fetchFeedItem` (from Firebase) is generally faster than `fetchItem` (from Algolia)
+          // `Firebase.fetchFeedItem` is generally faster than `Algolia.fetchItem`
           // this also helps avoid hitting the Algolia rate limit as Firebase does not have one
-          const item = await $client.fetchFeedItem(id);
-          if (item !== null) client.setQueryData(["item", item.id], item);
-          return item;
+          return await $client.fetchFeedItem(id);
         }),
       );
-      return items.filter((item) => item !== null);
+      const items = _items.filter((item) => item !== null);
+      clientBatchSetQueryData(items);
+      return items;
     },
     initialPageParam: 0,
     getNextPageParam: (_lastPage, _allPages, lastPageParam) =>
@@ -257,7 +260,7 @@ const useProfileListQuery = (list: ProfileList, tag: Tag, username: string) =>
     initialPageParam: 0,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPage.more ? lastPageParam + 1 : undefined,
-    select: (data) => data.pages.flatMap((page) => page.results),
+    select: flattenPageResults,
     enabled: username !== "",
   });
 
