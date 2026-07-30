@@ -11,28 +11,18 @@ export { type ProfileList, type Vote, type Submission, Tag } from "./web";
 
 const _Story = Algolia.Story.extend({
   comments: z.number().optional(),
-}).transform(({ ...data }) => ({
-  get comments() {
-    if (data.comments !== undefined) {
-      return data.comments;
-    }
-    return countChildren(data.children);
-  },
+}).transform((data) => ({
   ...data,
+  comments: data.comments ?? countChildren(data.children),
 }));
 
 const _Job = Algolia.Job.clone();
 
 const _Poll = Algolia.Poll.extend({
   comments: z.number().optional(),
-}).transform(({ ...data }) => ({
-  get comments() {
-    if (data.comments !== undefined) {
-      return data.comments;
-    }
-    return countChildren(data.children);
-  },
+}).transform((data) => ({
   ...data,
+  comments: data.comments ?? countChildren(data.children),
 }));
 
 // expose story-like items as a single Story union type
