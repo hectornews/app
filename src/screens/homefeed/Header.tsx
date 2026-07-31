@@ -2,16 +2,15 @@ import { memo } from "react";
 import { View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
 import { useTheme } from "@react-navigation/native";
-import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
-import { CheckIcon, MenuIcon } from "lucide-react-native";
+import { MenuIcon } from "lucide-react-native";
 
-import { Menu, TabHeader, Touchable } from "~/components";
+import { FilterMenu, TabHeader, Touchable } from "~/components";
 import { useDrawer } from "~/components/Drawer";
 import Pager, { type PagerHandle } from "~/components/Pager";
 import { useColorVariables } from "~/utils";
 import { FEED_TITLES, type Feed } from "~/utils/feeds";
-import { Filter, FILTER_ICONS } from "~/utils/filter";
+import { type Filter } from "~/utils/filter";
 
 import { type FeedListHandle } from "./FeedList";
 
@@ -57,10 +56,10 @@ export default function Header({
             <Touchable hitSlop={8} activeScale={0.9} onPress={() => drawer.open()}>
               <MenuIcon size={22} color={colors.secondaryOnSurface} />
             </Touchable>
-            <View className="absolute inset-0 flex items-center justify-center">
+            <View className="absolute inset-0 items-center justify-center">
               <Image source={require("@/mascot.png")} style={{ width: 24, height: 24 }} />
             </View>
-            <FilterMenu value={filter} onChange={onFilterChange} />
+            <FilterMenu value={filter} onValueChange={onFilterChange} />
           </View>
         </View>
         <MemoizedPagerHeader ref={pager} labels={FEED_TITLES} onValueChange={onFeedChange} />
@@ -68,32 +67,3 @@ export default function Header({
     </View>
   );
 }
-
-const FilterMenu = ({ value, onChange }: { value: Filter; onChange: (filter: Filter) => void }) => {
-  const colors = useColorVariables();
-  const Icon = FILTER_ICONS[value];
-  return (
-    <Menu>
-      <Menu.Trigger>
-        <Touchable
-          defaultUnderlayOpacity={0}
-          activeUnderlayOpacity={1}
-          underlayColor={colors.tertiarySurface}
-          className="size-8.5 items-center justify-center rounded-lg"
-          haptics={Haptics.ImpactFeedbackStyle.Soft}>
-          <Icon size={22} color={colors.secondaryOnSurface} />
-        </Touchable>
-      </Menu.Trigger>
-      <Menu.Modal>
-        {Object.values(Filter).map((filter) => (
-          <Menu.Item
-            key={filter}
-            label={filter.titlecase()}
-            Icon={filter === value ? CheckIcon : undefined}
-            onPress={() => onChange(filter)}
-          />
-        ))}
-      </Menu.Modal>
-    </Menu>
-  );
-};
