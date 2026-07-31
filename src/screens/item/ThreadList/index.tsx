@@ -43,21 +43,22 @@ export default function ThreadList({
   const [enabledShowBanner] = useSetting(SettingsKey.StoryShowBanner);
   const [enabledUseCollapseJump] = useSetting(SettingsKey.CommentUseCollapseJump);
 
-  const anchor = useRef(-1);
-  const returner = useRef(-1);
-
   const [cardHeight, setCardHeight] = useState(0);
   const [jumping, setJumping] = useState(false);
   const [shouldShowJumper, setShouldShowJumper] = useState(true);
 
   const [root, setRoot] = useState(comment);
-  const [viewmode, setViewMode] = useState<undefined | ViewMode>();
+  const [viewmode, setViewMode] = useState<undefined | ViewMode>(
+    // defaults to "comment thread" if a root comment is provided
+    // e.g., when navigating to a comment item form search results
+    root ? "comment thread" : undefined,
+  );
   const [collapsed, setCollapsed] = useState(new Set<number>());
 
   const query = useCommentsQuery(story);
   const { data: comments = [] } = query;
 
-  const allComments = useMemo(() => {
+  const filteredComments = useMemo(() => {
     let results = [...comments];
     if (root && viewmode === "parent context") {
       const target = results.findIndex((c) => c.id === root.id);
@@ -87,7 +88,7 @@ export default function ThreadList({
   const visibleComments = useMemo(() => {
     const results = [];
     let skipDepth: number | null = null;
-    for (const c of allComments) {
+    for (const c of filteredComments) {
       if (c.depth > TRUNCATE_THRESHOLD) continue;
       if (skipDepth === null || c.depth <= skipDepth) {
         results.push(c);
@@ -95,7 +96,19 @@ export default function ThreadList({
       }
     }
     return results;
-  }, [collapsed, allComments]);
+  }, [collapsed, filteredComments]);
+
+  const anchor = useRef(-1);
+  const returner = useRef(-1);
+
+  useEffect(() => {
+    // handle the case when navigating to a comment item form search results:
+    // wait until comments are loaded to find the index of the root comment to
+    // return to when the root is reset
+    if (root && returner.current < 0 && comments.length > 0) {
+      returner.current = comments.findIndex((c) => c.id === root.id);
+    }
+  }, [root, comments]);
 
   const scrollToIndex = useCallback(
     (index: number, animated?: boolean) => {
@@ -113,9 +126,9 @@ export default function ThreadList({
     // scroll to root when start viewing a comment thread / parent context
     if (root) {
       if (viewmode === "comment thread") {
-        ref.current?.scrollToTop({ animated: false });
+        setTimeout(() => ref.current?.scrollToTop({ animated: false }), 100);
       } else if (viewmode === "parent context") {
-        ref.current?.scrollToEnd({ animated: false });
+        setTimeout(() => ref.current?.scrollToEnd({ animated: false }), 100);
       }
     }
     // scroll back to context when root is reset
