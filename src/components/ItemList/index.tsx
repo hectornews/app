@@ -12,9 +12,13 @@ import { isItemStory, type Item, type Story } from "~/client";
 
 import { Spinner } from "../primitives";
 import QueryState from "../QueryState";
+import ItemListComment from "./Comment";
 import ItemListStory, { type ItemListStoryProps } from "./Story";
 
-export type ItemListProps<T extends Item> = Omit<FlashListProps<T>, "data" | "renderItem"> & {
+export type ItemListProps<T extends Item> = Omit<
+  FlashListProps<T>,
+  "ref" | "data" | "renderItem"
+> & {
   ref?: React.Ref<FlashListRef<T>>;
   items: T[];
   infiniteQuery: UseInfiniteQueryResult;
@@ -44,8 +48,7 @@ export default function ItemList<T extends Item>({
           {isItemStory(item) ? (
             <ItemListStory story={item} {...props} />
           ) : item.type === "comment" ? (
-            // <ItemListComment comment={item} {...props} />
-            <></>
+            <ItemListComment comment={item} {...props} />
           ) : null}
           <View className="bg-outline h-px" />
         </>

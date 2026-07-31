@@ -1,0 +1,89 @@
+import { memo } from "react";
+import { Text, View } from "react-native";
+import { Images, useImageLoader } from "react-native-nitro-image";
+import moment from "moment";
+
+import { type Comment } from "~/client";
+import { BASE_URL } from "~/client/utils";
+import { SettingsKey, useSetting } from "~/store";
+import {
+  isInternalLink,
+  useColorVariables,
+  useLinkThumbnail,
+  usePushItem,
+  usePushProfile,
+} from "~/utils";
+
+import { NitroImage, TextView, Touchable } from "../primitives";
+
+const placeholder = Images.createBlankImage(265, 265, false);
+
+export type ItemListCommentProps = {
+  comment: Comment;
+};
+
+const ItemListComment = memo(function ItemListComment({ comment }: ItemListCommentProps) {
+  const pushItem = usePushItem();
+  const pushProfile = usePushProfile();
+
+  const url = comment.story_url ? new URL(comment.story_url) : undefined;
+
+  const [enabledShowThumbnail] = useSetting(SettingsKey.StoryShowThumbnail);
+  const thumbnail = useLinkThumbnail(enabledShowThumbnail ? url : undefined);
+  const thumbloader = useImageLoader(thumbnail ? { url: thumbnail.toString() } : placeholder);
+  const showThumbnail = enabledShowThumbnail && thumbnail && url && !isInternalLink(url);
+
+  const colors = useColorVariables();
+
+  return (
+    <Touchable
+      className="gap-2.5 px-4 py-2.5"
+      defaultUnderlayOpacity={0}
+      activeUnderlayOpacity={1}
+      underlayColor={colors.secondarySurface}
+      animationDuration={{ in: 0, out: 250 }}
+      onPress={() => pushItem({ id: comment.id })}>
+      <View className="flex-row items-center gap-2.5">
+        <Text
+          className="text-on-surface-primary text-base font-medium"
+          onPress={() => pushProfile(comment.author)}>
+          {comment.author}
+        </Text>
+        <Text className="text-on-surface-ghost text-sm font-medium">
+          {moment(comment.created_at).fromNow()}
+        </Text>
+      </View>
+      <Touchable
+        className={cn(
+          "border-outline flex-row justify-between gap-1 border",
+          showThumbnail ? "rounded-l-xl" : "rounded-xl",
+        )}
+        defaultUnderlayOpacity={0}
+        activeUnderlayOpacity={1}
+        underlayColor={colors.secondarySurface}
+        onPress={() => pushItem({ id: comment.story_id })}>
+        <View className="shrink gap-1 px-4 py-2.5">
+          <Text className="text-on-surface-ghost text-xs font-medium" numberOfLines={1}>
+            {url ? url.hostname : BASE_URL.hostname}
+          </Text>
+          <Text
+            numberOfLines={2}
+            onPress={() => pushItem({ id: comment.story_id })}
+            className="text-on-surface-secondary font-display text-base font-medium">
+            {comment.story_title ?? ""}
+          </Text>
+        </View>
+        {showThumbnail && (
+          <NitroImage
+            image={thumbloader!}
+            recyclingKey={comment.story_id.toString()}
+            className="aspect-square w-1/4 bg-cover"
+          />
+        )}
+      </Touchable>
+      <TextView>{comment.text}</TextView>
+    </Touchable>
+  );
+});
+
+export default ItemListComment;
