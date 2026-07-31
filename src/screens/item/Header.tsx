@@ -17,7 +17,6 @@ import {
   User2Icon,
 } from "lucide-react-native";
 import moment from "moment";
-import { withUniwind } from "uniwind";
 
 import { useFavoriteMutation, type Story } from "~/client";
 import { Menu, StackHeader, Touchable } from "~/components";
@@ -152,8 +151,6 @@ const HeaderActions = ({ story }: { story: Story }) => {
   );
 };
 
-const StyledImage = withUniwind(Image);
-
 Banner.HEIGHT = 64;
 Header.Banner = Banner;
 
@@ -204,10 +201,10 @@ function Banner({ story, onPress }: { story: Story; onPress: () => void }) {
           )}
         </View>
         {thumbnail && (
-          <StyledImage
+          <Image
             source={thumbnail?.toString()}
             contentFit="cover"
-            className="aspect-square h-full"
+            style={{ height: "100%", aspectRatio: 1 }}
           />
         )}
       </Touchable>

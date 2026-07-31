@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { Alert, Text, View } from "react-native";
-import { Images, NitroImage, useImageLoader } from "react-native-nitro-image";
+import { Images, useImageLoader } from "react-native-nitro-image";
 import * as Haptics from "expo-haptics";
 import { useAtomValue } from "jotai";
 import {
@@ -14,7 +14,6 @@ import {
   ShareIcon,
 } from "lucide-react-native";
 import moment from "moment";
-import { withUniwind } from "uniwind";
 
 import { useVoteMutation, type Story } from "~/client";
 import { BASE_URL } from "~/client/utils";
@@ -31,24 +30,17 @@ import {
 } from "~/utils";
 import { type Feed } from "~/utils/feeds";
 
-import { Menu, Pressable, Touchable } from "../primitives";
+import { Menu, NitroImage, Pressable, Touchable } from "../primitives";
 
-const StyledNitroImage = withUniwind(NitroImage);
 const placeholder = Images.createBlankImage(265, 265, false);
 
 export type ItemListStoryProps = {
   story: Story;
   index?: number;
   feed?: Feed;
-  showThumbnail?: boolean;
 };
 
-const ItemListStory = memo(function ItemListStory({
-  story,
-  index,
-  feed,
-  showThumbnail,
-}: ItemListStoryProps) {
+const ItemListStory = memo(function ItemListStory({ story, index, feed }: ItemListStoryProps) {
   const user = useAtomValue($user);
 
   const openLink = useOpenLink();
@@ -60,10 +52,9 @@ const ItemListStory = memo(function ItemListStory({
   const [bookmarked, toggleBookmark] = useBookmarkToggle(story.id);
 
   const [enabledShowThumbnail] = useSetting(SettingsKey.StoryShowThumbnail);
-  showThumbnail = showThumbnail ?? enabledShowThumbnail;
 
   const url = story.url ? new URL(story.url) : undefined;
-  const thumbnail = useLinkThumbnail(showThumbnail ? url : undefined);
+  const thumbnail = useLinkThumbnail(enabledShowThumbnail ? url : undefined);
 
   const thumbloader = useImageLoader(thumbnail ? { url: thumbnail.toString() } : placeholder);
 
@@ -89,14 +80,14 @@ const ItemListStory = memo(function ItemListStory({
       defaultUnderlayOpacity={0}
       activeUnderlayOpacity={1}
       underlayColor={colors.secondarySurface}
-      animationDuration={{ in: 0, out: 100 }}
+      animationDuration={{ in: 0, out: 250 }}
       onPress={handlePress}>
       <View className="flex-1 gap-2">
         <Text className="text-on-surface-ghost text-sm font-medium" numberOfLines={1}>
           {story.type === "job" && "Job"}
-          {story.type !== "job" && index !== undefined && (
+          {story.type !== "job" && (
             <>
-              <Text>{`#${index + 1} • `}</Text>
+              {index !== undefined && <Text>{`#${index + 1} • `}</Text>}
               <Text onPress={url ? () => openLink(url) : undefined} onLongPress={() => {}}>
                 {url ? url.hostname : BASE_URL.hostname}
               </Text>
@@ -104,7 +95,7 @@ const ItemListStory = memo(function ItemListStory({
           )}
         </Text>
         <Text className="text-on-surface-primary font-display text-lg/6">{story.title}</Text>
-        {showThumbnail && (
+        {enabledShowThumbnail && (
           <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
             {`${moment(story.created_at).fromNow()} • `}
             <Text onPress={() => pushProfile(story.author)} onLongPress={() => {}}>
@@ -187,7 +178,7 @@ const ItemListStory = memo(function ItemListStory({
               </Menu>
             </Pressable>
           )}
-          {!showThumbnail && (
+          {!enabledShowThumbnail && (
             <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
               {`${moment(story.created_at).fromNow()} • `}
               <Text onPress={() => pushProfile(story.author)} onLongPress={() => {}}>
@@ -197,13 +188,13 @@ const ItemListStory = memo(function ItemListStory({
           )}
         </View>
       </View>
-      {showThumbnail && url && !isInternalLink(url) && (
+      {url && !isInternalLink(url) && enabledShowThumbnail && (
         <Pressable disabled={!url} onPress={() => openLink(url)} className="aspect-square w-1/4">
           {thumbnail && (
-            <StyledNitroImage
+            <NitroImage
               image={thumbloader!}
               recyclingKey={story.id.toString()}
-              className="size-full bg-cover"
+              className="aspect-square h-full bg-cover"
             />
           )}
         </Pressable>
