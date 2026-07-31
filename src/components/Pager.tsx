@@ -1,5 +1,5 @@
 import React, { useImperativeHandle, useRef } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type LayoutChangeEvent } from "react-native";
 import PagerView, { type PagerViewProps } from "react-native-pager-view";
 import Animated, {
   interpolateColor,
@@ -56,10 +56,10 @@ function PagerHeader<T extends string>({
   const pager = ref.current!;
   const keys = Object.keys(labels) as T[];
 
-  const layouts = useSharedValue<Record<T, { x: number; width: number }>>(
+  const layouts = useSharedValue<Record<T, { x: number; boxWidth: number; labelWidth: number }>>(
     keys.reduce(
-      (value, k) => ({ ...value, [k]: { x: 0, width: 0 } }),
-      {} as Record<T, { x: number; width: number }>,
+      (value, k) => ({ ...value, [k]: { x: 0, boxWidth: 0, labelWidth: 0 } }),
+      {} as Record<T, { x: number; boxWidth: number; labelWidth: number }>,
     ),
   );
 
@@ -68,12 +68,19 @@ function PagerHeader<T extends string>({
     const hi = Math.min(lo + 1, keys.length - 1);
     const delta = pager.offsetX.get() - lo;
 
-    const from = layouts.get()[keys[lo]!];
-    const to = layouts.get()[keys[hi]!];
+    const fromLayout = layouts.get()[keys[lo]!];
+    const toLayout = layouts.get()[keys[hi]!];
+
+    const x = fromLayout.x + (toLayout.x - fromLayout.x) * delta;
+    const boxWidth = fromLayout.boxWidth + (toLayout.boxWidth - fromLayout.boxWidth) * delta;
+    const labelWidth = Math.min(
+      fromLayout.labelWidth + (toLayout.labelWidth - fromLayout.labelWidth) * delta,
+      boxWidth * 0.75,
+    );
 
     return {
-      transform: [{ translateX: from.x + (to.x - from.x) * delta + 18 }],
-      width: from.width + (to.width - from.width) * delta - 36,
+      width: labelWidth,
+      transform: [{ translateX: x + (boxWidth - labelWidth) / 2 }],
     };
   });
 
@@ -88,12 +95,24 @@ function PagerHeader<T extends string>({
           onLayout={({ nativeEvent: { layout } }) => {
             layouts.modify((value) => {
               "worklet";
-              value[key] = layout;
+              value[key].x = layout.x;
+              value[key].boxWidth = layout.width;
               return value;
             });
           }}
           onPress={() => onValueChange(key)}>
-          <PagerHeaderLabel ref={ref} index={index} label={labels[key]} />
+          <PagerHeaderLabel
+            ref={ref}
+            index={index}
+            label={labels[key]}
+            onLayout={({ nativeEvent: { layout } }) => {
+              layouts.modify((value) => {
+                "worklet";
+                value[key].labelWidth = layout.width;
+                return value;
+              });
+            }}
+          />
         </Pressable>
       ))}
       <Animated.View
@@ -108,10 +127,12 @@ const PagerHeaderLabel = ({
   ref,
   index,
   label,
+  onLayout,
 }: {
   ref: React.RefObject<PagerHandle | null>;
   index: number;
   label: string;
+  onLayout: (event: LayoutChangeEvent) => void;
 }) => {
   const pager = ref.current!;
   const colors = useColorVariables();
@@ -121,7 +142,7 @@ const PagerHeaderLabel = ({
     return { color: interpolateColor(progress, [0, 1], colorsRange) };
   });
   return (
-    <Animated.Text className="text-base font-medium" style={astyle}>
+    <Animated.Text className="text-base font-medium" style={astyle} onLayout={onLayout}>
       {label}
     </Animated.Text>
   );
