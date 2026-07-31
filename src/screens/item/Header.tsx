@@ -45,10 +45,18 @@ export default function Header({
   const [enabledShowBanner] = useSetting(SettingsKey.StoryShowBanner);
   return (
     <>
-      <StackHeader centered={false} Actions={story && <HeaderActions story={story} />}>
-        {feed !== undefined && index !== undefined
-          ? `${FEED_TITLES[feed as Feed]} #${Number(index) + 1}`
-          : "Comments"}
+      <StackHeader>
+        <StackHeader.Content>
+          <StackHeader.LeftGroup>
+            <StackHeader.BackButton />
+            <StackHeader.Title>
+              {feed !== undefined && index !== undefined
+                ? `${FEED_TITLES[feed as Feed]} #${Number(index) + 1}`
+                : "Comments"}
+            </StackHeader.Title>
+          </StackHeader.LeftGroup>
+          {story && <HeaderActions story={story} />}
+        </StackHeader.Content>
       </StackHeader>
       {story && enabledShowBanner && shouldShowBanner && (
         <View className="relative">
@@ -77,7 +85,7 @@ const HeaderActions = ({ story }: { story: Story }) => {
   const colors = useColorVariables();
 
   return (
-    <>
+    <StackHeader.RightActions>
       <View className="flex-row items-center gap-4">
         {user && story.type !== "job" && (
           <Touchable
@@ -147,7 +155,7 @@ const HeaderActions = ({ story }: { story: Story }) => {
           />
         </Menu.Modal>
       </Menu>
-    </>
+    </StackHeader.RightActions>
   );
 };
 

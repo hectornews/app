@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
-import { Text, View } from "react-native";
+import { Text, View, type TextProps, type ViewProps } from "react-native";
 import { useNavigation, useTheme } from "@react-navigation/native";
-import { ArrowLeftIcon } from "lucide-react-native";
+import { ArrowLeftIcon, type LucideIcon } from "lucide-react-native";
 
 import { useColorVariables } from "~/utils";
 
@@ -9,7 +9,11 @@ import { Touchable } from "./primitives";
 
 StackHeader.HEIGHT = 52;
 
-const StackHeaderBackButton = () => {
+StackHeader.BackButton = function StackHeaderBackButton({
+  Icon = ArrowLeftIcon,
+}: {
+  Icon?: LucideIcon;
+}) {
   const navigation = useNavigation();
   const colors = useColorVariables();
   return (
@@ -23,48 +27,74 @@ const StackHeaderBackButton = () => {
       activeScale={0.8}
       onPress={() => navigation.goBack()}
       className="items-center justify-center">
-      <ArrowLeftIcon size={26} color={colors.secondaryOnSurface} />
+      <Icon size={26} color={colors.secondaryOnSurface} />
     </Touchable>
   );
 };
 
-const StackHeaderTitle = ({ children, centered }: { children: string; centered?: boolean }) => {
+StackHeader.Title = function StackHeaderTitle({
+  children,
+  centered = false,
+  className,
+  style,
+  ...props
+}: {
+  centered?: boolean;
+} & TextProps) {
   const theme = useTheme();
   return (
     <View className={cn(centered && "absolute inset-0 flex items-center justify-center")}>
-      <Text className="text-xl font-medium" style={{ color: theme.colors.text }}>
+      <Text
+        className={cn("text-xl font-medium", className)}
+        style={[{ color: theme.colors.text }, style]}
+        {...props}>
         {children}
       </Text>
     </View>
   );
 };
 
-export default function StackHeader({
-  children,
-  centered = true,
-  Actions,
-}: {
-  children: string;
-  centered?: boolean;
-  Actions?: ReactNode;
-}) {
+StackHeader.Content = function StackHeaderContent({ children }: { children: ReactNode }) {
+  return (
+    <View
+      className="flex-row items-center justify-between px-4"
+      style={{ height: StackHeader.HEIGHT }}>
+      {children}
+    </View>
+  );
+};
+
+StackHeader.LeftGroup = function StackHeaderLeftGroup({ children }: { children: ReactNode }) {
+  return <View className="grow flex-row items-center gap-2">{children}</View>;
+};
+
+StackHeader.RightActions = function StackHeaderRightActions({ children }: { children: ReactNode }) {
+  return <View className="flex-row items-center gap-2.5">{children}</View>;
+};
+
+export default function StackHeader({ children, className, style, ...props }: ViewProps) {
   const theme = useTheme();
   return (
     <View
-      className="border-b-hairline pt-safe z-50 w-full"
-      style={{
-        borderColor: theme.colors.border,
-        backgroundColor: theme.colors.card,
-      }}>
-      <View
-        className="flex-row items-center justify-between px-4"
-        style={{ height: StackHeader.HEIGHT }}>
-        <View className={cn("grow flex-row items-center", !centered && "gap-2")}>
-          <StackHeaderBackButton />
-          <StackHeaderTitle centered={centered}>{children}</StackHeaderTitle>
-        </View>
-        <View className="flex-row items-center gap-2.5">{Actions}</View>
-      </View>
+      className={cn("pt-safe border-b-hairline z-50 w-full", className)}
+      style={[
+        {
+          borderColor: theme.colors.border,
+          backgroundColor: theme.colors.card,
+        },
+        style,
+      ]}
+      {...props}>
+      {typeof children === "string" ? (
+        <StackHeader.Content>
+          <StackHeader.LeftGroup>
+            <StackHeader.BackButton />
+          </StackHeader.LeftGroup>
+          <StackHeader.Title centered={true}>{children}</StackHeader.Title>
+        </StackHeader.Content>
+      ) : (
+        children
+      )}
     </View>
   );
 }

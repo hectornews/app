@@ -3,12 +3,9 @@ import { View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
 import { useTheme } from "@react-navigation/native";
 import { Image } from "expo-image";
-import { MenuIcon } from "lucide-react-native";
 
-import { FilterMenu, TabHeader, Touchable } from "~/components";
-import { useDrawer } from "~/components/Drawer";
+import { FilterMenu, TabHeader } from "~/components";
 import Pager, { type PagerHandle } from "~/components/Pager";
-import { useColorVariables } from "~/utils";
 import { FEED_TITLES, type Feed } from "~/utils/feeds";
 import { type Filter } from "~/utils/filter";
 
@@ -19,25 +16,23 @@ Header.HEIGHT = TabHeader.HEIGHT + Pager.Header.HEIGHT;
 const MemoizedPagerHeader = memo<typeof Pager.Header<Feed>>(Pager.Header);
 
 export default function Header({
-  feed,
-  filter,
   pager,
   lists,
+  feed,
+  filter,
   onFeedChange,
   onFilterChange,
 }: {
-  feed: Feed;
-  filter: Filter;
   pager: React.RefObject<PagerHandle | null>;
   lists: React.RefObject<Record<Feed, FeedListHandle | null>>;
+  feed: Feed;
+  filter: Filter;
   onFeedChange: (feed: Feed) => void;
   onFilterChange: (filter: Filter) => void;
 }) {
   const HEIGHT = Header.HEIGHT; // captured to be used in callback worklets
 
-  const drawer = useDrawer();
   const theme = useTheme();
-  const colors = useColorVariables();
 
   const list = lists.current[feed]!;
 
@@ -53,9 +48,7 @@ export default function Header({
         style={[{ borderColor: theme.colors.border, backgroundColor: theme.colors.card }, astyle]}>
         <View style={{ height: TabHeader.HEIGHT }}>
           <View className="grow flex-row items-center justify-between">
-            <Touchable hitSlop={8} activeScale={0.9} onPress={() => drawer.open()}>
-              <MenuIcon size={22} color={colors.secondaryOnSurface} />
-            </Touchable>
+            <TabHeader.DrawerButton />
             <View className="absolute inset-0 items-center justify-center">
               <Image source={require("@/mascot.png")} style={{ width: 24, height: 24 }} />
             </View>
