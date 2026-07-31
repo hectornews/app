@@ -1,24 +1,29 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 
-import { Search, useSearchQuery } from "~/client";
-import { ItemList } from "~/components";
-import { Header } from "~/screens/catalog";
+import { Search } from "~/client";
+import Pager, { type PagerHandle } from "~/components/Pager";
+import { Header, SearchList } from "~/screens/catalog";
 import { useSetNavigationOptions } from "~/utils";
 
 const AUTHOR_REGEXP = /^@([a-zA-Z0-9_-]{2,15})(\s|$)/; // must be at the start of the query
 
+const TAGS = [Search.Tag.Story, Search.Tag.Comment] as const;
+
+const MemoizedPager = memo(Pager);
+
 export default function CatalogScreen() {
-  const [params, setParams] = useState<Search.Params>({
+  const pager = useRef<PagerHandle>(null);
+
+  const [_params, setParams] = useState<Omit<Search.Params, "tag">>({
     query: "",
     author: "",
-    tag: Search.Tag.Story,
     sort: Search.Sort.Popularity,
     range: Search.DateRange.Week,
   });
 
-  const _params = useMemo(() => {
+  const params = useMemo(() => {
     let author = "";
-    let query = params.query.trim();
+    let query = _params.query.trim();
     const matchAuthor = query.match(AUTHOR_REGEXP);
     if (matchAuthor) {
       author = matchAuthor[1] ?? "";
@@ -27,28 +32,31 @@ export default function CatalogScreen() {
     return {
       query,
       author,
-      tag: params.tag,
-      sort: params.sort,
-      range: params.range,
+      sort: _params.sort,
+      range: _params.range,
     };
-  }, [params]);
+  }, [_params]);
 
-  const queryItems = useSearchQuery(_params);
-  const { data: items = [] } = queryItems;
-
-  // const queryProfile = useProfileQuery(_params.author);
-  // const { data: profile } = queryProfile;
+  const handleTagChange = (tag: Search.Tag) => {
+    const i = TAGS.indexOf(tag);
+    const ref = pager.current?.getPagerView();
+    ref?.setPage(i);
+  };
 
   useSetNavigationOptions({
-    header: () => <Header params={params} onParamsChange={setParams} />,
+    header: () => (
+      <Header
+        pager={pager}
+        params={_params}
+        onParamsChange={setParams}
+        onTagChange={handleTagChange}
+      />
+    ),
   });
 
   return (
-    <ItemList
-      items={items}
-      infiniteQuery={queryItems}
-      initialScrollIndex={0}
-      onEndReachedThreshold={1}
-    />
+    <MemoizedPager ref={pager} style={{ flex: 1 }}>
+      {useMemo(() => TAGS.map((t) => <SearchList key={t} tag={t} params={params} />), [params])}
+    </MemoizedPager>
   );
 }

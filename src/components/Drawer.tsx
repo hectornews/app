@@ -33,7 +33,7 @@ export const useDrawer = () => useContext(DrawerContext)!;
 
 const WIDTH = 300;
 
-const UNSWIPEABLE_ROUTES = ["Home", "Item", "Settings"];
+const UNSWIPEABLE_ROUTES = ["Home", "Catalog", "Item", "Settings"];
 
 export default function Drawer({ children }: { children: ReactNode }) {
   const dimensions = useWindowDimensions();
