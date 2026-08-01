@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { PressableProps, ViewProps, ViewStyle } from "react-native";
 import { Modal, Text, useWindowDimensions, View } from "react-native";
-import { Pressable } from "react-native-gesture-handler";
+import { Pressable, type TouchableProps } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
@@ -11,6 +11,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { GlassView, isGlassEffectAPIAvailable } from "expo-glass-effect";
+import * as Haptics from "expo-haptics";
 import { type LucideIcon } from "lucide-react-native";
 import { withUniwind } from "uniwind";
 
@@ -57,7 +58,6 @@ Menu.Trigger = function MenuTrigger({
   ..._props
 }: {
   disabled?: boolean;
-  children: ReactNode;
 } & Omit<ViewProps, "ref" | "collapsible">) {
   const { open, trigger } = useMenu();
 
@@ -67,6 +67,7 @@ Menu.Trigger = function MenuTrigger({
         trigger.setLayout({ x, y, width, height });
         open();
       });
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
     }
   }, [disabled, trigger, open]);
 
@@ -88,6 +89,23 @@ Menu.Trigger = function MenuTrigger({
         },
       } as PressableProps)}
     </View>
+  );
+};
+
+Menu.Button = function MenuButton({ className, children, ...props }: TouchableProps) {
+  const { opened } = useMenu();
+  const colors = useColorVariables();
+  return (
+    <Menu.Trigger>
+      <Touchable
+        defaultUnderlayOpacity={opened ? 1 : 0}
+        activeUnderlayOpacity={1}
+        underlayColor={colors.secondarySurface}
+        className={cn("items-center justify-center", className)}
+        {...props}>
+        {children}
+      </Touchable>
+    </Menu.Trigger>
   );
 };
 

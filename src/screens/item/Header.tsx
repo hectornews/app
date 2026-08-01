@@ -123,16 +123,9 @@ const HeaderActions = ({ story }: { story: Story }) => {
         </Touchable>
       </View>
       <Menu>
-        <Menu.Trigger>
-          <Touchable
-            defaultUnderlayOpacity={0}
-            activeUnderlayOpacity={1}
-            underlayColor={colors.tertiarySurface}
-            className="size-8.5 items-center justify-center rounded-lg"
-            haptics={Haptics.ImpactFeedbackStyle.Soft}>
-            <ShareIcon size={22} color={colors.secondaryOnSurface} />
-          </Touchable>
-        </Menu.Trigger>
+        <Menu.Button className="size-8.5 rounded-lg">
+          <ShareIcon size={22} color={colors.secondaryOnSurface} />
+        </Menu.Button>
         <Menu.Modal>
           <Menu.Item
             Icon={LinkIcon}

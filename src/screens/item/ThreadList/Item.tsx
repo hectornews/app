@@ -205,17 +205,9 @@ const ThreadListItem = memo(function ThreadListItem({
                       </>
                     )}
                     <Menu>
-                      <Menu.Trigger>
-                        <Touchable
-                          hitSlop={8}
-                          defaultUnderlayOpacity={0}
-                          activeUnderlayOpacity={1}
-                          underlayColor={colors.tertiarySurface}
-                          className="size-6 items-center justify-center rounded-md"
-                          haptics={Haptics.ImpactFeedbackStyle.Soft}>
-                          <EllipsisIcon size={16} color={colors.secondaryOnSurface} />
-                        </Touchable>
-                      </Menu.Trigger>
+                      <Menu.Button hitSlop={8} className="size-6 rounded-md">
+                        <EllipsisIcon size={12} color={colors.secondaryOnSurface} />
+                      </Menu.Button>
                       <Menu.Modal>
                         {comment.id !== root?.id && (
                           <Menu.Item

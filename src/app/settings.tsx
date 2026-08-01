@@ -1,11 +1,10 @@
 import { Fragment } from "react";
 import { ScrollView, Switch, Text, View } from "react-native";
 import Slider from "@react-native-community/slider";
-import * as Haptics from "expo-haptics";
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react-native";
 import * as z from "zod";
 
-import { Menu, StackHeader, TextView, Touchable } from "~/components";
+import { Menu, StackHeader, TextView } from "~/components";
 import { Settings, SettingsKey, useSettings } from "~/store";
 import { useColorVariables, useSetNavigationOptions } from "~/utils";
 
@@ -132,19 +131,12 @@ export default function SettingsScreen() {
                       )}
                       {schema instanceof z.ZodEnum && (
                         <Menu>
-                          <Menu.Trigger>
-                            <Touchable
-                              defaultUnderlayOpacity={0}
-                              activeUnderlayOpacity={1}
-                              underlayColor={colors.tertiarySurface}
-                              haptics={Haptics.ImpactFeedbackStyle.Soft}
-                              className="flex-row items-center justify-center gap-1 rounded-lg px-2 py-1">
-                              <Text className="text-accent text-base font-medium">
-                                {String(settings[entry.key]).titlecase()}
-                              </Text>
-                              <ChevronsUpDownIcon size={16} color={colors.secondaryOnSurface} />
-                            </Touchable>
-                          </Menu.Trigger>
+                          <Menu.Button className="flex-row gap-1 rounded-lg px-2 py-1">
+                            <Text className="text-accent text-base font-medium">
+                              {String(settings[entry.key]).titlecase()}
+                            </Text>
+                            <ChevronsUpDownIcon size={16} color={colors.secondaryOnSurface} />
+                          </Menu.Button>
                           <Menu.Modal>
                             {Object.entries(schema.enum).map(([key, value]) => (
                               <Menu.Item
