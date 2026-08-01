@@ -14,6 +14,10 @@ const MemoizedPager = memo(Pager);
 export default function CatalogScreen() {
   const pager = useRef<PagerHandle>(null);
 
+  const [index, setIndex] = useState(0);
+
+  const tag = useMemo(() => TAGS[index], [index]);
+
   const [_params, setParams] = useState<Omit<Search.Params, "tag">>({
     query: "",
     author: "",
@@ -41,21 +45,28 @@ export default function CatalogScreen() {
     const i = TAGS.indexOf(tag);
     const ref = pager.current?.getPagerView();
     ref?.setPage(i);
+    setIndex(i);
   };
 
   useSetNavigationOptions({
     header: () => (
       <Header
         pager={pager}
+        tag={tag}
         params={_params}
-        onParamsChange={setParams}
         onTagChange={handleTagChange}
+        onParamsChange={setParams}
       />
     ),
   });
 
   return (
-    <MemoizedPager ref={pager} style={{ flex: 1 }}>
+    <MemoizedPager
+      ref={pager}
+      style={{ flex: 1 }}
+      onPageSelected={({ nativeEvent: { position } }) => {
+        setIndex(position);
+      }}>
       {useMemo(() => TAGS.map((t) => <SearchList key={t} tag={t} params={params} />), [params])}
     </MemoizedPager>
   );

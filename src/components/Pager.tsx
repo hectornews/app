@@ -58,7 +58,7 @@ function PagerHeader<T extends string>({
 }: {
   ref: React.RefObject<PagerHandle | null>;
   labels?: Record<T, string>;
-  value?: T;
+  value: T;
   onValueChange: (value: T) => void;
   children?: ReactNode[];
 }) {
@@ -131,7 +131,7 @@ function PagerHeader<T extends string>({
               index,
               value,
               label,
-              disabled: _value !== undefined && _value !== value,
+              disabled: _value !== value,
               onViewLayout: handleViewLayout(index),
               onLabelLayout: handleLabelLayout(index),
               onPress: onValueChange,

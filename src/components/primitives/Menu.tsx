@@ -241,8 +241,14 @@ Menu.Item = function MenuItem({
   );
 };
 
-Menu.Separator = function MenuSeparator() {
-  return <View accessible={false} className="h-hairline bg-outline" />;
+Menu.Label = function MenuLabel({ Icon, children }: { Icon?: LucideIcon; children: string }) {
+  const colors = useColorVariables();
+  return (
+    <View className="flex-row items-center gap-1">
+      {Icon && <Icon size={12} color={colors.ghostOnSurface} />}
+      <Text className="text-on-surface-ghost text-xs font-medium">{children}</Text>
+    </View>
+  );
 };
 
 export default function Menu({ children }: { children: ReactNode }) {
