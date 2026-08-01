@@ -1,4 +1,4 @@
-import React, { useImperativeHandle, useRef } from "react";
+import React, { useImperativeHandle, useRef, type ReactNode } from "react";
 import { Pressable, View, type LayoutChangeEvent } from "react-native";
 import PagerView, { type PagerViewProps } from "react-native-pager-view";
 import Animated, {
@@ -19,7 +19,9 @@ export default function Pager({
   ref,
   children,
   ...props
-}: PagerViewProps & { ref: React.Ref<PagerHandle> }) {
+}: {
+  ref: React.Ref<PagerHandle>;
+} & Omit<PagerViewProps, "ref">) {
   const pager = useRef<PagerView>(null);
   const offsetX = useSharedValue(0);
 
@@ -47,74 +49,105 @@ Pager.Header = PagerHeader;
 function PagerHeader<T extends string>({
   ref,
   labels,
+  value: _value,
   onValueChange,
+  children,
 }: {
   ref: React.RefObject<PagerHandle | null>;
-  labels: Record<T, string>;
+  labels?: Record<T, string>;
+  value?: T;
   onValueChange: (value: T) => void;
+  children?: ReactNode[];
 }) {
   const pager = ref.current!;
-  const keys = Object.keys(labels) as T[];
+  const length = labels ? Object.keys(labels).length : (children?.length ?? 0);
 
-  const layouts = useSharedValue<Record<T, { x: number; boxWidth: number; labelWidth: number }>>(
-    keys.reduce(
-      (value, k) => ({ ...value, [k]: { x: 0, boxWidth: 0, labelWidth: 0 } }),
-      {} as Record<T, { x: number; boxWidth: number; labelWidth: number }>,
-    ),
+  const layouts = useSharedValue<{ x: number; viewWidth: number; labelWidth: number }[]>(
+    Array.from({ length }, () => ({ x: 0, viewWidth: 0, labelWidth: 0 })),
   );
 
   const indicatorStyle = useAnimatedStyle(() => {
     const lo = Math.floor(pager.offsetX.get());
-    const hi = Math.min(lo + 1, keys.length - 1);
+    const hi = Math.min(lo + 1, length - 1);
     const delta = pager.offsetX.get() - lo;
 
-    const fromLayout = layouts.get()[keys[lo]!];
-    const toLayout = layouts.get()[keys[hi]!];
+    const fromLayout = layouts.get()[lo];
+    const toLayout = layouts.get()[hi];
 
     const x = fromLayout.x + (toLayout.x - fromLayout.x) * delta;
-    const boxWidth = fromLayout.boxWidth + (toLayout.boxWidth - fromLayout.boxWidth) * delta;
+    const viewWidth = fromLayout.viewWidth + (toLayout.viewWidth - fromLayout.viewWidth) * delta;
     const labelWidth = Math.min(
       fromLayout.labelWidth + (toLayout.labelWidth - fromLayout.labelWidth) * delta,
-      boxWidth * 0.75,
+      viewWidth * 0.75,
     );
 
     return {
       width: labelWidth,
-      transform: [{ translateX: x + (boxWidth - labelWidth) / 2 }],
+      transform: [{ translateX: x + (viewWidth - labelWidth) / 2 }],
     };
   });
+
+  const handleViewLayout =
+    (index: number) =>
+    ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+      layouts.modify((value) => {
+        "worklet";
+        value[index].x = layout.x;
+        value[index].viewWidth = layout.width;
+        return value;
+      });
+    };
+
+  const handleLabelLayout =
+    (index: number) =>
+    ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+      layouts.modify((value) => {
+        "worklet";
+        value[index].labelWidth = layout.width;
+        return value;
+      });
+    };
+
+  if (
+    (children === undefined && labels === undefined) ||
+    (children !== undefined && labels !== undefined)
+  )
+    throw new Error("PagerHeader requires either children or labels, but not both");
 
   return (
     <View
       className="grow flex-row items-stretch justify-around"
       style={{ height: PagerHeader.HEIGHT }}>
-      {keys.map((key, index) => (
-        <Pressable
-          key={key}
-          className="grow items-center justify-center"
-          onLayout={({ nativeEvent: { layout } }) => {
-            layouts.modify((value) => {
-              "worklet";
-              value[key].x = layout.x;
-              value[key].boxWidth = layout.width;
-              return value;
-            });
-          }}
-          onPress={() => onValueChange(key)}>
-          <PagerHeaderLabel
+      {children &&
+        React.Children.map(children, (child, index) => {
+          if (React.isValidElement(child)) {
+            const { value, label, ...props } = child.props as PagerHeaderButtonWithMenuProps<T>;
+            return React.cloneElement(child, {
+              ...props,
+              ref,
+              index,
+              value,
+              label,
+              disabled: _value !== undefined && _value !== value,
+              onViewLayout: handleViewLayout(index),
+              onLabelLayout: handleLabelLayout(index),
+              onPress: onValueChange,
+            } as PagerHeaderButtonWithMenuProps<T>);
+          }
+        })}
+      {labels &&
+        (Object.entries(labels) as [T, string][]).map(([key, label], index) => (
+          <PagerHeader.Button
+            key={key}
             ref={ref}
             index={index}
-            label={labels[key]}
-            onLayout={({ nativeEvent: { layout } }) => {
-              layouts.modify((value) => {
-                "worklet";
-                value[key].labelWidth = layout.width;
-                return value;
-              });
-            }}
+            value={key}
+            label={label}
+            onViewLayout={handleViewLayout(index)}
+            onLabelLayout={handleLabelLayout(index)}
+            onPress={onValueChange}
           />
-        </Pressable>
-      ))}
+        ))}
       <Animated.View
         className="border-accent absolute bottom-0 left-0 border-b-2"
         style={indicatorStyle}
@@ -123,27 +156,47 @@ function PagerHeader<T extends string>({
   );
 }
 
-const PagerHeaderLabel = ({
+type PagerHeaderButtonProps<T extends string> = {
+  ref?: React.RefObject<PagerHandle | null>;
+  index?: number;
+  value: T;
+  label: string;
+  children?: ReactNode;
+  onPress?: (value: T) => void;
+  onViewLayout?: (event: LayoutChangeEvent) => void;
+  onLabelLayout?: (event: LayoutChangeEvent) => void;
+};
+
+PagerHeader.Button = function PagerHeaderButton<T extends string>({
   ref,
   index,
+  value,
   label,
-  onLayout,
-}: {
-  ref: React.RefObject<PagerHandle | null>;
-  index: number;
-  label: string;
-  onLayout: (event: LayoutChangeEvent) => void;
-}) => {
-  const pager = ref.current!;
+  children,
+  onPress,
+  onViewLayout,
+  onLabelLayout,
+}: PagerHeaderButtonProps<T>) {
+  const pager = ref!.current!;
   const colors = useColorVariables();
   const astyle = useAnimatedStyle(() => {
-    const progress = Math.max(0, 1 - Math.abs(pager.offsetX.get() - index));
+    const progress = Math.max(0, 1 - Math.abs(pager.offsetX.get() - index!));
     const colorsRange = [colors.ghostOnSurface, colors.primaryOnSurface];
     return { color: interpolateColor(progress, [0, 1], colorsRange) };
   });
   return (
-    <Animated.Text className="text-base font-medium" style={astyle} onLayout={onLayout}>
-      {label}
-    </Animated.Text>
+    <Pressable
+      className="relative grow flex-row items-center justify-center pb-0.5"
+      onLayout={onViewLayout!}
+      onPress={() => onPress!(value)}>
+      <Animated.Text className="text-base font-medium" style={astyle} onLayout={onLabelLayout!}>
+        {label}
+      </Animated.Text>
+      {children}
+    </Pressable>
   );
+};
+
+type PagerHeaderButtonWithMenuProps<T extends string> = PagerHeaderButtonProps<T> & {
+  disabled?: boolean;
 };
