@@ -7,8 +7,11 @@ import Animated, {
   useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
+import { ChevronDownIcon } from "lucide-react-native";
 
 import { useColorVariables, useMergedProps } from "~/utils";
+
+import { Menu } from "./primitives";
 
 export type PagerHandle = {
   offsetX: SharedValue<number>;
@@ -199,4 +202,39 @@ PagerHeader.Button = function PagerHeaderButton<T extends string>({
 
 type PagerHeaderButtonWithMenuProps<T extends string> = PagerHeaderButtonProps<T> & {
   disabled?: boolean;
+};
+
+PagerHeader.ButtonWithMenu = function PagerHeaderButtonWithMenu<T extends string>({
+  ref,
+  index,
+  value,
+  label,
+  children,
+  disabled = false,
+  onPress,
+  onViewLayout,
+  onLabelLayout,
+}: PagerHeaderButtonWithMenuProps<T>) {
+  const colors = useColorVariables();
+  return (
+    <Menu>
+      <Menu.Trigger style={{ flexGrow: 1 }} disabled={disabled}>
+        <PagerHeader.Button
+          ref={ref}
+          index={index}
+          value={value}
+          label={label}
+          onViewLayout={onViewLayout}
+          onLabelLayout={onLabelLayout}
+          onPress={onPress}>
+          {!disabled && (
+            <View className="absolute right-0 left-0 translate-x-4/6">
+              <ChevronDownIcon color={colors.ghostOnSurface} size={16} />
+            </View>
+          )}
+        </PagerHeader.Button>
+      </Menu.Trigger>
+      <Menu.Modal>{children}</Menu.Modal>
+    </Menu>
+  );
 };

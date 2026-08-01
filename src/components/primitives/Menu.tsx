@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import type { PressableProps, ViewStyle } from "react-native";
+import type { PressableProps, ViewProps, ViewStyle } from "react-native";
 import { Modal, Text, useWindowDimensions, View } from "react-native";
 import { Pressable } from "react-native-gesture-handler";
 import Animated, {
@@ -51,21 +51,31 @@ const useMenu = () => {
   throw new Error("Menu components must be used inside <Menu>");
 };
 
-Menu.Trigger = function MenuTrigger({ children }: { children: ReactNode }) {
+Menu.Trigger = function MenuTrigger({
+  disabled = false,
+  children,
+  ..._props
+}: {
+  disabled?: boolean;
+  children: ReactNode;
+} & Omit<ViewProps, "ref" | "collapsible">) {
   const { open, trigger } = useMenu();
 
   const handlePress = useCallback(() => {
-    trigger.ref.current?.measure((_x, _y, width, height, x, y) => {
-      trigger.setLayout({ x, y, width, height });
-      open();
-    });
-  }, [open, trigger]);
+    if (!disabled) {
+      trigger.ref.current?.measure((_x, _y, width, height, x, y) => {
+        trigger.setLayout({ x, y, width, height });
+        open();
+      });
+    }
+  }, [disabled, trigger, open]);
 
   if (!React.isValidElement(children)) throw new Error("children is not a valid React element");
 
   const { onPress, onLongPress, ...props } = children.props as PressableProps;
+
   return (
-    <View ref={trigger.ref} collapsable={false}>
+    <View ref={trigger.ref} collapsable={false} {..._props}>
       {React.cloneElement(children, {
         ...props,
         onPress: (e) => {
