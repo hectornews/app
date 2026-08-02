@@ -69,6 +69,15 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
               if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
               if (focused) Emitter.emit(EventType.TabPress, route.name);
             }}
+            onLongPress={() => {
+              navigation.emit({
+                type: "tabLongPress",
+                target: route.key,
+              });
+              if (!focused) navigation.navigate(route.name);
+              Emitter.emit(EventType.TabLongPress, route.name);
+              setTimeout(() => Emitter.emit(EventType.TabLongPress, route.name), 100);
+            }}
           />
         );
       })}
@@ -80,16 +89,19 @@ const TabButton = ({
   Icon,
   focused,
   onPress,
+  onLongPress,
 }: {
   Icon: LucideIcon;
   focused: boolean;
   onPress: () => void;
+  onLongPress: () => void;
 }) => {
   const theme = useTheme();
   return (
     <Touchable
       activeScale={0.9}
       onPress={onPress}
+      onLongPress={onLongPress}
       className="grow items-center justify-center text-center">
       <Icon
         size={26}

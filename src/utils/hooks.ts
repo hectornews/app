@@ -124,6 +124,18 @@ export const useTabPressEffect = (callback: () => void) => {
   );
 };
 
+export const useTabLongPressEffect = (callback: () => void) => {
+  const route = useRoute();
+  return useFocusEffect(
+    useCallback(() => {
+      const listener = Emitter.addListener(EventType.TabLongPress, (target) => {
+        if (route.name === target) callback();
+      });
+      return () => listener.remove();
+    }, [route.name, callback]),
+  );
+};
+
 export const useSetNavigationOptions = (options: object) => {
   const navigation = useNavigation();
   useLayoutEffect(() => {

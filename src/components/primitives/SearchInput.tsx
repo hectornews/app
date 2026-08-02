@@ -5,6 +5,7 @@ import { SearchIcon, type LucideIcon } from "lucide-react-native";
 import { useColorVariables } from "~/utils";
 
 export default function SearchInput({
+  ref,
   Icon = SearchIcon,
   placeholder = "Search",
   debounce,
@@ -13,6 +14,7 @@ export default function SearchInput({
   value,
   ...props
 }: {
+  ref?: React.Ref<TextInput>;
   Icon?: LucideIcon;
   debounce?: number;
 } & TextInputProps) {
@@ -58,6 +60,7 @@ export default function SearchInput({
         <Icon size={18} color={colors.ghostOnSurface} />
       </View>
       <TextInput
+        ref={ref}
         autoComplete="off"
         autoCapitalize="none"
         autoCorrect={false}

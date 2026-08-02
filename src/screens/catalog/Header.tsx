@@ -1,5 +1,5 @@
-import { memo } from "react";
-import { View } from "react-native";
+import { memo, useImperativeHandle, useRef } from "react";
+import { View, type TextInput } from "react-native";
 import { CalendarIcon, CheckIcon, SortDescIcon } from "lucide-react-native";
 
 import { Search } from "~/client";
@@ -21,24 +21,37 @@ const DATE_RANGE_LABELS = {
   [Search.DateRange.All]: "All Time",
 } as const;
 
+export type HeaderHandle = {
+  getInputRef: () => TextInput;
+};
+
 export default function Header({
+  ref,
   pager,
   tag,
   params,
   onTagChange,
   onParamsChange,
 }: {
+  ref: React.Ref<HeaderHandle>;
   pager: React.RefObject<PagerHandle | null>;
   tag: Search.Tag;
   params: Omit<Search.Params, "tag">;
   onTagChange: (tag: Search.Tag) => void;
   onParamsChange: (params: Omit<Search.Params, "tag">) => void;
 }) {
+  const input = useRef<TextInput>(null);
+
+  useImperativeHandle(ref, () => ({
+    getInputRef: () => input.current!,
+  }));
+
   return (
     <TabHeader>
       <TabHeader.Content>
         <TabHeader.DrawerButton />
         <SearchInput
+          ref={input}
           debounce={300}
           value={params.query}
           onChangeText={(query) => onParamsChange({ ...params, query })}

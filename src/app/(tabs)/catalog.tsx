@@ -1,9 +1,11 @@
 import { memo, useMemo, useRef, useState } from "react";
+import { type FlashListRef } from "@shopify/flash-list";
 
-import { Search } from "~/client";
+import { Search, type Item } from "~/client";
 import Pager, { type PagerHandle } from "~/components/Pager";
 import { Header, SearchList } from "~/screens/catalog";
-import { useSetNavigationOptions } from "~/utils";
+import { type HeaderHandle } from "~/screens/catalog/Header";
+import { useSetNavigationOptions, useTabLongPressEffect, useTabPressEffect } from "~/utils";
 
 const AUTHOR_REGEXP = /^@([a-zA-Z0-9_-]{2,15})(\s|$)/; // must be at the start of the query
 
@@ -12,10 +14,14 @@ const TAGS = [Search.Tag.Story, Search.Tag.Comment] as const;
 const MemoizedPager = memo(Pager);
 
 export default function CatalogScreen() {
+  const header = useRef<HeaderHandle>(null);
   const pager = useRef<PagerHandle>(null);
+  const lists = useRef<Record<Search.Tag, FlashListRef<Item> | null>>({
+    [Search.Tag.Story]: null,
+    [Search.Tag.Comment]: null,
+  });
 
   const [index, setIndex] = useState(0);
-
   const tag = useMemo(() => TAGS[index], [index]);
 
   const [_params, setParams] = useState<Omit<Search.Params, "tag">>({
@@ -51,6 +57,7 @@ export default function CatalogScreen() {
   useSetNavigationOptions({
     header: () => (
       <Header
+        ref={header}
         pager={pager}
         tag={tag}
         params={_params}
@@ -60,6 +67,16 @@ export default function CatalogScreen() {
     ),
   });
 
+  useTabPressEffect(() => {
+    const ref = lists.current[tag];
+    ref?.scrollToTop({ animated: true });
+  });
+
+  useTabLongPressEffect(() => {
+    const ref = header.current?.getInputRef();
+    ref?.focus();
+  });
+
   return (
     <MemoizedPager
       ref={pager}
@@ -67,7 +84,20 @@ export default function CatalogScreen() {
       onPageSelected={({ nativeEvent: { position } }) => {
         setIndex(position);
       }}>
-      {useMemo(() => TAGS.map((t) => <SearchList key={t} tag={t} params={params} />), [params])}
+      {useMemo(
+        () =>
+          TAGS.map((t) => (
+            <SearchList
+              ref={(ref) => {
+                lists.current[t] = ref!;
+              }}
+              key={t}
+              tag={t}
+              params={params}
+            />
+          )),
+        [params],
+      )}
     </MemoizedPager>
   );
 }
