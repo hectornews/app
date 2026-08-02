@@ -3,7 +3,7 @@ import { type FlashListRef } from "@shopify/flash-list";
 import { useSearchQuery, type Item, type Search } from "~/client";
 import { ItemList } from "~/components";
 
-export default function SearchList({
+export default function List({
   ref,
   tag,
   params,

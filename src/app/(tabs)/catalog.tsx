@@ -3,7 +3,7 @@ import { type FlashListRef } from "@shopify/flash-list";
 
 import { Search, type Item } from "~/client";
 import Pager, { type PagerHandle } from "~/components/Pager";
-import { Header, SearchList } from "~/screens/catalog";
+import { Header, List } from "~/screens/catalog";
 import { type HeaderHandle } from "~/screens/catalog/Header";
 import { useSetNavigationOptions, useTabLongPressEffect, useTabPressEffect } from "~/utils";
 
@@ -87,7 +87,7 @@ export default function CatalogScreen() {
       {useMemo(
         () =>
           TAGS.map((t) => (
-            <SearchList
+            <List
               ref={(ref) => {
                 lists.current[t] = ref!;
               }}

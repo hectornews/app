@@ -16,7 +16,7 @@ import { Filter } from "~/utils/filter";
 
 import Header from "./Header";
 
-export type FeedListHandle = {
+export type ListHandle = {
   deltaY: SharedValue<number>;
   offsetY: SharedValue<number>;
   getFlashListRef: () => FlashListRef<Item>;
@@ -24,13 +24,13 @@ export type FeedListHandle = {
 
 const AnimatedItemList = Animated.createAnimatedComponent(ItemList);
 
-const FeedList = memo(function FeedList({
+const List = memo(function List({
   ref,
   feed,
   filter,
   active,
 }: {
-  ref: React.Ref<FeedListHandle>;
+  ref: React.Ref<ListHandle>;
   feed: Feed;
   filter: Filter;
   active: boolean;
@@ -104,4 +104,4 @@ const FeedList = memo(function FeedList({
   );
 });
 
-export default FeedList;
+export default List;

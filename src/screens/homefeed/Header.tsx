@@ -9,7 +9,7 @@ import Pager, { type PagerHandle } from "~/components/Pager";
 import { FEED_TITLES, type Feed } from "~/utils/feeds";
 import { type Filter } from "~/utils/filter";
 
-import { type FeedListHandle } from "./FeedList";
+import { type ListHandle } from "./List";
 
 Header.HEIGHT = TabHeader.HEIGHT + Pager.Header.HEIGHT;
 
@@ -24,7 +24,7 @@ export default function Header({
   onFilterChange,
 }: {
   pager: React.RefObject<PagerHandle | null>;
-  lists: React.RefObject<Record<Feed, FeedListHandle | null>>;
+  lists: React.RefObject<Record<Feed, ListHandle | null>>;
   feed: Feed;
   filter: Filter;
   onFeedChange: (feed: Feed) => void;

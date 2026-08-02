@@ -2,8 +2,8 @@ import { memo, useMemo, useRef, useState } from "react";
 import { useAnimatedReaction, withTiming } from "react-native-reanimated";
 
 import Pager, { type PagerHandle } from "~/components/Pager";
-import { FeedList, Header } from "~/screens/homefeed";
-import { type FeedListHandle } from "~/screens/homefeed/FeedList";
+import { Header, List } from "~/screens/homefeed";
+import { type ListHandle } from "~/screens/homefeed/List";
 import { useSetNavigationOptions, useTabPressEffect } from "~/utils";
 import { Feed } from "~/utils/feeds";
 import { Filter } from "~/utils/filter";
@@ -19,10 +19,10 @@ export default function HomeScreen() {
   const feed = useMemo(() => FEEDS[index], [index]);
 
   const pager = useRef<PagerHandle>(null);
-  const lists = useRef<Record<Feed, FeedListHandle | null>>(
+  const lists = useRef<Record<Feed, ListHandle | null>>(
     FEEDS.reduce(
       (value, feed) => ({ ...value, [feed]: null }),
-      {} as Record<Feed, FeedListHandle | null>,
+      {} as Record<Feed, ListHandle | null>,
     ),
   );
 
@@ -78,7 +78,7 @@ export default function HomeScreen() {
       {useMemo(
         () =>
           FEEDS.map((f) => (
-            <FeedList
+            <List
               ref={(ref) => {
                 lists.current[f] = ref!;
               }}
