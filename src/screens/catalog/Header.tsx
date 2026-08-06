@@ -2,7 +2,7 @@ import { memo, useImperativeHandle, useRef } from "react";
 import { View, type TextInput } from "react-native";
 import { CalendarIcon, CheckIcon, SortDescIcon } from "lucide-react-native";
 
-import { Search } from "~/client";
+import { Search } from "~/client/models";
 import { Menu, Pager, SearchInput, TabHeader } from "~/components";
 import { type PagerHandle } from "~/components/Pager";
 

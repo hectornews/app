@@ -1,6 +1,6 @@
-import { Feed } from "~/client";
+import { Feed } from "~/client/models";
 
-export { Feed } from "~/client";
+export { Feed } from "~/client/models";
 
 export const FEED_TITLES = {
   [Feed.Top]: "Top",

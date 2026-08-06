@@ -8,7 +8,7 @@ import {
   type ListRenderItem,
 } from "@shopify/flash-list";
 
-import { isItemStory, type Item, type Story } from "~/client";
+import { isItemStory, type Item, type Story } from "~/client/models";
 
 import { Spinner } from "../primitives";
 import QueryState from "../QueryState";
@@ -65,7 +65,7 @@ export default function ItemList<T extends Item>({
       renderItem={renderItem}
       onEndReached={() => {
         if (infiniteQuery.hasNextPage && !infiniteQuery.isFetchingNextPage) {
-          infiniteQuery?.fetchNextPage();
+          infiniteQuery.fetchNextPage();
         }
       }}
       onEndReachedThreshold={0.5}

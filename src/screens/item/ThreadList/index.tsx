@@ -12,7 +12,8 @@ import * as Haptics from "expo-haptics";
 import { FlashList, type FlashListRef, type ListRenderItemInfo } from "@shopify/flash-list";
 import { ChevronDownIcon, CornerLeftUpIcon } from "lucide-react-native";
 
-import { useCommentsQuery, type Comment, type Story } from "~/client";
+import { useCommentsQuery } from "~/client/hooks";
+import type { Comment, Story } from "~/client/models";
 import { QueryState, Touchable } from "~/components";
 import { SettingsKey, useSetting } from "~/store";
 

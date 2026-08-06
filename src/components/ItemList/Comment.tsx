@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { Images, useImageLoader } from "react-native-nitro-image";
 import moment from "moment";
 
-import { type Comment } from "~/client";
+import type { Comment } from "~/client/models";
 import { BASE_URL } from "~/client/utils";
 import { SettingsKey, useSetting } from "~/store";
 import {

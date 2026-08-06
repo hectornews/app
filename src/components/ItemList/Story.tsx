@@ -15,7 +15,8 @@ import {
 } from "lucide-react-native";
 import moment from "moment";
 
-import { useVoteMutation, type Story } from "~/client";
+import { useVoteMutation } from "~/client/hooks";
+import type { Story } from "~/client/models";
 import { BASE_URL } from "~/client/utils";
 import { $user, SettingsKey, useBookmarkToggle, useReadToggle, useSetting } from "~/store";
 import {

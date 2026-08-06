@@ -2,7 +2,8 @@ import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import { type FlashListRef } from "@shopify/flash-list";
 
-import { isItemStory, Item, Story, useItemQuery, type Comment } from "~/client";
+import { useItemQuery } from "~/client/hooks";
+import { isItemStory, Item, Story, type Comment } from "~/client/models";
 import { QueryState } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
 import { Header, PostCard, ThreadList } from "~/screens/item";

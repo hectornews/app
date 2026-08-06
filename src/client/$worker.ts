@@ -41,6 +41,4 @@ export class Worker {
   }
 }
 
-const $worker = new Worker();
-
-export default $worker;
+export default new Worker();

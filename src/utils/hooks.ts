@@ -17,7 +17,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { Uniwind, useCSSVariable } from "uniwind";
 
-import { type Feed } from "~/client";
+import type { Feed } from "~/client/models";
 import { Emitter, EventType } from "~/event";
 import { SettingsKey, useSetting } from "~/store";
 

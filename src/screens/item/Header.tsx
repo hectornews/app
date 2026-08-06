@@ -18,7 +18,8 @@ import {
 } from "lucide-react-native";
 import moment from "moment";
 
-import { useFavoriteMutation, type Story } from "~/client";
+import { useFavoriteMutation } from "~/client/hooks";
+import type { Story } from "~/client/models";
 import { Menu, StackHeader, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
 import { $user, SettingsKey, useBookmarkToggle, useSetting } from "~/store";

@@ -22,10 +22,10 @@ import * as z from "zod";
 import { $user, StorageKey, useFavoriteToggle, useUpvoteToggle } from "~/store";
 import { useOptimisticToggle } from "~/utils";
 
-import $client from "./client";
+import $client from "./$client";
+import $worker from "./$worker";
 import { Tag } from "./models";
 import type { Feed, Item, ProfileList, Search, Submission, Vote } from "./models";
-import $worker from "./worker";
 
 const BATCH_SIZE = 10;
 

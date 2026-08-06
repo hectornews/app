@@ -1,7 +1,7 @@
 import { memo, useMemo, useRef, useState } from "react";
 import { type FlashListRef } from "@shopify/flash-list";
 
-import { Search, type Item } from "~/client";
+import { Search, type Item } from "~/client/models";
 import Pager, { type PagerHandle } from "~/components/Pager";
 import { Header, List } from "~/screens/catalog";
 import { type HeaderHandle } from "~/screens/catalog/Header";

@@ -8,7 +8,8 @@ import { useAtomValue } from "jotai";
 import { ArrowUpIcon, MessageCircleIcon } from "lucide-react-native";
 import moment from "moment";
 
-import { useVoteMutation, type Story } from "~/client";
+import { useVoteMutation } from "~/client/hooks";
+import type { Story } from "~/client/models";
 import { Pressable, TextView, Touchable } from "~/components";
 import { $user, SettingsKey, useSetting } from "~/store";
 import {

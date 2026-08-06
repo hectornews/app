@@ -8,7 +8,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { type FlashListRef } from "@shopify/flash-list";
 
-import { useFeedItemsQuery, type Item } from "~/client";
+import { useFeedItemsQuery } from "~/client/hooks";
+import type { Item } from "~/client/models";
 import { ItemList } from "~/components";
 import { useReads } from "~/store";
 import { type Feed } from "~/utils/feeds";

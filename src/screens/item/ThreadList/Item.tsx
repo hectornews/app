@@ -17,7 +17,8 @@ import {
 } from "lucide-react-native";
 import moment from "moment";
 
-import { useFavoriteMutation, useVoteMutation, type Comment, type Story } from "~/client";
+import { useFavoriteMutation, useVoteMutation } from "~/client/hooks";
+import type { Comment, Story } from "~/client/models";
 import { countChildren } from "~/client/utils";
 import { Menu, TextView, Touchable } from "~/components";
 import { $user } from "~/store";

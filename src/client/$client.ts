@@ -3,13 +3,10 @@ import type * as z from "zod";
 
 import * as Algolia from "./algolia";
 import * as Firebase from "./firebase";
-
-// prettier-ignore
-import * as Web from "./web";
-
 import type { Feed, Item, Profile, ProfileList, Submission, Vote } from "./models";
 import { Comment, FeedItem, Search, Story, Tag } from "./models";
 import { flattenChildren } from "./utils";
+import * as Web from "./web";
 
 export class Client {
   private static web = new Web.default();
@@ -131,6 +128,4 @@ const mapComments = (
     .filter((c) => c !== undefined);
 };
 
-const $client = new Client();
-
-export default $client;
+export default new Client();
