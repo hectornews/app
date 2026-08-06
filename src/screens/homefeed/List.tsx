@@ -11,7 +11,7 @@ import { type FlashListRef } from "@shopify/flash-list";
 import { useFeedItemsQuery } from "~/client/hooks";
 import type { Item } from "~/client/models";
 import { ItemList } from "~/components";
-import { useReads } from "~/store";
+import { useGetReadsQuery } from "~/store/repository";
 import { type Feed } from "~/utils/feeds";
 import { Filter } from "~/utils/filter";
 
@@ -38,16 +38,15 @@ const List = memo(function List({
 }) {
   const HEIGHT = Header.HEIGHT; // captured to be used in callback worklets
 
-  const [reads] = useReads();
-
   const { queryFeed, queryItems } = useFeedItemsQuery(active ? feed : undefined);
+
+  const { data: reads } = useGetReadsQuery(queryFeed.data ?? []);
 
   const allItems = useMemo(() => queryItems.data?.pages.flat() ?? [], [queryItems.data]);
 
   const filteredItems = useMemo(() => {
     if (filter !== Filter.Unread) return allItems;
-    const readIds = new Set(reads);
-    return allItems.filter((item) => !readIds.has(item.id));
+    return allItems.filter((item) => !reads?.has(item.id));
   }, [allItems, filter, reads]);
 
   const indices = useMemo(

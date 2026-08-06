@@ -7,7 +7,7 @@ import { isItemStory, Item, Story, type Comment } from "~/client/models";
 import { QueryState } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
 import { Header, PostCard, ThreadList } from "~/screens/item";
-import { useReadToggle } from "~/store";
+import { useToggleReadMutation } from "~/store/repository";
 import { useSetNavigationOptions } from "~/utils";
 
 export default function ItemScreen({ route }: RootStackScreenProps<"Item">) {
@@ -24,7 +24,7 @@ export default function ItemScreen({ route }: RootStackScreenProps<"Item">) {
 
   const story = _story ? _story : isItemStory(item) ? item : undefined;
 
-  const [, toggleRead] = useReadToggle(Number(sid));
+  const { mutate: toggleRead } = useToggleReadMutation(Number(sid));
 
   useFocusEffect(
     useCallback(() => {

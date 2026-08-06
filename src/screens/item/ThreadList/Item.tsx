@@ -1,26 +1,20 @@
 import { memo } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
-import * as Haptics from "expo-haptics";
 import {
   ArrowRightIcon,
-  ArrowUpIcon,
   CompassIcon,
   EllipsisIcon,
   FoldVerticalIcon,
   ForwardIcon,
-  HeartIcon,
   MessageSquareReplyIcon,
   MessagesSquareIcon,
-  ReplyIcon,
 } from "lucide-react-native";
 import moment from "moment";
 
-import { useFavoriteMutation, useVoteMutation } from "~/client/hooks";
 import type { Comment, Story } from "~/client/models";
 import { countChildren } from "~/client/utils";
 import { Menu, TextView, Touchable } from "~/components";
-import { useUser } from "~/store/auth";
 import {
   getItemInternalLink,
   useColorVariables,
@@ -62,27 +56,25 @@ const ThreadListItem = memo(function ThreadListItem({
   onViewThread: () => void;
   onViewContext: () => void;
 }) {
-  const user = useUser();
-
   const openLink = useOpenLink();
   const shareLink = useShareLink();
   const pushProfile = usePushProfile();
 
-  const { value: upvoted, ...mutationVote } = useVoteMutation(comment.id);
-  const { value: favorited, ...mutationFavorite } = useFavoriteMutation(comment.id);
-  const votable = !mutationVote.isPending && !mutationVote.expired;
+  // const { value: upvoted, ...mutationVote } = useVoteMutation(comment.id);
+  // const { value: favorited, ...mutationFavorite } = useFavoriteMutation(comment.id);
+  // const votable = !mutationVote.isPending && !mutationVote.expired;
 
-  const handleVote = () => {
-    mutationVote.mutate(!upvoted, {
-      onError: (error) => Alert.alert("Vote Failed", String(error)),
-    });
-  };
+  // const handleVote = () => {
+  //   mutationVote.mutate(!upvoted, {
+  //     onError: (error) => Alert.alert("Vote Failed", String(error)),
+  //   });
+  // };
 
-  const handleFavorite = () => {
-    mutationFavorite.mutate(!favorited, {
-      onError: (error) => Alert.alert("Favorite Failed", String(error)),
-    });
-  };
+  // const handleFavorite = () => {
+  //   mutationFavorite.mutate(!favorited, {
+  //     onError: (error) => Alert.alert("Favorite Failed", String(error)),
+  //   });
+  // };
 
   const colors = useColorVariables();
 
@@ -154,7 +146,7 @@ const ThreadListItem = memo(function ThreadListItem({
                   <FoldVerticalIcon size={20} color={colors.ghostOnSurface} />
                 ) : (
                   <>
-                    {user && (
+                    {/* {user && (
                       <>
                         <Touchable
                           hitSlop={{
@@ -203,7 +195,7 @@ const ThreadListItem = memo(function ThreadListItem({
                           </Touchable>
                         )}
                       </>
-                    )}
+                    )} */}
                     <Menu>
                       <Menu.Button hitSlop={8} className="size-6 rounded-md">
                         <EllipsisIcon size={12} color={colors.secondaryOnSurface} />

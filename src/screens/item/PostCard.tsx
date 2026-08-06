@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useIsFocused } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
@@ -7,10 +7,8 @@ import { Image } from "expo-image";
 import { ArrowUpIcon, MessageCircleIcon } from "lucide-react-native";
 import moment from "moment";
 
-import { useVoteMutation } from "~/client/hooks";
 import type { Story } from "~/client/models";
 import { Pressable, TextView, Touchable } from "~/components";
-import { useUser } from "~/store/auth";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   getLinkFavicon,
@@ -21,9 +19,7 @@ import {
 } from "~/utils";
 
 export default function PostCard({ story }: { story: Story }) {
-  const user = useUser();
-
-  const focused = useIsFocused();
+  const isFocused = useIsFocused();
   const openLink = useOpenLink();
   const pushProfile = usePushProfile();
 
@@ -33,14 +29,15 @@ export default function PostCard({ story }: { story: Story }) {
   const thumbnail = useLinkThumbnail(enabledShowThumbnail ? url : undefined);
   const [favicon, setFavicon] = useState(url ? getLinkFavicon(url) : null);
 
-  const { value: upvoted, ...mutationVote } = useVoteMutation(story.id);
-  const votable = !mutationVote.isPending && !mutationVote.expired;
+  const upvoted = false;
+  // const { value: upvoted, ...mutationVote } = useVoteMutation(story.id);
+  // const votable = !mutationVote.isPending && !mutationVote.expired;
 
-  const handleVote = () => {
-    mutationVote.mutate(upvoted, {
-      onError: (error) => Alert.alert("Vote Failed", String(error)),
-    });
-  };
+  // const handleVote = () => {
+  //   mutationVote.mutate(upvoted, {
+  //     onError: (error) => Alert.alert("Vote Failed", String(error)),
+  //   });
+  // };
 
   const colors = useColorVariables();
 
@@ -89,22 +86,22 @@ export default function PostCard({ story }: { story: Story }) {
                     right: 10,
                   }}
                   activeOpacity={0.75}
-                  disabled={!user || !votable}
-                  onPress={() => handleVote()}
+                  // disabled={!user || !votable}
+                  // onPress={() => handleVote()}
                   haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}
                   className="flex-row items-center gap-1.5">
                   <Animated.View>
                     <ArrowUpIcon
                       size={22}
-                      strokeWidth={mutationVote.expired ? 2.5 : 2}
+                      // strokeWidth={mutationVote.expired ? 2.5 : 2}
                       color={upvoted ? colors.accent : colors.secondaryOnSurface}
                     />
                   </Animated.View>
                   <Text
                     className={cn(
-                      "text-base",
+                      "text-base font-medium",
                       upvoted ? "text-accent" : "text-on-surface-secondary",
-                      mutationVote.expired ? "font-bold" : "font-medium",
+                      // mutationVote.expired ? "font-bold" : "font-medium",
                     )}>
                     {story.points + Number(upvoted)}
                   </Text>
@@ -117,7 +114,7 @@ export default function PostCard({ story }: { story: Story }) {
                     right: 10,
                   }}
                   activeOpacity={0.75}
-                  disabled={!focused}
+                  disabled={!isFocused}
                   onPress={() => {}} // TODO
                   className="flex-row items-center gap-1.5">
                   <MessageCircleIcon size={22} color={colors.secondaryOnSurface} />

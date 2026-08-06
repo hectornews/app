@@ -1,4 +1,4 @@
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useRoute } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
@@ -9,7 +9,6 @@ import {
   ClockIcon,
   CompassIcon,
   ForwardIcon,
-  HeartIcon,
   LinkIcon,
   MessageCircleIcon,
   ShareIcon,
@@ -17,12 +16,10 @@ import {
 } from "lucide-react-native";
 import moment from "moment";
 
-import { useFavoriteMutation } from "~/client/hooks";
 import type { Story } from "~/client/models";
 import { Menu, StackHeader, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
-import { useUser } from "~/store/auth";
-import { useBookmarkToggle } from "~/store/list";
+import { useGetBookmarksQuery, useToggleBookmarkMutation } from "~/store/repository";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   getItemInternalLink,
@@ -70,26 +67,24 @@ export default function Header({
 }
 
 const HeaderActions = ({ story }: { story: Story }) => {
-  const user = useUser();
-
   const openLink = useOpenLink();
   const shareLink = useShareLink();
 
-  const [bookmarked, toggleBookmark] = useBookmarkToggle(story.id);
-  const { value: favorited, ...mutationFavorite } = useFavoriteMutation(story.id);
+  const { data: bookmarked = false } = useGetBookmarksQuery(story.id);
+  const { mutate: toggleBookmark } = useToggleBookmarkMutation(story.id);
 
-  const handleFavorite = () => {
-    mutationFavorite.mutate(!favorited, {
-      onError: (error) => Alert.alert("Favorite Failed", String(error)),
-    });
-  };
+  // const handleFavorite = () => {
+  //   mutationFavorite.mutate(!favorited, {
+  //     onError: (error) => Alert.alert("Favorite Failed", String(error)),
+  //   });
+  // };
 
   const colors = useColorVariables();
 
   return (
     <StackHeader.RightActions>
       <View className="flex-row items-center gap-4">
-        {user && story.type !== "job" && (
+        {/* {user && story.type !== "job" && (
           <Touchable
             hitSlop={{
               top: 12,
@@ -106,7 +101,7 @@ const HeaderActions = ({ story }: { story: Story }) => {
               fill={favorited ? colors.iconFavorite : "transparent"}
             />
           </Touchable>
-        )}
+        )} */}
         <Touchable
           hitSlop={{
             top: 12,
@@ -115,7 +110,7 @@ const HeaderActions = ({ story }: { story: Story }) => {
             right: 8,
           }}
           activeOpacity={0.75}
-          onPress={() => toggleBookmark()}
+          onPress={() => toggleBookmark(!bookmarked)}
           haptics={!bookmarked ? Haptics.ImpactFeedbackStyle.Light : undefined}>
           <BookmarkIcon
             size={24}

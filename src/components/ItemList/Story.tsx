@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Images, useImageLoader } from "react-native-nitro-image";
 import * as Haptics from "expo-haptics";
 import {
@@ -14,11 +14,14 @@ import {
 } from "lucide-react-native";
 import moment from "moment";
 
-import { useVoteMutation } from "~/client/hooks";
 import type { Story } from "~/client/models";
 import { BASE_URL } from "~/client/utils";
-import { useUser } from "~/store/auth";
-import { useBookmarkToggle, useReadToggle } from "~/store/list";
+import {
+  useGetBookmarksQuery,
+  useGetReadsQuery,
+  useToggleBookmarkMutation,
+  useToggleReadMutation,
+} from "~/store/repository";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   getItemInternalLink,
@@ -43,15 +46,10 @@ export type ItemListStoryProps = {
 };
 
 const ItemListStory = memo(function ItemListStory({ story, index, feed }: ItemListStoryProps) {
-  const user = useUser();
-
   const openLink = useOpenLink();
   const shareLink = useShareLink();
   const pushItem = usePushItem();
   const pushProfile = usePushProfile();
-
-  const [read, toggleRead] = useReadToggle(story.id);
-  const [bookmarked, toggleBookmark] = useBookmarkToggle(story.id);
 
   const [enabledShowThumbnail] = useSetting(SettingsKey.StoryShowThumbnail);
 
@@ -60,14 +58,21 @@ const ItemListStory = memo(function ItemListStory({ story, index, feed }: ItemLi
 
   const thumbloader = useImageLoader(thumbnail ? { url: thumbnail.toString() } : placeholder);
 
-  const { value: upvoted, ...mutationVote } = useVoteMutation(story.id);
-  const votable = !mutationVote.isPending && !mutationVote.expired;
+  const { data: read = false } = useGetReadsQuery(story.id);
+  const { mutate: toggleRead } = useToggleReadMutation(story.id);
 
-  const handleVote = () => {
-    mutationVote.mutate(upvoted, {
-      onError: (error) => Alert.alert("Vote Failed", String(error)),
-    });
-  };
+  const { data: bookmarked = false } = useGetBookmarksQuery(story.id);
+  const { mutate: toggleBookmark } = useToggleBookmarkMutation(story.id);
+
+  const upvoted = false;
+  // const { value: upvoted, ...mutationVote } = useVoteMutation(story.id);
+  // const votable = !mutationVote.isPending && !mutationVote.expired;
+
+  // const handleVote = () => {
+  //   mutationVote.mutate(upvoted, {
+  //     onError: (error) => Alert.alert("Vote Failed", String(error)),
+  //   });
+  // };
 
   const handlePress = () => {
     if (story.type === "job") url && openLink(url);
@@ -112,20 +117,20 @@ const ItemListStory = memo(function ItemListStory({ story, index, feed }: ItemLi
                 <Touchable
                   hitSlop={8}
                   activeOpacity={0.75}
-                  disabled={!user || !votable}
-                  onPress={() => handleVote()}
+                  // disabled={!user || !votable}
+                  // onPress={() => handleVote()}
                   haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}
                   className="flex-row items-center gap-1">
                   <ArrowUpIcon
                     size={20}
-                    strokeWidth={mutationVote.expired ? 2.5 : 2}
+                    // strokeWidth={mutationVote.expired ? 2.5 : 2}
                     color={upvoted ? colors.accent : colors.secondaryOnSurface}
                   />
                   <Text
                     className={cn(
-                      "text-sm",
+                      "text-sm font-medium",
                       upvoted ? "text-accent" : "text-on-surface-secondary",
-                      mutationVote.expired ? "font-bold" : "font-medium",
+                      // mutationVote.expired ? "font-bold" : "font-medium",
                     )}>
                     {story.points.humanize()}
                   </Text>
@@ -139,7 +144,7 @@ const ItemListStory = memo(function ItemListStory({ story, index, feed }: ItemLi
                 <Touchable
                   hitSlop={8}
                   activeOpacity={0.75}
-                  onPress={() => toggleBookmark()}
+                  onPress={() => toggleBookmark(!bookmarked)}
                   haptics={!bookmarked ? Haptics.ImpactFeedbackStyle.Light : undefined}>
                   <BookmarkIcon
                     size={20}
@@ -156,12 +161,12 @@ const ItemListStory = memo(function ItemListStory({ story, index, feed }: ItemLi
                   <Menu.Item
                     Icon={bookmarked ? BookmarkOffIcon : BookmarkIcon}
                     label={bookmarked ? "Unbookmark" : "Bookmark"}
-                    onPress={() => toggleBookmark()}
+                    onPress={() => toggleBookmark(!bookmarked)}
                   />
                   <Menu.Item
                     Icon={read ? EyeOffIcon : EyeIcon}
                     label={read ? "Mark as Unread" : "Mark as Read"}
-                    onPress={() => toggleRead()}
+                    onPress={() => toggleRead(!read)}
                   />
                   <Menu.Item
                     Icon={ShareIcon}

@@ -1,12 +1,9 @@
-import { useCallback, useMemo, useState } from "react";
-import { useMMKVObject } from "react-native-mmkv";
 import { useIsFocused } from "@react-navigation/native";
 import {
   useInfiniteQuery as _useInfiniteQuery,
   keepPreviousData,
   notifyManager,
   QueryClient,
-  queryOptions,
   useMutation,
   useQueries,
   useQuery,
@@ -19,14 +16,17 @@ import {
 import * as z from "zod";
 
 import { useUser } from "~/store/auth";
-import { useFavoriteToggle, useUpvoteToggle } from "~/store/list";
-import { StorageKey } from "~/store/store";
-import { useOptimisticToggle } from "~/utils";
+import {
+  ListKey,
+  useRepository,
+  type ListItem,
+  type RepositoryPagination,
+} from "~/store/repository";
 
 import $client from "./$client";
 import $worker from "./$worker";
 import { Tag } from "./models";
-import type { Feed, Item, ProfileList, Search, Submission, Vote } from "./models";
+import type { Feed, Item, Search, Submission } from "./models";
 
 const BATCH_SIZE = 10;
 
@@ -53,10 +53,7 @@ const clientBatchSetQueryData = <T extends { id: number }>(items: T[]) => {
   notifyManager.batch(() => items.forEach((item) => client.setQueryData(["item", item.id], item)));
 };
 
-const flattenPageResults = <T>(data: InfiniteData<{ results: T[] }>) =>
-  data.pages.flatMap((page) => page.results);
-
-const useInfiniteQuery = <
+export const useInfiniteQuery = <
   TQueryFnData = unknown,
   TError = DefaultError,
   TData = InfiniteData<TQueryFnData>,
@@ -78,46 +75,7 @@ const useInfiniteQuery = <
       });
       return await refetch(...args);
     },
-  };
-};
-
-export const useFavoriteMutation = (id: number) => {
-  const [value, toggle] = useFavoriteToggle(id);
-  const optimistic = useOptimisticToggle<{ value?: boolean }>({
-    value,
-    onToggle: toggle,
-    mutationFn: ({ value }) => $client.favorite(id, value),
-    getVariables: (next) => ({ value: next }),
-  });
-  return { ...optimistic, value };
-};
-
-export const useVoteMutation = (id: number) => {
-  const [value, toggle, upvote] = useUpvoteToggle(id);
-  const { mutate: _mutate, ...optimistic } = useOptimisticToggle<{ how: Vote }>({
-    value,
-    onToggle: toggle,
-    mutationFn: ({ how }) => $client.vote(id, how),
-    getVariables: (next) => ({ how: next ? "up" : "un" }),
-  });
-
-  const [now] = useState(() => Date.now());
-
-  const expired = useMemo(() => {
-    if (upvote === undefined) return false;
-    if (upvote.$timestamp === undefined) return true;
-    return now - upvote.$timestamp >= 60 * 60 * 1000; // 1 hour grace period
-  }, [upvote, now]);
-
-  const mutate = useCallback(
-    (...params: Parameters<typeof _mutate>) => {
-      if (expired) return;
-      return _mutate(...params);
-    },
-    [_mutate, expired],
-  );
-
-  return { ...optimistic, mutate, value, expired };
+  } as const;
 };
 
 export const useCommentMutation = () => {
@@ -146,31 +104,27 @@ export const useSubmitMutation = () => {
   });
 };
 
-export const useProfileQuery = (username: string) => {
-  return useQuery({
+export const useProfileQuery = (username: string) =>
+  useQuery({
     queryKey: ["profile", username],
     queryFn: async () => await $client.fetchProfile(username),
     enabled: username !== "",
   });
-};
 
 export const useFeedItemsQuery = (feed?: Feed | "discover") => {
   const queryFeed = useQuery({
     queryKey: ["feed", feed],
     queryFn: async () => {
-      if (feed === "discover") {
-        return await $worker.fetchDiscoverFeed();
-      }
-      return await $client.fetchFeed(feed!);
+      return feed === "discover"
+        ? await $worker.fetchDiscoverFeed()
+        : await $client.fetchFeed(feed!);
     },
     enabled: feed !== undefined,
   });
   const { data: ids = [] } = queryFeed;
 
-  const idsKey = useMemo(() => ids.join(","), [ids]);
-
   const queryItems = useInfiniteQuery({
-    queryKey: ["feed", feed, idsKey],
+    queryKey: ["items", ids],
     queryFn: async ({ pageParam }) => {
       const _ids = ids.slice(pageParam, pageParam + BATCH_SIZE);
       const _items = await Promise.all(_ids.map(async (id) => await $client.fetchFeedItem(id)));
@@ -185,7 +139,7 @@ export const useFeedItemsQuery = (feed?: Feed | "discover") => {
     placeholderData: keepPreviousData,
   });
 
-  return { queryFeed, queryItems };
+  return { queryFeed, queryItems } as const;
 };
 
 export const useSearchQuery = (params: Search.Params) =>
@@ -200,7 +154,7 @@ export const useSearchQuery = (params: Search.Params) =>
     initialPageParam: 0,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPageParam + 1 < lastPage.pages ? lastPageParam + 1 : undefined,
-    select: flattenPageResults,
+    select: (data) => data.pages.flatMap((page) => page.results),
   });
 
 export const useSubmissionsQuery = (tag: Tag, username: string) =>
@@ -215,103 +169,9 @@ export const useSubmissionsQuery = (tag: Tag, username: string) =>
     initialPageParam: 0,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPageParam + 1 < lastPage.pages ? lastPageParam + 1 : undefined,
-    select: flattenPageResults,
+    select: (data) => data.pages.flatMap((page) => page.results),
     enabled: username !== "",
   });
-
-const useStoreListQuery = (key: StorageKey) => {
-  const [ids = []] = useMMKVObject<number[]>(key);
-
-  const idsKey = useMemo(() => ids.join(","), [ids]);
-
-  return useInfiniteQuery({
-    queryKey: [key, idsKey],
-    queryFn: async ({ pageParam }) => {
-      const _ids = ids.slice(pageParam, pageParam + BATCH_SIZE);
-      const _items = await Promise.all(
-        _ids.map(async (id) => {
-          // `Firebase.fetchFeedItem` is generally faster than `Algolia.fetchItem`
-          // this also helps avoid hitting the Algolia rate limit as Firebase does not have one
-          return await $client.fetchFeedItem(id);
-        }),
-      );
-      const items = _items.filter((item) => item !== null);
-      clientBatchSetQueryData(items);
-      return items;
-    },
-    initialPageParam: 0,
-    getNextPageParam: (_lastPage, _allPages, lastPageParam) =>
-      lastPageParam < ids.length - 1 ? lastPageParam + BATCH_SIZE : undefined,
-    placeholderData: keepPreviousData,
-    refetchOnMount: true,
-  });
-};
-
-export const useReadsQuery = () => useStoreListQuery(StorageKey.Reads);
-export const useBookmarksQuery = () => useStoreListQuery(StorageKey.Bookmarks);
-
-const useProfileListQuery = (list: ProfileList, tag: Tag, username: string) =>
-  useInfiniteQuery({
-    queryKey: [list, { tag, username }],
-    queryFn: async ({ pageParam }) => {
-      const next = $client.listProfileListItems(list, tag, username);
-      // do not put into invidiual item into cache because they are incomplete
-      return await next(pageParam);
-    },
-    initialPageParam: 0,
-    getNextPageParam: (lastPage, _allPages, lastPageParam) =>
-      lastPage.more ? lastPageParam + 1 : undefined,
-    select: flattenPageResults,
-    enabled: username !== "",
-  });
-
-export const useFavoritesQuery = (tag: Tag, username: string) =>
-  useProfileListQuery("favorites", tag, username);
-export const useUpvotesQuery = (tag: Tag, username: string) =>
-  useProfileListQuery("upvoted", tag, username);
-
-const useProfileListSyncQuery = (list: ProfileList) => {
-  const user = useUser();
-
-  const queryProfileListSyncOptions = (tag: Tag) =>
-    queryOptions({
-      queryKey: [list, "@sync", { tag, username: user?.username }],
-      queryFn: async () => {
-        const next = $client.listProfileListItems(list, tag, user?.username ?? "");
-        const responses = [];
-        let page = 0;
-        let more = true;
-        while (more) {
-          const response = await next(page);
-          responses.push(response);
-          more = response.more;
-          page++;
-        }
-        client.setQueryData([list, { tag, username: user?.username }], {
-          pages: responses,
-          pageParams: Array.from({ length: page }, (_, i) => i),
-        });
-        return responses.flatMap(({ results }) => results.map((item) => item.id));
-      },
-      enabled: user !== null,
-      staleTime: Infinity,
-      refetchOnMount: "always",
-      refetchOnWindowFocus: "always",
-    });
-
-  return useQueries({
-    queries: [queryProfileListSyncOptions("stories"), queryProfileListSyncOptions("comments")],
-    combine: ([stories, comments]) => ({
-      stories,
-      comments,
-      data: [...(stories.data ?? []), ...(comments.data ?? [])],
-      isSuccess: stories.isSuccess && comments.isSuccess,
-    }),
-  });
-};
-
-export const useFavoritesSyncQuery = () => useProfileListSyncQuery("favorites");
-export const useUpvotesSyncQuery = () => useProfileListSyncQuery("upvoted");
 
 export const useItemQuery = <T extends Item>(schema: z.ZodType<T>, id?: number) => {
   const isFocused = useIsFocused();
@@ -328,10 +188,9 @@ export const useCommentsQuery = (item?: Item) =>
     queryKey: ["item", item?.id, "comments"],
     queryFn: async () => {
       if (item!.type === "job") return [];
-      if (item!.children === undefined) {
-        return await $client.fetchComments(item!.id);
-      }
-      return await $client.getComments(item!);
+      return item!.children === undefined
+        ? await $client.fetchComments(item!.id)
+        : await $client.getComments(item!);
     },
     enabled: item !== undefined,
   });
@@ -343,3 +202,42 @@ export const useStorySummaryQuery = (id?: number) =>
     enabled: id !== undefined,
     staleTime: 0,
   });
+
+const useListItemsQuery = <T extends ListItem>(
+  fn: (pagination: RepositoryPagination) => Promise<T[]>,
+  key: string,
+) => {
+  const query = useInfiniteQuery({
+    queryKey: [key],
+    queryFn: async ({ pageParam }) => await fn({ cursor: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => lastPage[lastPage.length - 1]?.id,
+    placeholderData: keepPreviousData,
+    refetchOnMount: true,
+    select: (data) => data.pages.flatMap((page) => page),
+  });
+  const { data: ids = [] } = query;
+
+  const queriesForItems = useQueries({
+    queries: ids.map(({ item }) => ({
+      queryKey: ["item", item],
+      queryFn: async () => {
+        // `Firebase.fetchFeedItem` is generally faster than `Algolia.fetchItem`
+        // this also helps avoid hitting the Algolia rate limit as Firebase does not have one
+        return await $client.fetchFeedItem(item);
+      },
+    })),
+  });
+
+  return { query, queriesForItems } as const;
+};
+
+export const useReadItemsQuery = () => {
+  const repo = useRepository();
+  return useListItemsQuery(repo.listReads, ListKey.Reads);
+};
+
+export const useBookmarkItemsQuery = () => {
+  const repo = useRepository();
+  return useListItemsQuery(repo.listBookmarks, ListKey.Bookmarks);
+};
