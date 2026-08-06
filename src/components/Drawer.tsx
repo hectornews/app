@@ -3,7 +3,6 @@ import { Text, useWindowDimensions, View } from "react-native";
 import { Drawer as DrawerLayout } from "react-native-drawer-layout";
 import { useNavigation } from "@react-navigation/native";
 import * as Application from "expo-application";
-import { useAtomValue } from "jotai";
 import {
   ArrowUpCircleIcon,
   BookmarkIcon,
@@ -16,7 +15,7 @@ import {
 } from "lucide-react-native";
 
 import { isScreenTab, type RootStackScreenProps } from "~/navigation";
-import { $user } from "~/store";
+import { useUser } from "~/store/auth";
 import { PRIVACY_POLICY_URL, useColorVariables, useCurrentRoute, useOpenLink } from "~/utils";
 
 import { Touchable } from "./primitives";
@@ -68,7 +67,7 @@ export default function Drawer({ children }: { children: ReactNode }) {
 }
 
 const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
-  const user = useAtomValue($user);
+  const user = useUser();
   const openLink = useOpenLink();
 
   const navigation = useNavigation<RootStackScreenProps<"Tabs">["navigation"]>();

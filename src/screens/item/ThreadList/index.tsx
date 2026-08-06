@@ -15,7 +15,7 @@ import { ChevronDownIcon, CornerLeftUpIcon } from "lucide-react-native";
 import { useCommentsQuery } from "~/client/hooks";
 import type { Comment, Story } from "~/client/models";
 import { QueryState, Touchable } from "~/components";
-import { SettingsKey, useSetting } from "~/store";
+import { SettingsKey, useSetting } from "~/store/settings";
 
 import Header from "../Header";
 import ThreadListItem from "./Item";

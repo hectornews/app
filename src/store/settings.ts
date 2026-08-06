@@ -1,8 +1,9 @@
-import { startTransition, useCallback, useDeferredValue, useMemo, useOptimistic } from "react";
-import { useMMKVObject } from "react-native-mmkv";
+import { atom, useAtom, type SetStateAction, type WritableAtom } from "jotai";
+import { atomFamily } from "jotai-family";
+import { atomWithStorage } from "jotai/utils";
 import * as z from "zod";
 
-import { storage, StorageKey } from "./store";
+import { $mmkv } from "./storage";
 
 export const SettingsKey = {
   InterfaceAppearance: "interface.appearance",
@@ -16,57 +17,86 @@ export const SettingsKey = {
   CommentLineSpacing: "comment.lineSpacing",
   CommentParagraphSpacing: "comment.paragraphSpacing",
 } as const;
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export type SettingsKey = (typeof SettingsKey)[keyof typeof SettingsKey];
+
+export type SettingsValue<K extends SettingsKey> = Settings extends Record<K, infer V> ? V : never;
 
 export const Settings = z.object({
-  [SettingsKey.InterfaceAppearance]: z.enum(["system", "light", "dark"]).default("system"),
-  [SettingsKey.LinkUseInAppBrowser]: z.boolean().default(true),
-  [SettingsKey.StoryShowThumbnail]: z.boolean().default(true),
-  [SettingsKey.StoryShowBanner]: z.boolean().default(true),
-  [SettingsKey.StoryShowSummary]: z.boolean().default(true),
-  [SettingsKey.CommentShowJumper]: z.boolean().default(true),
-  [SettingsKey.CommentUseCollapseJump]: z.boolean().default(true),
-  [SettingsKey.CommentUseEnhancedRendering]: z.boolean().default(true),
-  [SettingsKey.CommentLineSpacing]: z.number().min(1).max(2).multipleOf(0.5).default(1.5),
-  [SettingsKey.CommentParagraphSpacing]: z.number().min(0).max(20).multipleOf(5).default(10),
+  [SettingsKey.InterfaceAppearance]: z.enum(["system", "light", "dark"]).catch("system"),
+  [SettingsKey.LinkUseInAppBrowser]: z.boolean().catch(true),
+  [SettingsKey.StoryShowThumbnail]: z.boolean().catch(true),
+  [SettingsKey.StoryShowBanner]: z.boolean().catch(true),
+  [SettingsKey.StoryShowSummary]: z.boolean().catch(true),
+  [SettingsKey.CommentShowJumper]: z.boolean().catch(true),
+  [SettingsKey.CommentUseCollapseJump]: z.boolean().catch(true),
+  [SettingsKey.CommentUseEnhancedRendering]: z.boolean().catch(true),
+  [SettingsKey.CommentLineSpacing]: z.number().min(1).max(2).multipleOf(0.5).catch(1.5),
+  [SettingsKey.CommentParagraphSpacing]: z.number().min(0).max(20).multipleOf(5).catch(10),
 });
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export type Settings = z.infer<typeof Settings>;
 
-export const useSettings = () => {
-  const [settings = {}, setSettings] = useMMKVObject<Settings>(StorageKey.Settings, storage);
+const allSettingsKeys = Object.values(SettingsKey) as SettingsKey[];
 
-  const [value, updateValue] = useOptimistic(
-    useDeferredValue(useMemo(() => Settings.parse(settings), [settings])),
-    (current, value: Partial<Settings>) => ({ ...current, ...value }),
-  );
+const isSettingsKey = (key: string): key is SettingsKey => allSettingsKeys.includes(key as never);
 
-  const update = useCallback(
-    (update: Partial<Settings>) => {
-      startTransition(() => {
-        updateValue(update);
-      });
-      setSettings((old) =>
-        Settings.parse({
-          ...old,
-          ...update,
-        }),
-      );
-    },
-    [updateValue, setSettings],
-  );
-
-  return [value, update] as const;
+const assertSettingsKey: (key: string) => asserts key is SettingsKey = (key) => {
+  if (!isSettingsKey(key)) throw new Error(`invalid settings key: ${key}`);
 };
 
-export function useSetting<K extends keyof Settings>(key: K) {
-  const [settings, setSettings] = useSettings();
+export const $setting = atomFamily((key: SettingsKey) => {
+  assertSettingsKey(key);
+  return atomWithStorage(
+    key,
+    Settings.shape[key].parse(undefined),
+    {
+      getItem: (key, initialValue) => {
+        assertSettingsKey(key);
+        let value: string | number | boolean | undefined;
+        if (typeof initialValue === "string") value = $mmkv.getString(key);
+        else if (typeof initialValue === "number") value = $mmkv.getNumber(key);
+        else if (typeof initialValue === "boolean") value = $mmkv.getBoolean(key);
+        const schema = Settings.shape[key];
+        return schema.parse(value);
+      },
+      setItem: (key, value) => {
+        assertSettingsKey(key);
+        const schema = Settings.shape[key];
+        const parsed = schema.parse(value);
+        $mmkv.set(key, parsed);
+      },
+      removeItem: (key) => $mmkv.remove(key),
+    },
+    { getOnInit: true },
+  );
+});
 
-  const value = useMemo(() => settings[key], [settings, key]);
-
-  const update = useCallback(
-    (value: Settings[K]) => setSettings({ [key]: value }),
-    [setSettings, key],
+export const useSetting = <K extends SettingsKey>(key: K) =>
+  useAtom(
+    $setting(key) as unknown as WritableAtom<
+      SettingsValue<K>,
+      [SetStateAction<SettingsValue<K>>],
+      void
+    >,
   );
 
-  return [value, update] as const;
-}
+export const $settings = atom(
+  (get) =>
+    Settings.parse(
+      allSettingsKeys.reduce((settings, key) => {
+        const value = get($setting(key));
+        settings[key] = value as never;
+        return settings;
+      }, {} as Settings),
+    ),
+  (_get, set, update: Partial<Settings>) => {
+    Object.entries(update).forEach(([key, value]) => {
+      assertSettingsKey(key);
+      const schema = Settings.shape[key];
+      set($setting(key), schema.parse(value));
+    });
+  },
+);
+
+export const useSettings = () => useAtom($settings);

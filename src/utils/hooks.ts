@@ -19,7 +19,7 @@ import { Uniwind, useCSSVariable } from "uniwind";
 
 import type { Feed } from "~/client/models";
 import { Emitter, EventType } from "~/event";
-import { SettingsKey, useSetting } from "~/store";
+import { SettingsKey, useSetting } from "~/store/settings";
 
 import { fetchLinkThumbnail } from "./utils";
 

@@ -1,7 +1,8 @@
 import Purchases from "react-native-purchases";
 import axios from "axios";
 
-import { $user, store } from "~/store";
+import $store from "~/store";
+import { $user } from "~/store/auth";
 
 export class Worker {
   public static instance = new Worker();
@@ -31,7 +32,7 @@ export class Worker {
   }
 
   public async fetchDiscoverFeed(): Promise<number[]> {
-    const user = store.get($user);
+    const user = $store.get($user);
     const res = await this.client.get("/feed", {
       responseType: "json",
       validateStatus: (status) => status === 200,

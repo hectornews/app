@@ -2,7 +2,6 @@ import { memo } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
-import { useAtomValue } from "jotai";
 import {
   ArrowRightIcon,
   ArrowUpIcon,
@@ -21,7 +20,7 @@ import { useFavoriteMutation, useVoteMutation } from "~/client/hooks";
 import type { Comment, Story } from "~/client/models";
 import { countChildren } from "~/client/utils";
 import { Menu, TextView, Touchable } from "~/components";
-import { $user } from "~/store";
+import { useUser } from "~/store/auth";
 import {
   getItemInternalLink,
   useColorVariables,
@@ -63,7 +62,7 @@ const ThreadListItem = memo(function ThreadListItem({
   onViewThread: () => void;
   onViewContext: () => void;
 }) {
-  const user = useAtomValue($user);
+  const user = useUser();
 
   const openLink = useOpenLink();
   const shareLink = useShareLink();

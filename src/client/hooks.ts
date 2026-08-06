@@ -16,10 +16,11 @@ import {
   type UseInfiniteQueryOptions,
   type UseInfiniteQueryResult,
 } from "@tanstack/react-query";
-import { useAtomValue } from "jotai";
 import * as z from "zod";
 
-import { $user, StorageKey, useFavoriteToggle, useUpvoteToggle } from "~/store";
+import { useUser } from "~/store/auth";
+import { useFavoriteToggle, useUpvoteToggle } from "~/store/list";
+import { StorageKey } from "~/store/store";
 import { useOptimisticToggle } from "~/utils";
 
 import $client from "./$client";
@@ -120,7 +121,7 @@ export const useVoteMutation = (id: number) => {
 };
 
 export const useCommentMutation = () => {
-  const user = useAtomValue($user);
+  const user = useUser();
   return useMutation({
     mutationFn: async ({ id, text }: { id: number; text: string }) =>
       await $client.comment(id, text),
@@ -134,7 +135,7 @@ export const useCommentMutation = () => {
 };
 
 export const useSubmitMutation = () => {
-  const user = useAtomValue($user);
+  const user = useUser();
   return useMutation({
     mutationFn: async (sub: Submission) => await $client.submit(sub),
     onSettled: (_data, _error) => {
@@ -270,7 +271,7 @@ export const useUpvotesQuery = (tag: Tag, username: string) =>
   useProfileListQuery("upvoted", tag, username);
 
 const useProfileListSyncQuery = (list: ProfileList) => {
-  const user = useAtomValue($user);
+  const user = useUser();
 
   const queryProfileListSyncOptions = (tag: Tag) =>
     queryOptions({

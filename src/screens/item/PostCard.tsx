@@ -4,14 +4,14 @@ import Animated from "react-native-reanimated";
 import { useIsFocused } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
-import { useAtomValue } from "jotai";
 import { ArrowUpIcon, MessageCircleIcon } from "lucide-react-native";
 import moment from "moment";
 
 import { useVoteMutation } from "~/client/hooks";
 import type { Story } from "~/client/models";
 import { Pressable, TextView, Touchable } from "~/components";
-import { $user, SettingsKey, useSetting } from "~/store";
+import { useUser } from "~/store/auth";
+import { SettingsKey, useSetting } from "~/store/settings";
 import {
   getLinkFavicon,
   useColorVariables,
@@ -21,7 +21,7 @@ import {
 } from "~/utils";
 
 export default function PostCard({ story }: { story: Story }) {
-  const user = useAtomValue($user);
+  const user = useUser();
 
   const focused = useIsFocused();
   const openLink = useOpenLink();

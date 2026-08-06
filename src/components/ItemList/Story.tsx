@@ -2,7 +2,6 @@ import { memo } from "react";
 import { Alert, Text, View } from "react-native";
 import { Images, useImageLoader } from "react-native-nitro-image";
 import * as Haptics from "expo-haptics";
-import { useAtomValue } from "jotai";
 import {
   ArrowUpIcon,
   BookmarkIcon,
@@ -18,7 +17,9 @@ import moment from "moment";
 import { useVoteMutation } from "~/client/hooks";
 import type { Story } from "~/client/models";
 import { BASE_URL } from "~/client/utils";
-import { $user, SettingsKey, useBookmarkToggle, useReadToggle, useSetting } from "~/store";
+import { useUser } from "~/store/auth";
+import { useBookmarkToggle, useReadToggle } from "~/store/list";
+import { SettingsKey, useSetting } from "~/store/settings";
 import {
   getItemInternalLink,
   isInternalLink,
@@ -42,7 +43,7 @@ export type ItemListStoryProps = {
 };
 
 const ItemListStory = memo(function ItemListStory({ story, index, feed }: ItemListStoryProps) {
-  const user = useAtomValue($user);
+  const user = useUser();
 
   const openLink = useOpenLink();
   const shareLink = useShareLink();

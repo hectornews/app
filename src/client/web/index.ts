@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio/slim";
 
-import { $user, store } from "~/store";
+import $store from "~/store";
+import { $user } from "~/store/auth";
 import { isInternalLink } from "~/utils";
 
 import { $axios, BASE_URL } from "../utils";
@@ -21,7 +22,7 @@ export default class Client {
   public constructor() {
     // attach cookie to every request
     this.client.interceptors.request.use((config) => {
-      const user = store.get($user);
+      const user = $store.get($user);
       if (user !== null) {
         config.headers.set("Cookie", user.cookie);
       }

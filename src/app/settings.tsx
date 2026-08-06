@@ -5,7 +5,7 @@ import { CheckIcon, ChevronsUpDownIcon } from "lucide-react-native";
 import * as z from "zod";
 
 import { Menu, StackHeader, TextView } from "~/components";
-import { Settings, SettingsKey, useSettings } from "~/store";
+import { Settings, SettingsKey, useSettings } from "~/store/settings";
 import { useColorVariables, useSetNavigationOptions } from "~/utils";
 
 const SETTINGS = [

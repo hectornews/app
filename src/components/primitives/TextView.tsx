@@ -3,7 +3,7 @@ import type { ChildNode, Element as ElementNode, Text as TextNode } from "domhan
 import { parseDocument } from "htmlparser2";
 
 import { BASE_URL } from "~/client/utils";
-import { SettingsKey, useSettings } from "~/store";
+import { SettingsKey, useSettings } from "~/store/settings";
 import { isInternalLink, useOpenLink, usePushItem } from "~/utils";
 
 const PARAGRAPH_SPLIT_REGEXP = /\<p\>|\<\/pre\>/;

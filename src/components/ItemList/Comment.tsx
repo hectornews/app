@@ -5,7 +5,7 @@ import moment from "moment";
 
 import type { Comment } from "~/client/models";
 import { BASE_URL } from "~/client/utils";
-import { SettingsKey, useSetting } from "~/store";
+import { SettingsKey, useSetting } from "~/store/settings";
 import {
   isInternalLink,
   useColorVariables,

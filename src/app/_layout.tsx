@@ -11,6 +11,7 @@ import { Uniwind } from "uniwind";
 import { client } from "~/client/hooks";
 import Drawer from "~/components/Drawer";
 import type { RootStackParamList } from "~/navigation";
+import { useCheckCookieExpiryEffect } from "~/store/auth";
 import { useNavigationTheme } from "~/utils";
 
 import TabsNavigator from "./(tabs)/_layout";
@@ -20,6 +21,8 @@ import SettingsScreen from "./settings";
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function RootLayout() {
+  useCheckCookieExpiryEffect();
+
   const theme = useNavigationTheme();
   return (
     <NavigationContainer theme={theme}>
