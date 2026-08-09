@@ -26,9 +26,20 @@ import {
 import $client from "./$client";
 import $worker from "./$worker";
 import { Tag } from "./models";
-import type { Feed, Item, Search, Submission } from "./models";
+import type { Feed, FeedItem, Item, Search, Submission } from "./models";
 
 const BATCH_SIZE = 10;
+
+export type ListQueryResult<T> = {
+  data: T;
+  isError: boolean;
+  isPending: boolean;
+  isSuccess: boolean;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  refetch: () => Promise<unknown>;
+  fetchNextPage: () => Promise<unknown>;
+};
 
 export const client = new QueryClient({
   defaultOptions: {
@@ -62,16 +73,17 @@ export const useInfiniteQuery = <
 >(
   options: UseInfiniteQueryOptions<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
 ): UseInfiniteQueryResult<TData, TError> => {
-  const { refetch, ...result } = _useInfiniteQuery(options, client);
+  const { refetch, ...query } = _useInfiniteQuery(options, client);
   return {
-    ...result,
+    ...query,
     refetch: async (...args) => {
+      // optimize by discarding all pages except the first one so that
+      // dependent queries only refetch the first page of data instead of all pages
+      // `pageParams` is reset to an empty array to avoid keeping it stale
       client.setQueryData(options.queryKey, (data) => {
-        const { pages, pageParams } = data as InfiniteData<unknown>;
-        return {
-          pages: pages.slice(0, 1),
-          pageParams: pageParams.slice(0, 1),
-        } as any;
+        if (data === undefined) return undefined;
+        const { pages } = data as InfiniteData<TData, TPageParam>;
+        return { pages: pages.slice(0, 1), pageParams: [] } as any;
       });
       return await refetch(...args);
     },
@@ -111,7 +123,7 @@ export const useProfileQuery = (username: string) =>
     enabled: username !== "",
   });
 
-export const useFeedItemsQuery = (feed?: Feed | "discover") => {
+export const useFeedItemsQuery = (feed?: Feed | "discover"): ListQueryResult<FeedItem[]> => {
   const queryFeed = useQuery({
     queryKey: ["feed", feed],
     queryFn: async () => {
@@ -137,9 +149,19 @@ export const useFeedItemsQuery = (feed?: Feed | "discover") => {
       lastPageParam < ids.length ? lastPageParam + BATCH_SIZE : undefined,
     enabled: ids.length > 0,
     placeholderData: keepPreviousData,
+    select: (data) => data.pages.flat() ?? [],
   });
 
-  return { queryFeed, queryItems } as const;
+  return {
+    data: queryItems.data ?? [],
+    isError: queryFeed.isError || queryItems.isError,
+    isPending: queryFeed.isPending || queryItems.isPending,
+    isSuccess: queryFeed.isSuccess && queryItems.isSuccess,
+    hasNextPage: queryItems.hasNextPage,
+    isFetchingNextPage: queryItems.isFetchingNextPage,
+    refetch: () => queryFeed.refetch().then(() => queryItems.refetch()),
+    fetchNextPage: queryItems.fetchNextPage,
+  };
 };
 
 export const useSearchQuery = (params: Search.Params) =>
@@ -206,17 +228,17 @@ export const useStorySummaryQuery = (id?: number) =>
 const useListItemsQuery = <T extends ListItem>(
   fn: (pagination: RepositoryPagination) => Promise<T[]>,
   key: string,
-) => {
-  const query = useInfiniteQuery({
+): ListQueryResult<FeedItem[]> => {
+  const queryList = useInfiniteQuery({
     queryKey: [key],
     queryFn: async ({ pageParam }) => await fn({ cursor: pageParam }),
     initialPageParam: 0,
     getNextPageParam: (lastPage) => lastPage[lastPage.length - 1]?.id,
     placeholderData: keepPreviousData,
     refetchOnMount: true,
-    select: (data) => data.pages.flatMap((page) => page),
+    select: (data) => data.pages.flat(),
   });
-  const { data: ids = [] } = query;
+  const { data: ids = [] } = queryList;
 
   const queriesForItems = useQueries({
     queries: ids.map(({ item }) => ({
@@ -227,17 +249,33 @@ const useListItemsQuery = <T extends ListItem>(
         return await $client.fetchFeedItem(item);
       },
     })),
+    combine: (results) => ({
+      isError: results.some((result) => result.isError),
+      isPending: results.some((result) => result.isPending),
+      isSuccess: results.every((result) => result.isSuccess),
+      data: results.map((result) => result.data).filter((item) => !!item),
+      refetch: () => Promise.all(results.map((result) => result.refetch())),
+    }),
   });
 
-  return { query, queriesForItems } as const;
+  return {
+    data: queriesForItems.data ?? [],
+    isError: queryList.isError || queriesForItems.isError,
+    isPending: queryList.isPending || queriesForItems.isPending,
+    isSuccess: queryList.isSuccess && queriesForItems.isSuccess,
+    hasNextPage: queryList.hasNextPage,
+    isFetchingNextPage: queryList.isFetchingNextPage || queriesForItems.isPending,
+    refetch: () => queryList.refetch().then(() => queriesForItems.refetch()),
+    fetchNextPage: queryList.fetchNextPage,
+  };
 };
 
-export const useReadItemsQuery = () => {
+export const useReadListItemsQuery = () => {
   const repo = useRepository();
   return useListItemsQuery(repo.listReads, ListKey.Reads);
 };
 
-export const useBookmarkItemsQuery = () => {
+export const useBookmarkListItemsQuery = () => {
   const repo = useRepository();
   return useListItemsQuery(repo.listBookmarks, ListKey.Bookmarks);
 };

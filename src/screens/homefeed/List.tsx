@@ -38,11 +38,10 @@ const List = memo(function List({
 }) {
   const HEIGHT = Header.HEIGHT; // captured to be used in callback worklets
 
-  const { queryFeed, queryItems } = useFeedItemsQuery(active ? feed : undefined);
+  const query = useFeedItemsQuery(active ? feed : undefined);
+  const { data: allItems = [] } = query;
 
-  const { data: reads } = useGetReadsQuery(queryFeed.data ?? []);
-
-  const allItems = useMemo(() => queryItems.data?.pages.flat() ?? [], [queryItems.data]);
+  const { data: reads } = useGetReadsQuery(allItems.map((item) => item.id));
 
   const filteredItems = useMemo(() => {
     if (filter !== Filter.Unread) return allItems;
@@ -91,15 +90,12 @@ const List = memo(function List({
   return (
     <AnimatedItemList
       ref={list}
+      query={query}
       items={filteredItems}
-      infiniteQuery={queryItems}
-      dependentQueries={[queryFeed]}
       extraItemProps={getExtraItemProps}
       onScroll={handleAnimatedListScroll}
       contentInset={{ top: Header.HEIGHT }}
-      initialScrollIndex={0}
       initialScrollIndexParams={{ viewOffset: -Header.HEIGHT }} // ensure scroll position starts below header
-      onEndReachedThreshold={1}
     />
   );
 });

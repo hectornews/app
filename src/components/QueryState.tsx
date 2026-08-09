@@ -1,5 +1,4 @@
 import { Text, View } from "react-native";
-import { type UseQueryResult } from "@tanstack/react-query";
 
 import { Spinner, Touchable } from "./primitives";
 
@@ -7,29 +6,29 @@ export default function QueryState({
   query,
   emptyText = "No Data",
 }: {
-  query: UseQueryResult | UseQueryResult[];
+  query: {
+    isError: boolean;
+    isPending: boolean;
+    isSuccess: boolean;
+    refetch: () => Promise<unknown>;
+  };
   emptyText?: string;
 }) {
-  const queries = Array.isArray(query) ? query : [query];
-  const isError = queries.some((q) => q.isError);
-  const isPending = queries.some((q) => q.isPending);
-  const isSuccess = queries.every((q) => q.isSuccess);
-  const refetch = () => queries.forEach((q) => q.refetch());
   return (
     <View className="min-h-40 flex-1 items-center justify-center">
-      {isError && (
+      {query.isError && (
         <View className="items-center gap-5">
           <View className="items-center gap-2">
             <Text className="text-accent text-xl font-bold">(X_X)</Text>
             <Text className="text-on-surface-ghost text-sm font-medium">something went wrong</Text>
           </View>
-          <Touchable activeOpacity={0.5} onPress={() => refetch()}>
+          <Touchable activeOpacity={0.5} onPress={() => query.refetch()}>
             <Text className="text-on-surface-primary font-medium">Try Again</Text>
           </Touchable>
         </View>
       )}
-      {isPending && !isError && <Spinner />}
-      {isSuccess && (
+      {query.isPending && !query.isError && <Spinner />}
+      {query.isSuccess && (
         <Text className="text-on-surface-ghost text-base font-medium">{emptyText}</Text>
       )}
     </View>

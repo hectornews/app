@@ -49,8 +49,18 @@ export default function ItemScreen({ route }: RootStackScreenProps<"Item">) {
     ),
   });
 
-  if (!story) return <QueryState query={[queryItem, queryStory]} />;
-
+  if (!story) {
+    return (
+      <QueryState
+        query={{
+          isError: queryItem.isError || queryStory.isError,
+          isPending: queryItem.isPending || queryStory.isPending,
+          isSuccess: queryItem.isSuccess && queryStory.isSuccess,
+          refetch: () => Promise.all([queryItem.refetch(), queryStory.refetch()]),
+        }}
+      />
+    );
+  }
   return (
     <ThreadList
       ref={list}

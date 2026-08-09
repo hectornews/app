@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
 import { Text, View } from "react-native";
-import { type UseInfiniteQueryResult, type UseQueryResult } from "@tanstack/react-query";
 import {
   FlashList,
   type FlashListProps,
@@ -8,6 +7,7 @@ import {
   type ListRenderItem,
 } from "@shopify/flash-list";
 
+import { type ListQueryResult } from "~/client/hooks";
 import { isItemStory, type Item, type Story } from "~/client/models";
 
 import { Spinner } from "../primitives";
@@ -20,9 +20,8 @@ export type ItemListProps<T extends Item> = Omit<
   "ref" | "data" | "renderItem"
 > & {
   ref?: React.Ref<FlashListRef<T>>;
+  query: Omit<ListQueryResult<unknown>, "data">;
   items: T[];
-  infiniteQuery: UseInfiniteQueryResult;
-  dependentQueries?: UseQueryResult[];
   extraItemProps?: (
     item: T,
     index: number,
@@ -31,9 +30,8 @@ export type ItemListProps<T extends Item> = Omit<
 
 export default function ItemList<T extends Item>({
   ref,
+  query,
   items,
-  infiniteQuery,
-  dependentQueries = [],
   extraItemProps,
   contentContainerClassName,
   ...props
@@ -64,31 +62,31 @@ export default function ItemList<T extends Item>({
       keyExtractor={(item) => item.id.toString()}
       renderItem={renderItem}
       onEndReached={() => {
-        if (infiniteQuery.hasNextPage && !infiniteQuery.isFetchingNextPage) {
-          infiniteQuery.fetchNextPage();
+        if (query.hasNextPage && !query.isFetchingNextPage) {
+          query.fetchNextPage();
         }
       }}
       onEndReachedThreshold={0.5}
       onRefresh={() => {
         setRefreshing(true);
-        Promise.all(dependentQueries.map((q) => q.refetch()))
-          .then(() => infiniteQuery.refetch())
-          .finally(() => setRefreshing(false));
+        query.refetch().finally(() => setRefreshing(false));
       }}
       refreshing={refreshing}
       scrollEnabled={items.length > 0}
+      initialScrollIndex={0}
       removeClippedSubviews={true}
       showsVerticalScrollIndicator={false}
+      // disable this to make sure the list doesn't get stuck
+      // when new items are added to the top of the list
+      maintainVisibleContentPosition={{ disabled: true }}
       contentContainerClassName={cn("grow", contentContainerClassName)}
-      ListEmptyComponent={
-        <QueryState query={[infiniteQuery, ...dependentQueries]} emptyText="No Items" />
-      }
+      ListEmptyComponent={<QueryState query={query} emptyText="No Items" />}
       ListFooterComponent={
-        infiniteQuery.isFetchingNextPage ? (
+        query.isFetchingNextPage ? (
           <View className="min-h-20 justify-center">
             <Spinner />
           </View>
-        ) : !infiniteQuery.hasNextPage && items.length > 0 ? (
+        ) : !query.hasNextPage && items.length > 0 ? (
           <Text className="text-on-surface-ghost my-5 text-center text-sm font-medium">
             – END –
           </Text>

@@ -13,15 +13,7 @@ export default function List({
   tag: Search.Tag;
   params: Omit<Search.Params, "tag">;
 }) {
-  const queryItems = useSearchQuery({ ...params, tag });
-  const { data: items = [] } = queryItems;
-  return (
-    <ItemList
-      ref={ref}
-      items={items}
-      infiniteQuery={queryItems}
-      initialScrollIndex={0}
-      onEndReachedThreshold={1}
-    />
-  );
+  const query = useSearchQuery({ ...params, tag });
+  const { data: items = [] } = query;
+  return <ItemList ref={ref} query={query} items={items} />;
 }
