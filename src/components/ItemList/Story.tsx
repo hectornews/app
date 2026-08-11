@@ -43,9 +43,15 @@ export type ItemListStoryProps = {
   story: Story;
   index?: number;
   feed?: Feed;
+  dimRead?: boolean;
 };
 
-const ItemListStory = memo(function ItemListStory({ story, index, feed }: ItemListStoryProps) {
+const ItemListStory = memo(function ItemListStory({
+  story,
+  index,
+  feed,
+  dimRead = true,
+}: ItemListStoryProps) {
   const openLink = useOpenLink();
   const shareLink = useShareLink();
   const pushItem = usePushItem();
@@ -83,7 +89,7 @@ const ItemListStory = memo(function ItemListStory({ story, index, feed }: ItemLi
 
   return (
     <Touchable
-      className={cn("flex-row items-center gap-5 px-4 py-2.5", read && "opacity-50")}
+      className={cn("flex-row items-center gap-5 px-4 py-2.5", read && dimRead && "opacity-75")}
       defaultUnderlayOpacity={0}
       activeUnderlayOpacity={1}
       underlayColor={colors.secondarySurface}
