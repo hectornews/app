@@ -7,6 +7,7 @@ import type { Feed } from "~/utils/feeds";
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabsParamList>;
   Item: { id: number; feed?: Feed; index?: number };
+  History: undefined;
   Settings: undefined;
 };
 export type RootStackScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<
