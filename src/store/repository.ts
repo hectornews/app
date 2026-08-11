@@ -32,6 +32,10 @@ export default class Repository {
     private user?: string,
   ) {}
 
+  public async clearReads(): Promise<void> {
+    await this.db.runAsync(`DELETE FROM ${ListKey.Reads};`);
+  }
+
   private list = async <T extends ListItem>(
     key: ListKey,
     scoped: boolean,
@@ -103,6 +107,16 @@ export const useRepository = () => {
   const db = useSQLiteContext();
   const user = useUser();
   return useMemo(() => new Repository(db, user?.username), [db, user]);
+};
+
+export const useClearReadsMutation = () => {
+  const repo = useRepository();
+  return useMutation({
+    mutationFn: async () => await repo.clearReads(),
+    onSuccess: (_data, _variables, _result, { client }) => {
+      client.invalidateQueries({ queryKey: [ListKey.Reads] });
+    },
+  });
 };
 
 const useGetItemsQuery = <
