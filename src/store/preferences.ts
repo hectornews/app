@@ -1,5 +1,7 @@
 import * as z from "zod";
 
+import { Tab } from "~/screens/list/tab";
+
 import { createStoreAdapter } from "./store";
 
 export const PreferencesKey = {
@@ -12,7 +14,7 @@ export type PreferencesValue<K extends PreferencesKey> =
   Preferences extends Record<K, infer V> ? V : never;
 
 export const Preferences = z.object({
-  [PreferencesKey.TabList]: z.enum(["bookmarks", "history"]).catch("bookmarks"),
+  [PreferencesKey.TabList]: z.enum(Tab).catch(Tab.Bookmarks),
 });
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export type Preferences = z.infer<typeof Preferences>;

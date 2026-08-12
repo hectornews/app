@@ -15,6 +15,7 @@ import {
 } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
+import Fuse from "fuse.js";
 import { Uniwind, useCSSVariable } from "uniwind";
 
 import type { Feed } from "~/client/models";
@@ -203,4 +204,20 @@ export const usePushProfile = (): ((username: string) => void) => {
   const navigation = useNavigation<any>();
   const isFocused = useIsFocused();
   return (username: string) => isFocused && navigation.push("Profile", { username });
+};
+
+export const useFuseSearch = <T extends { title: string }>(allItems: T[], search: string) => {
+  const fuse = useMemo(
+    () =>
+      new Fuse(allItems, {
+        keys: ["title"],
+        threshold: 0.45,
+      }),
+    [allItems],
+  );
+  return useMemo(() => {
+    if (!search) return allItems;
+    const results = fuse.search(search);
+    return results.map((result) => result.item);
+  }, [allItems, fuse, search]);
 };

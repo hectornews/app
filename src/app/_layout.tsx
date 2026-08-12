@@ -18,7 +18,6 @@ import { useNavigationTheme } from "~/utils";
 
 import TabsNavigator from "./(tabs)/_layout";
 import ItemScreen from "./[item]";
-import HistoryScreen from "./history";
 import SettingsScreen from "./settings";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -44,7 +43,6 @@ export default function RootLayout() {
                     options={{ headerShown: false }}
                   />
                   <Stack.Screen name="Item" component={ItemScreen} />
-                  <Stack.Screen name="History" component={HistoryScreen} />
                   <Stack.Screen name="Settings" component={SettingsScreen} />
                 </Stack.Navigator>
               </Drawer>

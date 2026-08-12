@@ -1,8 +1,10 @@
+import { useMemo } from "react";
 import { View } from "react-native";
 import { createBottomTabNavigator, type BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { useTheme } from "@react-navigation/native";
 import {
   BookmarkIcon,
+  HistoryIcon,
   NewspaperIcon,
   SearchIcon,
   UserIcon,
@@ -12,38 +14,63 @@ import {
 import { Touchable } from "~/components";
 import { Emitter, EventType } from "~/event";
 import type { TabsParamList } from "~/navigation";
+import { PreferencesKey, usePreferences, type Preferences } from "~/store/preferences";
 
-import BookmarksScreen from "./bookmarks";
 import CatalogScreen from "./catalog";
 import HomeScreen from "./index";
+import ListScreen from "./list";
 import ProfileScreen from "./profile";
 
-const TABS = [
+type TabConfig = {
+  name: keyof TabsParamList;
+  component: React.ComponentType<any>;
+  Icon: LucideIcon;
+  initialParams?: Record<string, unknown>;
+};
+
+const TABS: (TabConfig | ((prefs: Preferences) => TabConfig))[] = [
   { name: "Home", component: HomeScreen, Icon: NewspaperIcon },
   { name: "Catalog", component: CatalogScreen, Icon: SearchIcon },
   // { name: "Submit", component: SubmitScreen, Icon: PlusIcon },
-  { name: "Bookmarks", component: BookmarksScreen, Icon: BookmarkIcon },
+  (prefs) => ({
+    name: "List",
+    component: ListScreen,
+    Icon: prefs[PreferencesKey.TabList] === "bookmarks" ? BookmarkIcon : HistoryIcon,
+    initialParams: { tab: prefs[PreferencesKey.TabList] },
+  }),
   { name: "Profile", component: ProfileScreen, Icon: UserIcon },
-] as const;
+];
 
 const Tab = createBottomTabNavigator<TabsParamList>();
 
 export default function TabsNavigator() {
+  const [prefs] = usePreferences();
+  const tabs: TabConfig[] = useMemo(
+    () => TABS.map((tab) => (typeof tab === "function" ? tab(prefs) : tab)),
+    [prefs],
+  );
   return (
     <Tab.Navigator
-      detachInactiveScreens={true}
       initialRouteName="Home"
-      tabBar={(props) => <TabBar {...props} />}>
-      {TABS.map(({ name, component }) => (
-        <Tab.Screen key={name} name={name} getComponent={() => component} />
-      ))}
+      detachInactiveScreens={true}
+      tabBar={(props) => <TabBar tabs={tabs} {...props} />}>
+      {tabs.map(({ name, component, initialParams }) => {
+        return (
+          <Tab.Screen
+            key={name}
+            name={name}
+            getComponent={() => component}
+            initialParams={initialParams}
+          />
+        );
+      })}
     </Tab.Navigator>
   );
 }
 
 TabBar.HEIGHT = 78;
 
-function TabBar({ state, navigation }: BottomTabBarProps) {
+function TabBar({ tabs, state, navigation }: { tabs: TabConfig[] } & BottomTabBarProps) {
   const theme = useTheme();
   return (
     <View
@@ -58,7 +85,7 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
         return (
           <TabButton
             key={route.key}
-            Icon={TABS[index].Icon}
+            Icon={tabs[index].Icon}
             focused={focused}
             onPress={() => {
               const event = navigation.emit({

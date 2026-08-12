@@ -2,12 +2,12 @@ import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import type { CompositeScreenProps, NavigatorScreenParams } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
+import { Tab as ListTab } from "~/screens/list/tab";
 import type { Feed } from "~/utils/feeds";
 
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabsParamList>;
   Item: { id: number; feed?: Feed; index?: number };
-  History: undefined;
   Settings: undefined;
 };
 export type RootStackScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<
@@ -18,7 +18,7 @@ export type RootStackScreenProps<T extends keyof RootStackParamList> = NativeSta
 export const Tab = {
   Home: "Home",
   Catalog: "Catalog",
-  Bookmarks: "Bookmarks",
+  List: "List",
   Profile: "Profile",
 } as const;
 // eslint-disable-next-line @typescript-eslint/no-redeclare
@@ -29,7 +29,7 @@ export const isScreenTab = (name: string): name is Tab => Object.values(Tab).inc
 export type TabsParamList = {
   [Tab.Home]: undefined;
   [Tab.Catalog]: undefined;
-  [Tab.Bookmarks]: undefined;
+  [Tab.List]: { tab: ListTab };
   [Tab.Profile]: undefined;
 };
 export type TabScreenProps<T extends keyof typeof Tab> = CompositeScreenProps<

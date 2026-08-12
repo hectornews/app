@@ -4,19 +4,29 @@ import { Drawer as DrawerLayout } from "react-native-drawer-layout";
 import { useNavigation } from "@react-navigation/native";
 import * as Application from "expo-application";
 import {
-  ArrowUpCircleIcon,
   BookmarkIcon,
-  HeartIcon,
   HistoryIcon,
   NewspaperIcon,
   SearchIcon,
   SettingsIcon,
   UserCircleIcon,
+  type LucideIcon,
 } from "lucide-react-native";
 
-import { isScreenTab, type RootStackScreenProps } from "~/navigation";
+import {
+  isScreenTab,
+  type RootStackParamList,
+  type RootStackScreenProps,
+  type TabsParamList,
+} from "~/navigation";
 import { useUser } from "~/store/auth";
-import { PRIVACY_POLICY_URL, useColorVariables, useCurrentRoute, useOpenLink } from "~/utils";
+import {
+  PRIVACY_POLICY_URL,
+  shallowCompare,
+  useColorVariables,
+  useCurrentRoute,
+  useOpenLink,
+} from "~/utils";
 
 import { Touchable } from "./primitives";
 
@@ -66,65 +76,108 @@ export default function Drawer({ children }: { children: ReactNode }) {
   );
 }
 
-const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
-  const user = useUser();
-  const openLink = useOpenLink();
+type ScreenConfig = {
+  label: string;
+  screen: keyof TabsParamList | keyof RootStackParamList;
+  Icon: LucideIcon;
+  authed?: boolean;
+  params?: Record<string, unknown>;
+};
 
+const SCREENS: ScreenConfig[] = [
+  {
+    label: "Home",
+    screen: "Home",
+    Icon: NewspaperIcon,
+  },
+  {
+    label: "Catalog",
+    screen: "Catalog",
+    Icon: SearchIcon,
+  },
+  {
+    label: "Bookmarks",
+    screen: "List",
+    Icon: BookmarkIcon,
+    params: { tab: "bookmarks" } as const,
+  },
+  {
+    label: "History",
+    screen: "List",
+    Icon: HistoryIcon,
+    params: { tab: "history" } as const,
+  },
+  // {
+  //   label: "Upvotes",
+  //   screen: "Upvotes",
+  //   Icon: ArrowUpCircleIcon,
+  //   authed: true,
+  // },
+  // {
+  //   label: "Favorites",
+  //   screen: "Favorites",
+  //   Icon: HeartIcon,
+  //   authed: true,
+  // },
+  {
+    label: "Profile",
+    screen: "Profile",
+    Icon: UserCircleIcon,
+    authed: false,
+  },
+  {
+    label: "Settings",
+    screen: "Settings",
+    Icon: SettingsIcon,
+  },
+];
+
+const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
   const navigation = useNavigation<RootStackScreenProps<"Tabs">["navigation"]>();
   const route = useCurrentRoute();
+
+  const user = useUser();
+  const openLink = useOpenLink();
 
   const colors = useColorVariables();
 
   return (
     <View className="bg-surface-primary py-safe-offset-4 flex-1 justify-between">
       <View>
-        {(
-          [
-            { screen: "Home", Icon: NewspaperIcon, authed: undefined },
-            { screen: "Catalog", Icon: SearchIcon, authed: undefined },
-            { screen: "Bookmarks", Icon: BookmarkIcon, authed: undefined },
-            { screen: "Upvotes", Icon: ArrowUpCircleIcon, authed: true },
-            { screen: "Favorites", Icon: HeartIcon, authed: true },
-            { screen: "History", Icon: HistoryIcon, authed: undefined },
-            { screen: "Profile", Icon: UserCircleIcon, authed: false },
-            { screen: "Settings", Icon: SettingsIcon, authed: undefined },
-          ] as const
-        ).map(
-          ({ screen, Icon, authed }) =>
+        {SCREENS.map(({ label, screen, Icon, authed, params }) => {
+          const active = route.name === screen && shallowCompare(route.params ?? {}, params ?? {});
+          return (
             (authed === undefined || (authed && user) || (!authed && !user)) && (
               <Touchable
-                key={screen}
+                key={`${screen}:${JSON.stringify(params)}`}
                 onPress={() => {
                   onNavigate();
+                  // FIXME: fix this after all screens are implemented
                   if (isScreenTab(screen)) {
-                    navigation.navigate("Tabs", { screen });
-                  } else {
-                    // FIXME: fix this after all screens are implemented
                     // @ts-expect-error - need to fix navigation types
-                    navigation.navigate(screen);
+                    navigation.navigate("Tabs", { screen, params });
+                  } else {
+                    // @ts-expect-error - need to fix navigation types
+                    navigation.navigate(screen, { params });
                   }
                 }}
                 defaultUnderlayOpacity={0}
                 activeUnderlayOpacity={1}
                 underlayColor={colors.secondarySurface}
-                disabled={route.name === screen}
+                disabled={active}
                 className="flex-row items-center gap-4 px-6 py-2.5">
-                <Icon
-                  size={24}
-                  color={route.name === screen ? colors.accent : colors.secondaryOnSurface}
-                />
+                <Icon size={24} color={active ? colors.accent : colors.secondaryOnSurface} />
                 <Text
                   className={cn(
                     "text-xl tracking-wide",
-                    route.name === screen
-                      ? "text-accent font-bold"
-                      : "text-on-surface-primary font-medium",
+                    active ? "text-accent font-bold" : "text-on-surface-primary font-medium",
                   )}>
-                  {screen}
+                  {label}
                 </Text>
               </Touchable>
-            ),
-        )}
+            )
+          );
+        })}
       </View>
       <View className="gap-4">
         <View className="h-hairline bg-outline mx-6" />
