@@ -16,11 +16,11 @@ import { useCheckCookieExpiryEffect } from "~/store/auth";
 import { DATABASE_NAME, migrateDatabase } from "~/store/storage/database";
 import { useNavigationTheme } from "~/utils";
 
-import TabsNavigator from "./(tabs)/_layout";
+import TabsLayout from "./(tabs)/_layout";
 import ItemScreen from "./[item]";
 import SettingsScreen from "./settings";
 
-const Stack = createNativeStackNavigator<RootStackParamList>();
+const RootStack = createNativeStackNavigator<RootStackParamList>();
 
 export default function RootLayout() {
   // TODO: control splash screen hiding after initialization is complete
@@ -36,15 +36,15 @@ export default function RootLayout() {
           <GestureHandlerRootView>
             <SafeAreaListener onChange={({ insets }) => Uniwind.updateInsets(insets)}>
               <Drawer>
-                <Stack.Navigator>
-                  <Stack.Screen
+                <RootStack.Navigator>
+                  <RootStack.Screen
                     name="Tabs"
-                    component={TabsNavigator}
+                    component={TabsLayout}
                     options={{ headerShown: false }}
                   />
-                  <Stack.Screen name="Item" component={ItemScreen} />
-                  <Stack.Screen name="Settings" component={SettingsScreen} />
-                </Stack.Navigator>
+                  <RootStack.Screen name="Item" component={ItemScreen} />
+                  <RootStack.Screen name="Settings" component={SettingsScreen} />
+                </RootStack.Navigator>
               </Drawer>
             </SafeAreaListener>
           </GestureHandlerRootView>

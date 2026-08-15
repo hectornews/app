@@ -13,7 +13,7 @@ import {
 
 import { Touchable } from "~/components";
 import { Emitter, EventType } from "~/event";
-import type { TabsParamList } from "~/navigation";
+import type { TabParamList } from "~/navigation";
 import { PreferencesKey, usePreferences, type Preferences } from "~/store/preferences";
 
 import CatalogScreen from "./catalog";
@@ -22,7 +22,7 @@ import ListScreen from "./list";
 import ProfileScreen from "./profile";
 
 type TabConfig = {
-  name: keyof TabsParamList;
+  name: keyof TabParamList;
   component: React.ComponentType<any>;
   Icon: LucideIcon;
   initialParams?: Record<string, unknown>;
@@ -41,22 +41,22 @@ const TABS: (TabConfig | ((prefs: Preferences) => TabConfig))[] = [
   { name: "Profile", component: ProfileScreen, Icon: UserIcon },
 ];
 
-const Tab = createBottomTabNavigator<TabsParamList>();
+const Tabs = createBottomTabNavigator<TabParamList>();
 
-export default function TabsNavigator() {
+export default function TabsLayout() {
   const [prefs] = usePreferences();
   const tabs: TabConfig[] = useMemo(
     () => TABS.map((tab) => (typeof tab === "function" ? tab(prefs) : tab)),
     [prefs],
   );
   return (
-    <Tab.Navigator
+    <Tabs.Navigator
       initialRouteName="Home"
       detachInactiveScreens={true}
       tabBar={(props) => <TabBar tabs={tabs} {...props} />}>
       {tabs.map(({ name, component, initialParams }) => {
         return (
-          <Tab.Screen
+          <Tabs.Screen
             key={name}
             name={name}
             getComponent={() => component}
@@ -64,7 +64,7 @@ export default function TabsNavigator() {
           />
         );
       })}
-    </Tab.Navigator>
+    </Tabs.Navigator>
   );
 }
 

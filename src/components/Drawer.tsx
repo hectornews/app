@@ -17,7 +17,7 @@ import {
   isScreenTab,
   type RootStackParamList,
   type RootStackScreenProps,
-  type TabsParamList,
+  type TabParamList,
 } from "~/navigation";
 import { useUser } from "~/store/auth";
 import {
@@ -78,7 +78,7 @@ export default function Drawer({ children }: { children: ReactNode }) {
 
 type ScreenConfig = {
   label: string;
-  screen: keyof TabsParamList | keyof RootStackParamList;
+  screen: keyof TabParamList | keyof RootStackParamList;
   Icon: LucideIcon;
   authed?: boolean;
   params?: Record<string, unknown>;
