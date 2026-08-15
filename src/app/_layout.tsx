@@ -18,6 +18,7 @@ import { useNavigationTheme } from "~/utils";
 
 import TabsLayout from "./(tabs)/_layout";
 import ItemScreen from "./[item]";
+import LoginScreen from "./login";
 import SettingsScreen from "./settings";
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
@@ -44,6 +45,11 @@ export default function RootLayout() {
                   />
                   <RootStack.Screen name="Item" component={ItemScreen} />
                   <RootStack.Screen name="Settings" component={SettingsScreen} />
+                  <RootStack.Screen
+                    name="Login"
+                    component={LoginScreen}
+                    options={{ presentation: "modal" }}
+                  />
                 </RootStack.Navigator>
               </Drawer>
             </SafeAreaListener>

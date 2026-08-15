@@ -9,6 +9,7 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
   Item: { id: number; feed?: Feed; index?: number };
   Settings: undefined;
+  Login: undefined;
 };
 export type RootStackScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<
   RootStackParamList,
