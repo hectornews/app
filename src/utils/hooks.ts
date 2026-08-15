@@ -87,6 +87,8 @@ export const useColorVariables = <T extends Record<string, string>>(extend?: T) 
     // @theme static
     iconBookmark: "--color-icon-bookmark",
     iconFavorite: "--color-icon-favorite",
+    // inline
+    iconDestructive: "--color-red-500",
   } as const;
   const normalized = (Object.keys(extend ?? []) as (keyof T)[]).reduce((result, key) => {
     result[key] = `--color-${extend![key]}` as T[keyof T];

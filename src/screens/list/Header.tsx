@@ -37,9 +37,7 @@ export default function Header({
     getInputRef: () => input.current!,
   }));
 
-  const colors = useColorVariables({
-    iconTrash: "red-500",
-  });
+  const colors = useColorVariables();
 
   return (
     <TabHeader>
@@ -70,7 +68,7 @@ export default function Header({
         )}
         {tab === Tab.History && (
           <Touchable hitSlop={8} activeOpacity={0.75} className="ml-auto" onPress={onClearHistory}>
-            <TrashIcon size={22} color={colors.iconTrash} />
+            <TrashIcon size={22} color={colors.iconDestructive} />
           </Touchable>
         )}
         {/* {!searching && (
