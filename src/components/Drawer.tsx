@@ -3,6 +3,7 @@ import { Text, useWindowDimensions, View } from "react-native";
 import { Drawer as DrawerLayout } from "react-native-drawer-layout";
 import { useNavigation } from "@react-navigation/native";
 import * as Application from "expo-application";
+import { Image } from "expo-image";
 import {
   BookmarkIcon,
   HistoryIcon,
@@ -13,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 
+import { useProfileQuery } from "~/client/hooks";
 import {
   isScreenTab,
   type RootStackParamList,
@@ -29,6 +31,7 @@ import {
 } from "~/utils";
 
 import { Touchable } from "./primitives";
+import TabHeader from "./TabHeader";
 
 type DrawerContext = {
   opened: boolean;
@@ -123,7 +126,6 @@ const SCREENS: ScreenConfig[] = [
     label: "Profile",
     screen: "Profile",
     Icon: UserCircleIcon,
-    authed: false,
   },
   {
     label: "Settings",
@@ -139,55 +141,88 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
   const user = useUser();
   const openLink = useOpenLink();
 
+  const { data: profile } = useProfileQuery(user?.username ?? "");
+
   const colors = useColorVariables();
 
   return (
-    <View className="bg-surface-primary py-safe-offset-4 flex-1 justify-between">
-      <View>
-        {SCREENS.map(({ label, screen, Icon, authed, params }) => {
-          const active = route.name === screen && shallowCompare(route.params ?? {}, params ?? {});
-          return (
-            (authed === undefined || (authed && user) || (!authed && !user)) && (
-              <Touchable
-                key={`${screen}:${JSON.stringify(params)}`}
-                onPress={() => {
-                  onNavigate();
-                  // FIXME: fix this after all screens are implemented
-                  if (isScreenTab(screen)) {
-                    // @ts-expect-error - need to fix navigation types
-                    navigation.navigate("Tabs", { screen, params });
-                  } else {
-                    // @ts-expect-error - need to fix navigation types
-                    navigation.navigate(screen, { params });
-                  }
-                }}
-                defaultUnderlayOpacity={0}
-                activeUnderlayOpacity={1}
-                underlayColor={colors.secondarySurface}
-                disabled={active}
-                className="flex-row items-center gap-4 px-6 py-2.5">
-                <Icon size={24} color={active ? colors.accent : colors.secondaryOnSurface} />
-                <Text
-                  className={cn(
-                    "text-xl tracking-wide",
-                    active ? "text-accent font-bold" : "text-on-surface-primary font-medium",
-                  )}>
-                  {label}
-                </Text>
-              </Touchable>
-            )
-          );
-        })}
+    <View className="bg-surface-primary pt-safe pb-safe-offset-4 flex-1">
+      <View
+        className="flex-row items-center justify-center gap-1.5 px-6"
+        style={{ height: TabHeader.HEIGHT }}>
+        <Image source={require("@/mascot.png")} style={{ width: 18, height: 18 }} />
+        <Text className="text-on-surface-primary font-display text-xl tracking-wide">Hector</Text>
       </View>
-      <View className="gap-4">
+      <View className="h-hairline bg-outline mx-6 mb-2" />
+      <View className="grow justify-between">
+        <View>
+          {SCREENS.map(({ label, screen, Icon, authed, params }) => {
+            const active =
+              route.name === screen && shallowCompare(route.params ?? {}, params ?? {});
+            return (
+              (authed === undefined || (authed && user) || (!authed && !user)) && (
+                <Touchable
+                  key={`${screen}:${JSON.stringify(params)}`}
+                  onPress={() => {
+                    onNavigate();
+                    // FIXME: fix this after all screens are implemented
+                    if (isScreenTab(screen)) {
+                      // @ts-expect-error - need to fix navigation types
+                      navigation.navigate("Tabs", { screen, params });
+                    } else {
+                      // @ts-expect-error - need to fix navigation types
+                      navigation.navigate(screen, { params });
+                    }
+                  }}
+                  defaultUnderlayOpacity={0}
+                  activeUnderlayOpacity={1}
+                  underlayColor={colors.secondarySurface}
+                  disabled={active}
+                  className="flex-row items-center gap-4 px-6 py-3">
+                  <Icon size={24} color={active ? colors.accent : colors.secondaryOnSurface} />
+                  <Text
+                    className={cn(
+                      "text-xl tracking-wide",
+                      active ? "text-accent font-bold" : "text-on-surface-primary font-medium",
+                    )}>
+                    {label}
+                  </Text>
+                </Touchable>
+              )
+            );
+          })}
+        </View>
+        {user && (
+          <Touchable
+            defaultUnderlayOpacity={0}
+            activeUnderlayOpacity={1}
+            underlayColor={colors.secondarySurface}
+            className="flex-row items-center gap-4 px-6 py-3"
+            onPress={() => {
+              onNavigate();
+              navigation.navigate("Tabs", { screen: "Profile" });
+            }}>
+            <View className="grow flex-row items-center justify-between">
+              <Text className="text-on-surface-primary text-lg font-bold">
+                {profile?.id ?? user.username}
+              </Text>
+              {profile && (
+                <Text className="text-sm font-medium">
+                  <Text className="text-on-surface-secondary">{profile.karma}</Text>
+                  <Text className="text-on-surface-ghost">{" karma"}</Text>
+                </Text>
+              )}
+            </View>
+          </Touchable>
+        )}
+      </View>
+      <View className="mt-2 gap-4">
         <View className="h-hairline bg-outline mx-6" />
         <View className="flex-row items-center justify-between px-6">
-          <Text className="text-on-surface-ghost text-xs font-medium">
+          <Text className="text-on-surface-ghost font-mono text-xs">
             {`v${Application.nativeApplicationVersion}+${Application.nativeBuildVersion}`}
           </Text>
-          <Text
-            onPress={() => openLink(PRIVACY_POLICY_URL)}
-            className="text-on-surface-ghost text-xs underline">
+          <Text onPress={() => openLink(PRIVACY_POLICY_URL)} className="text-xs text-blue-500">
             Privacy Policy
           </Text>
         </View>
