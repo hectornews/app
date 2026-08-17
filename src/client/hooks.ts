@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useIsFocused } from "@react-navigation/native";
 import {
   useInfiniteQuery as _useInfiniteQuery,
@@ -229,6 +230,8 @@ const useListItemsQuery = <T extends ListItem>(
   fn: (pagination: RepositoryPagination) => Promise<T[]>,
   key: string,
 ): ListQueryResult<FeedItem[]> => {
+  const [initial, setInitial] = useState(true);
+
   const queryList = useInfiniteQuery({
     queryKey: [key],
     queryFn: async ({ pageParam }) => await fn({ cursor: pageParam }),
@@ -264,10 +267,13 @@ const useListItemsQuery = <T extends ListItem>(
     isPending: queryList.isPending || queriesForItems.isPending,
     isSuccess: queryList.isSuccess && queriesForItems.isSuccess,
     hasNextPage: queryList.hasNextPage,
-    isFetchingNextPage: queryList.isFetchingNextPage || queriesForItems.isPending,
+    isFetchingNextPage: queryList.isFetchingNextPage || (!initial && queriesForItems.isPending),
     refetch: () => queryList.refetch().then(() => queriesForItems.refetch()),
-    fetchNextPage: queryList.fetchNextPage,
-  };
+    fetchNextPage: () => {
+      setInitial(false);
+      return queryList.fetchNextPage();
+    },
+  } as const;
 };
 
 export const useReadListItemsQuery = () => {
