@@ -1,43 +1,96 @@
-import { Alert } from "react-native";
-import { LogOutIcon } from "lucide-react-native";
+import { useMemo, useRef, useState } from "react";
+import { View } from "react-native";
+import { useAnimatedReaction } from "react-native-reanimated";
+import { runOnJS } from "react-native-worklets";
 
-import { TabHeader, Touchable } from "~/components";
-import { LoginCard } from "~/screens/profile";
-import { useAuthActions, useUser } from "~/store/auth";
-import { useColorVariables, useSetNavigationOptions } from "~/utils";
+import { useProfileQuery } from "~/client/hooks";
+import { Tag } from "~/client/models";
+import { QueryState } from "~/components";
+import Pager, { type PagerHandle } from "~/components/Pager";
+import {
+  Header,
+  List,
+  LoginCard,
+  PagerCardHeader,
+  ProfileCard,
+  type ListHandle,
+  type PagerCardHeaderHandle,
+} from "~/screens/profile";
+import { useUser } from "~/store/auth";
+import { useCapturedRefValue, useOptionalAtomValue, useSetNavigationOptions } from "~/utils";
+
+const TAGS = [Tag.Stories, Tag.Comments] as const;
 
 export default function ProfileScreen() {
   const user = useUser();
-  const { logout } = useAuthActions();
+  const query = useProfileQuery(user?.username ?? "");
+  const { data: profile } = query;
 
-  const handleLogout = () => {
-    Alert.alert("Logout", "Are you sure you want to logout?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Logout",
-        style: "destructive",
-        onPress: () => logout(),
-      },
-    ]);
-  };
-
-  const colors = useColorVariables();
-
-  useSetNavigationOptions({
-    header: () => (
-      <TabHeader>
-        <TabHeader.Content>
-          <TabHeader.DrawerButton />
-          <TabHeader.Title centered={!!user}>{user?.username ?? "Profile"}</TabHeader.Title>
-          {user && (
-            <Touchable activeOpacity={0.75} className="ml-auto" onPress={handleLogout}>
-              <LogOutIcon size={22} color={colors.iconDestructive} />
-            </Touchable>
-          )}
-        </TabHeader.Content>
-      </TabHeader>
-    ),
+  const $header = useRef<PagerCardHeaderHandle>(null);
+  const $pager = useRef<PagerHandle>(null);
+  const $lists = useRef<Record<Tag, ListHandle | null>>({
+    [Tag.Stories]: null,
+    [Tag.Comments]: null,
   });
 
-  return !user && <LoginCard />;
+  const header = useCapturedRefValue($header);
+  const headerCardHeight = useOptionalAtomValue(header?.$cardHeight, 0);
+
+  const [index, setIndex] = useState(0);
+  const tag = useMemo(() => TAGS[index], [index]);
+
+  const [collapsed, setCollapsed] = useState(false);
+
+  useAnimatedReaction(
+    () => header?.deltaY.get(),
+    (current) => {
+      if (current === undefined) return;
+      runOnJS(setCollapsed)(current >= headerCardHeight);
+    },
+  );
+
+  useSetNavigationOptions({
+    header: () => <Header collapsed={collapsed} />,
+  });
+
+  const memoizedLists = useMemo(
+    () =>
+      TAGS.map((t) => (
+        <List
+          key={t}
+          ref={(ref) => {
+            $lists.current[t] = ref;
+          }}
+          $header={$header}
+          tag={t}
+          profile={profile!}
+          active={t === tag}
+        />
+      )),
+    [profile, tag],
+  );
+
+  if (!user) return <LoginCard />;
+  if (!profile) return <QueryState query={query} />;
+
+  const handleTagChange = (_tag: Tag, index: number) => {
+    const ref = $pager.current?.getPagerView();
+    ref?.setPage(index);
+  };
+
+  return (
+    <View className="flex-1">
+      <PagerCardHeader ref={$header} $pager={$pager} value={tag} onValueChange={handleTagChange}>
+        <ProfileCard profile={profile} />
+      </PagerCardHeader>
+      <Pager
+        ref={$pager}
+        style={{ flex: 1 }}
+        onPageSelected={({ nativeEvent: { position } }) => {
+          setIndex(position);
+        }}>
+        {memoizedLists}
+      </Pager>
+    </View>
+  );
 }

@@ -16,6 +16,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import Fuse from "fuse.js";
+import { atom, useAtomValue, type Atom } from "jotai";
 import { Uniwind, useCSSVariable } from "uniwind";
 
 import type { Feed } from "~/client/models";
@@ -223,3 +224,10 @@ export const useFuseSearch = <T extends { title: string }>(allItems: T[], search
     return results.map((result) => result.item);
   }, [allItems, fuse, search]);
 };
+
+export const useOptionalAtomValue = <T>(config: Atom<T> | undefined, initialValue: T): T => {
+  const $noop = useMemo(() => atom<T>(initialValue), [initialValue]);
+  return useAtomValue(config ?? $noop);
+};
+
+export const useCapturedRefValue = <T>(ref?: React.RefObject<T>) => ref?.current; // FIXME: is this a hack?

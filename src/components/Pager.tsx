@@ -9,7 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { ChevronDownIcon } from "lucide-react-native";
 
-import { useColorVariables, useMergedProps } from "~/utils";
+import { useCapturedRefValue, useColorVariables, useMergedProps } from "~/utils";
 
 import { Menu } from "./primitives";
 
@@ -25,7 +25,8 @@ export default function Pager({
 }: {
   ref: React.Ref<PagerHandle>;
 } & Omit<PagerViewProps, "ref">) {
-  const pager = useRef<PagerView>(null);
+  const $pager = useRef<PagerView>(null);
+
   const offsetX = useSharedValue(0);
 
   props = useMergedProps(props, {
@@ -36,17 +37,17 @@ export default function Pager({
 
   useImperativeHandle(ref, () => ({
     offsetX,
-    getPagerView: () => pager.current!,
+    getPagerView: () => $pager.current!,
   }));
 
   return (
-    <PagerView ref={pager} {...props}>
+    <PagerView ref={$pager} {...props}>
       {children}
     </PagerView>
   );
 }
 
-PagerHeader.HEIGHT = 38;
+PagerHeader.HEIGHT = 44;
 Pager.Header = PagerHeader;
 
 function PagerHeader<T extends string>({
@@ -62,7 +63,8 @@ function PagerHeader<T extends string>({
   onValueChange: (value: T, index: number) => void;
   children?: ReactNode[];
 }) {
-  const pager = ref.current!;
+  const pager = useCapturedRefValue(ref);
+
   const length = labels ? Object.keys(labels).length : (children?.length ?? 0);
 
   const layouts = useSharedValue<{ x: number; viewWidth: number; labelWidth: number }[]>(
@@ -70,9 +72,11 @@ function PagerHeader<T extends string>({
   );
 
   const indicatorStyle = useAnimatedStyle(() => {
-    const lo = Math.floor(pager.offsetX.get());
+    const offsetX = pager?.offsetX.get() ?? 0;
+
+    const lo = Math.floor(offsetX);
     const hi = Math.min(lo + 1, length - 1);
-    const delta = pager.offsetX.get() - lo;
+    const delta = offsetX - lo;
 
     const fromLayout = layouts.get()[lo];
     const toLayout = layouts.get()[hi];
@@ -89,6 +93,12 @@ function PagerHeader<T extends string>({
       transform: [{ translateX: x + (viewWidth - labelWidth) / 2 }],
     };
   });
+
+  if (
+    (children === undefined && labels === undefined) ||
+    (children !== undefined && labels !== undefined)
+  )
+    throw new Error("PagerHeader requires either children or labels, but not both");
 
   const handleViewLayout =
     (index: number) =>
@@ -110,12 +120,6 @@ function PagerHeader<T extends string>({
         return value;
       });
     };
-
-  if (
-    (children === undefined && labels === undefined) ||
-    (children !== undefined && labels !== undefined)
-  )
-    throw new Error("PagerHeader requires either children or labels, but not both");
 
   return (
     <View
@@ -182,19 +186,23 @@ PagerHeader.Button = function PagerHeaderButton<T extends string>({
   onViewLayout,
   onLabelLayout,
 }: PagerHeaderButtonProps<T>) {
-  const pager = ref!.current!;
+  const pager = useCapturedRefValue(ref);
+
   const colors = useColorVariables();
-  const astyle = useAnimatedStyle(() => {
-    const progress = Math.max(0, 1 - Math.abs(pager.offsetX.get() - index!));
+
+  const style = useAnimatedStyle(() => {
+    const offsetX = pager?.offsetX.get() ?? 0;
+    const progress = Math.max(0, 1 - Math.abs(offsetX - index!));
     const colorsRange = [colors.ghostOnSurface, colors.primaryOnSurface];
     return { color: interpolateColor(progress, [0, 1], colorsRange) };
   });
+
   return (
     <Pressable
-      className="relative grow flex-row items-center justify-center pb-0.5"
+      className="relative grow flex-row items-center justify-center pt-1"
       onLayout={onViewLayout!}
       onPress={() => onPress!(value, index!)}>
-      <Animated.Text className="text-base font-medium" style={astyle} onLayout={onLabelLayout!}>
+      <Animated.Text className="text-base font-bold" style={style} onLayout={onLabelLayout!}>
         {label}
       </Animated.Text>
       {children}
@@ -230,7 +238,7 @@ PagerHeader.ButtonWithMenu = function PagerHeaderButtonWithMenu<T extends string
           onLabelLayout={onLabelLayout}
           onPress={onPress}>
           {!disabled && (
-            <View className="absolute right-0 left-0 translate-x-4/6">
+            <View className="absolute right-0 left-0 translate-x-4/6 translate-y-0.5">
               <ChevronDownIcon color={colors.ghostOnSurface} size={16} />
             </View>
           )}
