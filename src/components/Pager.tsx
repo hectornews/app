@@ -59,7 +59,7 @@ function PagerHeader<T extends string>({
   ref: React.RefObject<PagerHandle | null>;
   labels?: Record<T, string>;
   value: T;
-  onValueChange: (value: T) => void;
+  onValueChange: (value: T, index: number) => void;
   children?: ReactNode[];
 }) {
   const pager = ref.current!;
@@ -159,13 +159,15 @@ function PagerHeader<T extends string>({
   );
 }
 
+// The optional properties here only indicate that they are not required to be provided by the parent component (callers),
+// but they are guaranteed to be always provided by the `PagerHeader` component itself when it renders the buttons.
 type PagerHeaderButtonProps<T extends string> = {
   ref?: React.RefObject<PagerHandle | null>;
   index?: number;
   value: T;
   label: string;
   children?: ReactNode;
-  onPress?: (value: T) => void;
+  onPress?: (value: T, index: number) => void;
   onViewLayout?: (event: LayoutChangeEvent) => void;
   onLabelLayout?: (event: LayoutChangeEvent) => void;
 };
@@ -191,7 +193,7 @@ PagerHeader.Button = function PagerHeaderButton<T extends string>({
     <Pressable
       className="relative grow flex-row items-center justify-center pb-0.5"
       onLayout={onViewLayout!}
-      onPress={() => onPress!(value)}>
+      onPress={() => onPress!(value, index!)}>
       <Animated.Text className="text-base font-medium" style={astyle} onLayout={onLabelLayout!}>
         {label}
       </Animated.Text>
