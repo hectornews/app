@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from "react";
-import { useFocusEffect } from "@react-navigation/native";
+import { useEffect, useRef, useState } from "react";
+import { useIsFocused } from "@react-navigation/native";
 import { type FlashListRef } from "@shopify/flash-list";
 
 import { useItemQuery } from "~/client/hooks";
@@ -12,6 +12,8 @@ import { useSetNavigationOptions } from "~/utils";
 
 export default function ItemScreen({ route }: RootStackScreenProps<"Item">) {
   const { id } = route.params; // item `id` can be either of a story or a comment
+
+  const isFocused = useIsFocused();
 
   const queryItem = useItemQuery(Item, Number(id));
   const { data: item } = queryItem;
@@ -29,15 +31,11 @@ export default function ItemScreen({ route }: RootStackScreenProps<"Item">) {
   const $list = useRef<FlashListRef<Comment>>(null);
   const [shouldShowBanner, setShouldShowBanner] = useState(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      return () => {
-        if (sid !== undefined) {
-          toggleRead(true);
-        }
-      };
-    }, [toggleRead, sid]),
-  );
+  useEffect(() => {
+    if (isFocused && queryStory.isSuccess) {
+      toggleRead(true);
+    }
+  }, [isFocused, queryStory.isSuccess, toggleRead]);
 
   useSetNavigationOptions({
     header: () => (
