@@ -128,7 +128,8 @@ function PagerHeader<T extends string>({
       {children &&
         React.Children.map(children, (child, index) => {
           if (React.isValidElement(child)) {
-            const { value, label, ...props } = child.props as PagerHeaderButtonWithMenuProps<T>;
+            const { value, label, onPress, ...props } =
+              child.props as PagerHeaderButtonWithMenuProps<T>;
             return React.cloneElement(child, {
               ...props,
               ref,
@@ -138,7 +139,10 @@ function PagerHeader<T extends string>({
               disabled: _value !== value,
               onViewLayout: handleViewLayout(index),
               onLabelLayout: handleLabelLayout(index),
-              onPress: onValueChange,
+              onPress: (...args) => {
+                onPress?.(...args);
+                onValueChange(...args);
+              },
             } as PagerHeaderButtonWithMenuProps<T>);
           }
         })}

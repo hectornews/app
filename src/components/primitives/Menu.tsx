@@ -79,13 +79,13 @@ Menu.Trigger = function MenuTrigger({
     <View ref={trigger.ref} collapsable={false} {..._props}>
       {React.cloneElement(children, {
         ...props,
-        onPress: (e) => {
+        onPress: (...args) => {
+          onPress?.(...args);
           handlePress();
-          onPress?.(e);
         },
-        onLongPress: (e) => {
+        onLongPress: (...args) => {
+          onLongPress?.(...args);
           handlePress();
-          onLongPress?.(e);
         },
       } as PressableProps)}
     </View>
