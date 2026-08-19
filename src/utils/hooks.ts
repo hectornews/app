@@ -229,5 +229,3 @@ export const useOptionalAtomValue = <T>(config: Atom<T> | undefined, initialValu
   const $noop = useMemo(() => atom<T>(initialValue), [initialValue]);
   return useAtomValue(config ?? $noop);
 };
-
-export const useCapturedRefValue = <T>(ref?: React.RefObject<T>) => ref?.current; // FIXME: is this a hack?

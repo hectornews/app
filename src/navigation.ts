@@ -2,7 +2,7 @@ import { type BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import type { CompositeScreenProps, NavigatorScreenParams } from "@react-navigation/native";
 import { type NativeStackScreenProps } from "@react-navigation/native-stack";
 
-import { Tab as ListTab } from "~/screens/list/tab";
+import { type Tab as ListTab } from "~/screens/list/tab";
 import type { Feed } from "~/utils/feeds";
 
 export type RootStackParamList = {

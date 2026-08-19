@@ -1,5 +1,5 @@
 import { useImperativeHandle, useRef } from "react";
-import { TextInput, View } from "react-native";
+import { View, type TextInput } from "react-native";
 import { CheckIcon, ChevronDownIcon, TrashIcon } from "lucide-react-native";
 
 import { FilterMenu, Menu, SearchInput, TabHeader, Touchable } from "~/components";
@@ -13,7 +13,7 @@ export type HeaderHandle = {
 };
 
 export default function Header({
-  ref,
+  ref: $header,
   tab,
   filter = Filter.All,
   search,
@@ -31,10 +31,10 @@ export default function Header({
   onSearchChange: (value: string) => void;
   onClearHistory: () => void;
 }) {
-  const input = useRef<TextInput>(null);
+  const $input = useRef<TextInput>(null);
 
-  useImperativeHandle(ref, () => ({
-    getInputRef: () => input.current!,
+  useImperativeHandle($header, () => ({
+    getInputRef: () => $input.current!,
   }));
 
   const colors = useColorVariables();
@@ -100,7 +100,7 @@ export default function Header({
         )} */}
       </TabHeader.Content>
       <View className="px-4 pb-2.5">
-        <SearchInput ref={input} debounce={150} value={search} onChangeText={onSearchChange} />
+        <SearchInput ref={$input} debounce={150} value={search} onChangeText={onSearchChange} />
       </View>
     </TabHeader>
   );

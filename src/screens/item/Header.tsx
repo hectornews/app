@@ -39,8 +39,9 @@ export default function Header({
   shouldShowBanner: boolean;
   onBannerPress: () => void;
 }) {
-  const route = useRoute<RootStackScreenProps<"Item">["route"]>();
-  const { feed, index } = route.params;
+  const {
+    params: { feed, index },
+  } = useRoute<RootStackScreenProps<"Item">["route"]>();
   const [enabledShowBanner] = useSetting(SettingsKey.StoryShowBanner);
   return (
     <>
@@ -153,8 +154,8 @@ Banner.HEIGHT = 64;
 Header.Banner = Banner;
 
 function Banner({ story, onPress }: { story: Story; onPress: () => void }) {
-  const colors = useColorVariables();
   const thumbnail = useLinkThumbnail(story?.url ? new URL(story.url) : undefined);
+  const colors = useColorVariables();
   return (
     <Animated.View
       entering={FadeIn.duration(200)}

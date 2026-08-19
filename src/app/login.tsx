@@ -12,12 +12,11 @@ const LOGIN_URL = new URL("/login", BASE_URL);
 
 export default function LoginScreen() {
   const navigation = useNavigation();
+  const { login } = useAuthActions();
 
-  const webview = useRef<WebView>(null);
+  const $webview = useRef<WebView>(null);
 
   const [title, setTitle] = useState(LOGIN_URL.toString());
-
-  const { login } = useAuthActions();
 
   useEffect(() => {
     // not using `useSetNavigationOptions` here because `useLayoutEffect`
@@ -42,11 +41,11 @@ export default function LoginScreen() {
     if (["formsubmit", "formresubmit"].includes(event.navigationType)) {
       if (event.url === BASE_URL.toString()) {
         login().then(() => navigation.goBack());
-        return webview.current?.stopLoading();
+        return $webview.current?.stopLoading();
       }
     }
     if (event.url !== LOGIN_URL.toString()) {
-      webview.current?.stopLoading();
+      $webview.current?.stopLoading();
       return Alert.alert(
         "Not Allowed",
         "This window only supports login. For other actions, please use the web browser.",
@@ -59,7 +58,7 @@ export default function LoginScreen() {
   return (
     /* @ts-expect-error - WebView is not typed correctly */
     <WebView
-      ref={webview}
+      ref={$webview}
       style={{ flex: 1 }}
       startInLoadingState={true}
       sharedCookiesEnabled={false}

@@ -1,4 +1,4 @@
-import { memo } from "react";
+import React from "react";
 import { Text, View } from "react-native";
 import { Images, useImageLoader } from "react-native-nitro-image";
 import * as Haptics from "expo-haptics";
@@ -46,7 +46,7 @@ export type ItemListStoryProps = {
   dimRead?: boolean;
 };
 
-const ItemListStory = memo(function ItemListStory({
+const ItemListStory = React.memo(function ItemListStory({
   story,
   index,
   feed,

@@ -1,4 +1,4 @@
-import { memo, useCallback, useImperativeHandle, useMemo, useRef } from "react";
+import React, { useCallback, useImperativeHandle, useMemo, useRef } from "react";
 import Animated, {
   clamp,
   useAnimatedScrollHandler,
@@ -9,34 +9,38 @@ import Animated, {
 import { type FlashListRef } from "@shopify/flash-list";
 
 import { useFeedItemsQuery } from "~/client/hooks";
-import type { Item } from "~/client/models";
+import type { Item, Story } from "~/client/models";
 import { ItemList } from "~/components";
 import { useGetReadsQuery } from "~/store/repository";
 import { type Feed } from "~/utils/feeds";
 import { Filter } from "~/utils/filter";
 
-import Header from "./Header";
+import Header, { type HeaderHandle } from "./Header";
 
 export type ListHandle = {
-  deltaY: SharedValue<number>;
   offsetY: SharedValue<number>;
-  getFlashListRef: () => FlashListRef<Item>;
+  getFlashListRef: () => FlashListRef<Story>;
 };
 
-const AnimatedItemList = Animated.createAnimatedComponent(ItemList);
+const AnimatedItemList = Animated.createAnimatedComponent(ItemList<Story>);
 
-const List = memo(function List({
-  ref,
+const List = React.memo(function List({
+  ref: $list,
+  $header,
   feed,
   filter,
   active,
 }: {
   ref: React.Ref<ListHandle>;
+  $header: React.RefObject<HeaderHandle | null>;
   feed: Feed;
   filter: Filter;
   active: boolean;
 }) {
   const HEIGHT = Header.HEIGHT; // captured to be used in callback worklets
+
+  const ref = useRef<FlashListRef<Story>>(null);
+  const header = $header.current;
 
   const query = useFeedItemsQuery(active ? feed : undefined);
   const { data: allItems = [] } = query;
@@ -58,38 +62,36 @@ const List = memo(function List({
     [feed, indices],
   );
 
-  const list = useRef<FlashListRef<Item>>(null);
   const offsetY = useSharedValue(0);
-  const deltaY = useSharedValue(-Infinity);
 
   const handleAnimatedListScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       const current = event.contentOffset.y + HEIGHT;
       const diff = current - offsetY.get();
-      deltaY.set(current <= 0 ? 0 : clamp(deltaY.get() + diff, 0, HEIGHT));
+      header?.deltaY.set(current <= 0 ? 0 : clamp(header.deltaY.get() + diff, 0, HEIGHT));
       offsetY.set(current);
     },
     // snap header to be either fully visible or not at all
     onEndDrag: (event) => {
       if (offsetY.get() <= HEIGHT) {
-        deltaY.set(withTiming(0, { duration: 200 }));
+        header?.deltaY.set(withTiming(0, { duration: 200 }));
       } else {
         const velocity = event.velocity?.y ?? 0;
-        const hide = Math.abs(velocity) > 200 ? velocity > 0 : deltaY.get() >= HEIGHT / 2;
-        deltaY.set(withTiming(hide ? HEIGHT : 0, { duration: 200 }));
+        const hide =
+          Math.abs(velocity) > 200 ? velocity > 0 : (header?.deltaY.get() ?? 0) >= HEIGHT / 2;
+        header?.deltaY.set(withTiming(hide ? HEIGHT : 0, { duration: 200 }));
       }
     },
   });
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle($list, () => ({
     offsetY,
-    deltaY,
-    getFlashListRef: () => list.current!,
+    getFlashListRef: () => ref.current!,
   }));
 
   return (
     <AnimatedItemList
-      ref={list}
+      ref={ref}
       query={query}
       items={filteredItems}
       extraItemProps={getExtraItemProps}

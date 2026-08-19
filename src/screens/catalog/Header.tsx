@@ -1,12 +1,12 @@
-import { memo, useImperativeHandle, useRef } from "react";
+import React, { useImperativeHandle, useRef } from "react";
 import { View, type TextInput } from "react-native";
 import { CalendarIcon, CheckIcon, SortDescIcon } from "lucide-react-native";
 
 import { Search } from "~/client/models";
-import { Menu, Pager, SearchInput, TabHeader } from "~/components";
-import { type PagerHandle } from "~/components/Pager";
+import { Menu, SearchInput, TabHeader } from "~/components";
+import Pager, { type PagerHandle } from "~/components/Pager";
 
-const MemoizedPagerHeader = memo<typeof Pager.Header<Search.Tag>>(Pager.Header);
+const MemoizedPagerHeader = React.memo<typeof Pager.Header<Search.Tag>>(Pager.Header);
 
 const SORT_LABELS = {
   [Search.Sort.Popularity]: "Popularity",
@@ -26,24 +26,24 @@ export type HeaderHandle = {
 };
 
 export default function Header({
-  ref,
-  pager,
+  ref: $header,
+  $pager,
   tag,
   params,
   onTagChange,
   onParamsChange,
 }: {
   ref: React.Ref<HeaderHandle>;
-  pager: React.RefObject<PagerHandle | null>;
+  $pager: React.RefObject<PagerHandle | null>;
   tag: Search.Tag;
   params: Omit<Search.Params, "tag">;
-  onTagChange: (tag: Search.Tag) => void;
+  onTagChange: (tag: Search.Tag, index: number) => void;
   onParamsChange: (params: Omit<Search.Params, "tag">) => void;
 }) {
-  const input = useRef<TextInput>(null);
+  const $input = useRef<TextInput>(null);
 
-  useImperativeHandle(ref, () => ({
-    getInputRef: () => input.current!,
+  useImperativeHandle($header, () => ({
+    getInputRef: () => $input.current!,
   }));
 
   return (
@@ -51,13 +51,13 @@ export default function Header({
       <TabHeader.Content>
         <TabHeader.DrawerButton />
         <SearchInput
-          ref={input}
+          ref={$input}
           debounce={300}
           value={params.query}
           onChangeText={(query) => onParamsChange({ ...params, query })}
         />
       </TabHeader.Content>
-      <MemoizedPagerHeader ref={pager} value={tag} onValueChange={onTagChange}>
+      <MemoizedPagerHeader ref={$pager} value={tag} onValueChange={onTagChange}>
         <Pager.Header.ButtonWithMenu label="Stories" value={Search.Tag.Story}>
           <View className="gap-2">
             <View className="gap-2">

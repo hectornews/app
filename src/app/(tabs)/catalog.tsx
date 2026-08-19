@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { type FlashListRef } from "@shopify/flash-list";
 
 import { Search, type Item } from "~/client/models";
@@ -11,18 +11,18 @@ const AUTHOR_REGEXP = /^@([a-zA-Z0-9_-]{2,15})(\s|$)/; // must be at the start o
 
 const TAGS = [Search.Tag.Story, Search.Tag.Comment] as const;
 
-const MemoizedPager = memo(Pager);
+const MemoizedPager = React.memo(Pager);
 
 export default function CatalogScreen() {
-  const header = useRef<HeaderHandle>(null);
-  const pager = useRef<PagerHandle>(null);
-  const lists = useRef<Record<Search.Tag, FlashListRef<Item> | null>>({
+  const [index, setIndex] = useState(0);
+  const tag = useMemo(() => TAGS[index], [index]);
+
+  const $header = useRef<HeaderHandle>(null);
+  const $pager = useRef<PagerHandle>(null);
+  const $lists = useRef<Record<Search.Tag, FlashListRef<Item> | null>>({
     [Search.Tag.Story]: null,
     [Search.Tag.Comment]: null,
   });
-
-  const [index, setIndex] = useState(0);
-  const tag = useMemo(() => TAGS[index], [index]);
 
   const [_params, setParams] = useState<Omit<Search.Params, "tag">>({
     query: "",
@@ -47,18 +47,17 @@ export default function CatalogScreen() {
     };
   }, [_params]);
 
-  const handleTagChange = (tag: Search.Tag) => {
-    const i = TAGS.indexOf(tag);
-    const ref = pager.current?.getPagerView();
-    ref?.setPage(i);
-    setIndex(i);
+  const handleTagChange = (_tag: Search.Tag, index: number) => {
+    const ref = $pager.current?.getPagerView();
+    ref?.setPage(index);
+    setIndex(index);
   };
 
   useSetNavigationOptions({
     header: () => (
       <Header
-        ref={header}
-        pager={pager}
+        ref={$header}
+        $pager={$pager}
         tag={tag}
         params={_params}
         onTagChange={handleTagChange}
@@ -68,18 +67,18 @@ export default function CatalogScreen() {
   });
 
   useTabPressEffect(() => {
-    const ref = lists.current[tag];
+    const ref = $lists.current[tag];
     ref?.scrollToTop({ animated: true });
   });
 
   useTabLongPressEffect(() => {
-    const ref = header.current?.getInputRef();
+    const ref = $header.current?.getInputRef();
     ref?.focus();
   });
 
   return (
     <MemoizedPager
-      ref={pager}
+      ref={$pager}
       style={{ flex: 1 }}
       onPageSelected={({ nativeEvent: { position } }) => {
         setIndex(position);
@@ -89,7 +88,7 @@ export default function CatalogScreen() {
           TAGS.map((t) => (
             <List
               ref={(ref) => {
-                lists.current[t] = ref!;
+                $lists.current[t] = ref!;
               }}
               key={t}
               tag={t}

@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { type FlashListRef } from "@shopify/flash-list";
@@ -12,14 +12,14 @@ import { useClearReadsMutation } from "~/store/repository";
 import { useSetNavigationOptions, useTabLongPressEffect, useTabPressEffect } from "~/utils";
 import { Filter } from "~/utils/filter";
 
-const MemoizedPager = memo(Pager);
+const MemoizedPager = React.memo(Pager);
 
 export default function ListScreen({ route }: TabScreenProps<"List">) {
   const navigation = useNavigation<TabScreenProps<"List">["navigation"]>();
 
-  const header = useRef<HeaderHandle>(null);
-  const pager = useRef<PagerHandle>(null);
-  const lists = useRef<Record<Tab, FlashListRef<Story> | null>>({
+  const $header = useRef<HeaderHandle>(null);
+  const $pager = useRef<PagerHandle>(null);
+  const $lists = useRef<Record<Tab, FlashListRef<Story> | null>>({
     [Tab.Bookmarks]: null,
     [Tab.History]: null,
   });
@@ -53,7 +53,8 @@ export default function ListScreen({ route }: TabScreenProps<"List">) {
   const handleTabChange = (value: Tab) => {
     setTab(value);
     const page = Object.values(Tab).indexOf(value);
-    pager.current?.getPagerView().setPageWithoutAnimation(page);
+    const ref = $pager.current?.getPagerView();
+    ref?.setPageWithoutAnimation(page);
   };
 
   useFocusEffect(() => {
@@ -65,7 +66,7 @@ export default function ListScreen({ route }: TabScreenProps<"List">) {
   useSetNavigationOptions({
     header: () => (
       <Header
-        ref={header}
+        ref={$header}
         tab={tab}
         filter={params.filter}
         search={params.search}
@@ -81,23 +82,23 @@ export default function ListScreen({ route }: TabScreenProps<"List">) {
   });
 
   useTabPressEffect(() => {
-    const ref = lists.current[tab];
+    const ref = $lists.current[tab];
     ref?.scrollToTop({ animated: true });
   });
 
   useTabLongPressEffect(() => {
-    const ref = header.current?.getInputRef();
+    const ref = $header.current?.getInputRef();
     ref?.focus();
   });
 
   return (
-    <MemoizedPager ref={pager} style={{ flex: 1 }} scrollEnabled={false}>
+    <MemoizedPager ref={$pager} style={{ flex: 1 }} scrollEnabled={false}>
       {useMemo(
         () =>
           Object.values(Tab).map((t) => (
             <List
               ref={(ref) => {
-                lists.current[t] = ref!;
+                $lists.current[t] = ref!;
               }}
               key={t}
               tab={t}

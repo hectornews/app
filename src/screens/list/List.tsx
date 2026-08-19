@@ -51,7 +51,7 @@ function BookmarksList({
   const searchedItems = useFuseSearch(filteredItems, search);
 
   return (
-    <ItemList
+    <ItemList<Story>
       ref={ref}
       query={query}
       items={searchedItems}
@@ -71,7 +71,7 @@ function HistoryList({ ref, search }: { ref: React.Ref<FlashListRef<Story>>; sea
   const searchedItems = useFuseSearch(allItems, search);
 
   return (
-    <ItemList
+    <ItemList<Story>
       ref={ref}
       query={query}
       items={searchedItems}

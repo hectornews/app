@@ -26,6 +26,9 @@ export default function ItemScreen({ route }: RootStackScreenProps<"Item">) {
 
   const { mutate: toggleRead } = useToggleReadMutation(Number(sid));
 
+  const $list = useRef<FlashListRef<Comment>>(null);
+  const [shouldShowBanner, setShouldShowBanner] = useState(false);
+
   useFocusEffect(
     useCallback(() => {
       return () => {
@@ -36,15 +39,12 @@ export default function ItemScreen({ route }: RootStackScreenProps<"Item">) {
     }, [toggleRead, sid]),
   );
 
-  const list = useRef<FlashListRef<Comment>>(null);
-  const [shouldShowBanner, setShouldShowBanner] = useState(false);
-
   useSetNavigationOptions({
     header: () => (
       <Header
         story={story}
         shouldShowBanner={shouldShowBanner}
-        onBannerPress={() => list.current?.scrollToTop({ animated: true })}
+        onBannerPress={() => $list.current?.scrollToTop({ animated: true })}
       />
     ),
   });
@@ -63,7 +63,7 @@ export default function ItemScreen({ route }: RootStackScreenProps<"Item">) {
   }
   return (
     <ThreadList
-      ref={list}
+      ref={$list}
       story={story}
       comment={comment}
       onScrollPastHeader={setShouldShowBanner}

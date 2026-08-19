@@ -41,7 +41,7 @@ type MenuContext = {
     layout: TriggerLayout | null;
     setLayout: (layout: TriggerLayout) => void;
   };
-  onClose: React.RefObject<() => Promise<unknown>>;
+  $onClose: React.RefObject<() => Promise<unknown>>;
 };
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 const MenuContext = createContext<MenuContext | null>(null);
@@ -112,8 +112,8 @@ Menu.Button = function MenuButton({ className, children, ...props }: TouchablePr
 const StyledGlassView = withUniwind(GlassView);
 const AnimatedStyledGlassView = Animated.createAnimatedComponent(StyledGlassView);
 
-Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
-  const { opened, close, onClose, trigger } = useMenu();
+Menu.Modal = function MenuModal({ children }: { children: ReactNode[] }) {
+  const { opened, close, $onClose, trigger } = useMenu();
 
   const dimensions = useWindowDimensions();
 
@@ -143,9 +143,9 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
   }, [close, opacity, scale]);
 
   useEffect(() => {
-    onClose.current = handleClose;
+    $onClose.current = handleClose;
     if (opened && !visible) handleOpen();
-  }, [opened, visible, handleOpen, handleClose, onClose]);
+  }, [opened, visible, handleOpen, handleClose, $onClose]);
 
   const positions: Partial<{ top: number; left: number }> = {};
 
@@ -165,11 +165,11 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
     );
   }
 
-  const aprops = useAnimatedProps(() => ({
+  const props = useAnimatedProps(() => ({
     glassEffectStyle: opacity.get() > 0.01 ? "regular" : "none",
   }));
 
-  const astyle = useAnimatedStyle(() => ({
+  const style = useAnimatedStyle(() => ({
     opacity: opacity.get(),
     transform: [{ scale: scale.get() }],
   }));
@@ -185,12 +185,12 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
       onRequestClose={handleClose}>
       <Pressable style={{ flex: 1 }} onPress={handleClose} />
       <Animated.View
-        style={[astyle, { position: "absolute", minWidth: MENU_MIN_WIDTH, ...positions }]}
+        style={[style, { position: "absolute", minWidth: MENU_MIN_WIDTH, ...positions }]}
         onLayout={(e) => setLayout(e.nativeEvent.layout)}>
         {isGlassEffectAPIAvailable() ? (
           <AnimatedStyledGlassView
             isInteractive={false}
-            animatedProps={aprops as ViewStyle}
+            animatedProps={props as ViewStyle}
             className="rounded-2xl p-2.5">
             {children}
           </AnimatedStyledGlassView>
@@ -219,23 +219,23 @@ Menu.Item = function MenuItem({
   deferred = false,
   onPress,
 }: MenuItemProps) {
-  const { onClose } = useMenu();
+  const { $onClose } = useMenu();
 
   const handlePress = useCallback(() => {
     if (disabled) return;
     // defer the onPress callback only when necessary e.g., when triggering a share or opening a web browser
     // in other cases, we can just close the menu and call onPress immediately for a snappier feel
     if (deferred) {
-      onClose.current().finally(
+      $onClose.current().finally(
         () =>
           // iOS: workaround to resolve conflicts of React Native Modal with Share and WebBrowser;
           setTimeout(() => onPress?.(), 250), // add an extra 250ms delay just to be safe
       );
     } else {
       onPress?.();
-      onClose.current();
+      $onClose.current();
     }
-  }, [disabled, deferred, onClose, onPress]);
+  }, [disabled, deferred, $onClose, onPress]);
 
   const colors = useColorVariables();
 
@@ -272,10 +272,10 @@ Menu.Label = function MenuLabel({ Icon, children }: { Icon?: LucideIcon; childre
 export default function Menu({ children }: { children: ReactNode }) {
   const [opened, setOpened] = useState(false);
 
-  const triggerRef = useRef<View>(null);
+  const $trigger = useRef<View>(null);
   const [triggerLayout, setTriggerLayout] = useState<TriggerLayout | null>(null);
 
-  const onClose = useRef<() => Promise<unknown>>(async () => {});
+  const $onClose = useRef<() => Promise<unknown>>(async () => {});
 
   const open = useCallback(() => setOpened(true), []);
   const close = useCallback(() => setOpened(false), []);
@@ -287,11 +287,11 @@ export default function Menu({ children }: { children: ReactNode }) {
         open,
         close,
         trigger: {
-          ref: triggerRef,
+          ref: $trigger,
           layout: triggerLayout,
           setLayout: setTriggerLayout,
         },
-        onClose,
+        $onClose,
       }}>
       {children}
     </MenuContext>

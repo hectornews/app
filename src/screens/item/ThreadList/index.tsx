@@ -99,15 +99,15 @@ export default function ThreadList({
     return results;
   }, [collapsed, filteredComments]);
 
-  const anchor = useRef(-1);
-  const returner = useRef(-1);
+  const $anchor = useRef(-1);
+  const $returner = useRef(-1);
 
   useEffect(() => {
     // handle the case when navigating to a comment item form search results:
     // wait until comments are loaded to find the index of the root comment to
     // return to when the root is reset
-    if (root && returner.current < 0 && comments.length > 0) {
-      returner.current = comments.findIndex((c) => c.id === root.id);
+    if (root && $returner.current < 0 && comments.length > 0) {
+      $returner.current = comments.findIndex((c) => c.id === root.id);
     }
   }, [root, comments]);
 
@@ -133,9 +133,9 @@ export default function ThreadList({
       }
     }
     // scroll back to context when root is reset
-    else if (returner.current >= 0) {
-      scrollToIndex(returner.current, false);
-      returner.current = -1;
+    else if ($returner.current >= 0) {
+      scrollToIndex($returner.current, false);
+      $returner.current = -1;
     }
   }, [ref, root, viewmode, scrollToIndex]);
 
@@ -143,7 +143,7 @@ export default function ThreadList({
     (index: number) => {
       if (index > -1) {
         setJumping(true);
-        anchor.current = index;
+        $anchor.current = index;
         scrollToIndex(index, true)?.finally(() => setJumping(false));
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
       }
@@ -153,7 +153,7 @@ export default function ThreadList({
 
   const jumpTopLevelComment = (dir: "up" | "down") => {
     if (dir === "down") {
-      for (let i = anchor.current + 1; i < visibleComments.length; i++) {
+      for (let i = $anchor.current + 1; i < visibleComments.length; i++) {
         const c = visibleComments[i];
         if (c.depth === 0 && !collapsed.has(c.id)) {
           return jumpComment(i);
@@ -161,7 +161,7 @@ export default function ThreadList({
       }
       return ref.current?.scrollToEnd({ animated: true });
     } else if (dir === "up") {
-      for (let i = anchor.current - 1; i >= 0; i--) {
+      for (let i = $anchor.current - 1; i >= 0; i--) {
         const c = visibleComments[i];
         if (c.depth === 0 && !collapsed.has(c.id)) {
           return jumpComment(i);
@@ -206,12 +206,12 @@ export default function ThreadList({
           onViewThread={() => {
             setRoot(item);
             setViewMode("comment thread");
-            if (!root) returner.current = index;
+            if (!root) $returner.current = index;
           }}
           onViewContext={() => {
             setRoot(item);
             setViewMode("parent context");
-            if (!root) returner.current = index;
+            if (!root) $returner.current = index;
           }}
         />
         {(!visibleComments[index + 1] || visibleComments[index + 1].depth === 0) && (
@@ -243,7 +243,7 @@ export default function ThreadList({
           viewabilityConfig={{ viewAreaCoveragePercentThreshold: 100 }}
           onViewableItemsChanged={({ viewableItems }) => {
             const index = viewableItems[0]?.index;
-            if (typeof index === "number") anchor.current = index;
+            if (typeof index === "number") $anchor.current = index;
             setShouldShowJumper(viewableItems.length < visibleComments.length);
           }}
           ListHeaderComponent={

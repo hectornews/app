@@ -28,7 +28,7 @@ export type ItemListProps<T extends Item> = Omit<
   ) => T extends Story ? Omit<ItemListStoryProps, "story"> : never;
 };
 
-export default function ItemList<T extends Item>({
+export default function ItemList<T extends Item = Item>({
   ref,
   query,
   items,

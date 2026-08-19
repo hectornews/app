@@ -20,36 +20,36 @@ export default function SearchInput({
 } & TextInputProps) {
   const colors = useColorVariables();
 
+  const $value = useRef(value);
   const [text, setText] = useState(value ?? defaultValue ?? "");
-  const _value = useRef(value);
 
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const $timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (value !== _value.current) {
-      _value.current = value;
+    if (value !== $value.current) {
+      $value.current = value;
       setText(value ?? "");
     }
   }, [value]);
 
   useEffect(() => {
     return () => {
-      if (timer.current !== null) {
-        clearTimeout(timer.current);
+      if ($timer.current !== null) {
+        clearTimeout($timer.current);
       }
     };
   }, []);
 
   const handleChangeText = (next: string) => {
     setText(next);
-    if (timer.current !== null) {
-      clearTimeout(timer.current);
+    if ($timer.current !== null) {
+      clearTimeout($timer.current);
     }
     if (!debounce) {
       return onChangeText?.(next);
     }
-    timer.current = setTimeout(() => {
-      timer.current = null;
+    $timer.current = setTimeout(() => {
+      $timer.current = null;
       onChangeText?.(next);
     }, debounce);
   };

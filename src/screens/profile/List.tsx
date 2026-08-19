@@ -1,4 +1,4 @@
-import { memo, useImperativeHandle, useRef } from "react";
+import React, { useImperativeHandle, useRef } from "react";
 import Animated, {
   clamp,
   useAnimatedReaction,
@@ -10,9 +10,9 @@ import { runOnJS } from "react-native-worklets";
 import { type FlashListRef } from "@shopify/flash-list";
 
 import { useSubmissionsQuery } from "~/client/hooks";
-import { Tag, type Item, type Profile } from "~/client/models";
+import type { Item, Profile, Tag } from "~/client/models";
 import { ItemList, Pager } from "~/components";
-import { useCapturedRefValue, useOptionalAtomValue } from "~/utils";
+import { useOptionalAtomValue } from "~/utils";
 
 import { type PagerCardHeaderHandle } from "./PagerCardHeader";
 
@@ -23,7 +23,7 @@ export type ListHandle = {
 
 const AnimatedItemList = Animated.createAnimatedComponent(ItemList<Item>);
 
-const List = memo(function List({
+const List = React.memo(function List({
   ref: $list,
   $header,
   tag,
@@ -40,8 +40,7 @@ const List = memo(function List({
   const { data: items = [] } = query;
 
   const ref = useRef<FlashListRef<Item>>(null);
-
-  const header = useCapturedRefValue($header);
+  const header = $header.current;
 
   const headerCardHeight = useOptionalAtomValue(header?.$cardHeight, 0);
   const headerHeight = headerCardHeight + Pager.Header.HEIGHT;

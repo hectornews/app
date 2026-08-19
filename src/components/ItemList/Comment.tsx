@@ -1,4 +1,4 @@
-import { memo } from "react";
+import React from "react";
 import { Text, View } from "react-native";
 import { Images, useImageLoader } from "react-native-nitro-image";
 import moment from "moment";
@@ -22,7 +22,7 @@ export type ItemListCommentProps = {
   comment: Comment;
 };
 
-const ItemListComment = memo(function ItemListComment({ comment }: ItemListCommentProps) {
+const ItemListComment = React.memo(function ItemListComment({ comment }: ItemListCommentProps) {
   const pushItem = usePushItem();
   const pushProfile = usePushProfile();
 

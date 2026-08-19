@@ -1,4 +1,4 @@
-import { memo } from "react";
+import React from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import {
@@ -33,7 +33,7 @@ const DEPTH_COLORS = [
   "bg-purple-500/70",
 ] as const;
 
-const ThreadListItem = memo(function ThreadListItem({
+const ThreadListItem = React.memo(function ThreadListItem({
   story,
   comment,
   root,

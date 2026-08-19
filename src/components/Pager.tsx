@@ -9,7 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { ChevronDownIcon } from "lucide-react-native";
 
-import { useCapturedRefValue, useColorVariables, useMergedProps } from "~/utils";
+import { useColorVariables, useMergedProps } from "~/utils";
 
 import { Menu } from "./primitives";
 
@@ -19,13 +19,13 @@ export type PagerHandle = {
 };
 
 export default function Pager({
-  ref,
+  ref: $pager,
   children,
   ...props
 }: {
   ref: React.Ref<PagerHandle>;
 } & Omit<PagerViewProps, "ref">) {
-  const $pager = useRef<PagerView>(null);
+  const ref = useRef<PagerView>(null);
 
   const offsetX = useSharedValue(0);
 
@@ -35,13 +35,13 @@ export default function Pager({
     },
   });
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle($pager, () => ({
     offsetX,
-    getPagerView: () => $pager.current!,
+    getPagerView: () => ref.current!,
   }));
 
   return (
-    <PagerView ref={$pager} {...props}>
+    <PagerView ref={ref} {...props}>
       {children}
     </PagerView>
   );
@@ -63,7 +63,7 @@ function PagerHeader<T extends string>({
   onValueChange: (value: T, index: number) => void;
   children?: ReactNode[];
 }) {
-  const pager = useCapturedRefValue(ref);
+  const pager = ref.current;
 
   const length = labels ? Object.keys(labels).length : (children?.length ?? 0);
 
@@ -186,7 +186,7 @@ PagerHeader.Button = function PagerHeaderButton<T extends string>({
   onViewLayout,
   onLabelLayout,
 }: PagerHeaderButtonProps<T>) {
-  const pager = useCapturedRefValue(ref);
+  const pager = ref?.current;
 
   const colors = useColorVariables();
 
@@ -244,7 +244,7 @@ PagerHeader.ButtonWithMenu = function PagerHeaderButtonWithMenu<T extends string
           )}
         </PagerHeader.Button>
       </Menu.Trigger>
-      <Menu.Modal>{children}</Menu.Modal>
+      <Menu.Modal>{children as ReactNode[]}</Menu.Modal>
     </Menu>
   );
 };

@@ -1,6 +1,11 @@
-import { memo } from "react";
+import React, { useImperativeHandle } from "react";
 import { View } from "react-native";
-import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  type SharedValue,
+} from "react-native-reanimated";
 import { useTheme } from "@react-navigation/native";
 import { Image } from "expo-image";
 
@@ -9,43 +14,49 @@ import Pager, { type PagerHandle } from "~/components/Pager";
 import { FEED_TITLES, type Feed } from "~/utils/feeds";
 import { type Filter } from "~/utils/filter";
 
-import { type ListHandle } from "./List";
-
 Header.HEIGHT = TabHeader.HEIGHT + Pager.Header.HEIGHT;
 
-const MemoizedPagerHeader = memo<typeof Pager.Header<Feed>>(Pager.Header);
+const MemoizedPagerHeader = React.memo<typeof Pager.Header<Feed>>(Pager.Header);
+
+export type HeaderHandle = {
+  deltaY: SharedValue<number>;
+};
 
 export default function Header({
-  pager,
-  lists,
+  ref: $header,
+  $pager,
   feed,
   filter,
   onFeedChange,
   onFilterChange,
 }: {
-  pager: React.RefObject<PagerHandle | null>;
-  lists: React.RefObject<Record<Feed, ListHandle | null>>;
+  ref: React.Ref<HeaderHandle>;
+  $pager: React.RefObject<PagerHandle | null>;
   feed: Feed;
   filter: Filter;
-  onFeedChange: (feed: Feed) => void;
+  onFeedChange: (feed: Feed, index: number) => void;
   onFilterChange: (filter: Filter) => void;
 }) {
   const HEIGHT = Header.HEIGHT; // captured to be used in callback worklets
 
   const theme = useTheme();
 
-  const list = lists.current[feed]!;
+  const deltaY = useSharedValue(-Infinity);
 
-  const astyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -list.deltaY.get() }],
-    opacity: interpolate(list.deltaY.get(), [0, HEIGHT], [1, 0]),
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: -deltaY.get() }],
+    opacity: interpolate(deltaY.get(), [0, HEIGHT], [1, 0]),
+  }));
+
+  useImperativeHandle($header, () => ({
+    deltaY,
   }));
 
   return (
     <View className="pt-safe z-50 w-full" style={{ backgroundColor: theme.colors.card }}>
       <Animated.View
         className="top-safe border-b-hairline absolute w-full px-4"
-        style={[{ borderColor: theme.colors.border, backgroundColor: theme.colors.card }, astyle]}>
+        style={[{ borderColor: theme.colors.border, backgroundColor: theme.colors.card }, style]}>
         <View style={{ height: TabHeader.HEIGHT }}>
           <View className="grow flex-row items-center justify-between">
             <TabHeader.DrawerButton />
@@ -56,7 +67,7 @@ export default function Header({
           </View>
         </View>
         <MemoizedPagerHeader
-          ref={pager}
+          ref={$pager}
           labels={FEED_TITLES}
           value={feed}
           onValueChange={onFeedChange}

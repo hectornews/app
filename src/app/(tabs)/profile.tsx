@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { useAnimatedReaction } from "react-native-reanimated";
 import { runOnJS } from "react-native-worklets";
@@ -17,7 +17,9 @@ import {
   type PagerCardHeaderHandle,
 } from "~/screens/profile";
 import { useUser } from "~/store/auth";
-import { useCapturedRefValue, useOptionalAtomValue, useSetNavigationOptions } from "~/utils";
+import { useOptionalAtomValue, useSetNavigationOptions } from "~/utils";
+
+const MemoizedPager = React.memo(Pager);
 
 const TAGS = [Tag.Stories, Tag.Comments] as const;
 
@@ -33,7 +35,9 @@ export default function ProfileScreen() {
     [Tag.Comments]: null,
   });
 
-  const header = useCapturedRefValue($header);
+  // eslint-disable-next-line react-hooks/refs
+  const header = $header.current;
+  // eslint-disable-next-line react-hooks/refs
   const headerCardHeight = useOptionalAtomValue(header?.$cardHeight, 0);
 
   const [index, setIndex] = useState(0);
@@ -83,14 +87,14 @@ export default function ProfileScreen() {
       <PagerCardHeader ref={$header} $pager={$pager} value={tag} onValueChange={handleTagChange}>
         <ProfileCard profile={profile} />
       </PagerCardHeader>
-      <Pager
+      <MemoizedPager
         ref={$pager}
         style={{ flex: 1 }}
         onPageSelected={({ nativeEvent: { position } }) => {
           setIndex(position);
         }}>
         {memoizedLists}
-      </Pager>
+      </MemoizedPager>
     </View>
   );
 }
