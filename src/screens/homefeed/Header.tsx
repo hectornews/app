@@ -41,7 +41,7 @@ export default function Header({
 
   const theme = useTheme();
 
-  const deltaY = useSharedValue(-Infinity);
+  const deltaY = useSharedValue(0);
 
   const style = useAnimatedStyle(() => ({
     transform: [{ translateY: -deltaY.get() }],

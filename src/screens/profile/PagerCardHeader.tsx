@@ -37,7 +37,7 @@ export default function PagerCardHeader({
   const $cardHeight = atom(0);
   const [cardHeight, setCardHeight] = useAtom($cardHeight);
 
-  const deltaY = useSharedValue(-Infinity);
+  const deltaY = useSharedValue(0);
 
   const topCardStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -deltaY.get() }],
