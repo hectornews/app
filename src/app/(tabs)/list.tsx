@@ -72,6 +72,7 @@ export default function ListScreen({ route }: TabScreenProps<"List">) {
         search={params.search}
         onTabChange={(value) => {
           handleTabChange(value);
+          // @ts-expect-error - not typed to accept params for the current route
           navigation.setParams({ tab: value });
         }}
         onFilterChange={(value) => setParams({ filter: value })}

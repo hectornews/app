@@ -117,11 +117,11 @@ export const useSubmitMutation = () => {
   });
 };
 
-export const useProfileQuery = (username: string) =>
+export const useProfileQuery = (username?: string) =>
   useQuery({
     queryKey: ["profile", username],
-    queryFn: async () => await $client.fetchProfile(username),
-    enabled: username !== "",
+    queryFn: async () => await $client.fetchProfile(username!),
+    enabled: !!username,
   });
 
 export const useFeedItemsQuery = (feed?: Feed | "discover"): ListQueryResult<FeedItem[]> => {

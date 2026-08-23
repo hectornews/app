@@ -21,7 +21,7 @@ export type ListHandle = {
   getFlashListRef: () => FlashListRef<Item>;
 };
 
-const AnimatedItemList = Animated.createAnimatedComponent(ItemList<Item>);
+const AnimatedItemList = Animated.createAnimatedComponent(ItemList);
 
 const List = React.memo(function List({
   ref: $list,

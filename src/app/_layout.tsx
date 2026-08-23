@@ -18,6 +18,7 @@ import { useNavigationTheme } from "~/utils";
 
 import TabsLayout from "./(tabs)/_layout";
 import ItemScreen from "./[item]";
+import ProfileScreen from "./[profile]";
 import LoginScreen from "./login";
 import SettingsScreen from "./settings";
 
@@ -37,13 +38,14 @@ export default function RootLayout() {
           <GestureHandlerRootView>
             <SafeAreaListener onChange={({ insets }) => Uniwind.updateInsets(insets)}>
               <Drawer>
-                <RootStack.Navigator>
+                <RootStack.Navigator initialRouteName="Tabs">
                   <RootStack.Screen
                     name="Tabs"
                     component={TabsLayout}
                     options={{ headerShown: false }}
                   />
                   <RootStack.Screen name="Item" component={ItemScreen} />
+                  <RootStack.Screen name="Profile" component={ProfileScreen} />
                   <RootStack.Screen name="Settings" component={SettingsScreen} />
                   <RootStack.Screen
                     name="Login"

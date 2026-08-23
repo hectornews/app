@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { Text, View, type TextProps, type ViewProps } from "react-native";
 import { useNavigation, useTheme } from "@react-navigation/native";
-import { ArrowLeftIcon, type LucideIcon } from "lucide-react-native";
+import { ArrowLeftIcon, XIcon } from "lucide-react-native";
 
 import { useColorVariables } from "~/utils";
 
@@ -9,13 +9,10 @@ import { Touchable } from "./primitives";
 
 StackHeader.HEIGHT = 52;
 
-StackHeader.BackButton = function StackHeaderBackButton({
-  Icon = ArrowLeftIcon,
-}: {
-  Icon?: LucideIcon;
-}) {
-  const navigation = useNavigation();
+StackHeader.BackButton = function StackHeaderBackButton({ pop = false }: { pop?: boolean }) {
+  const navigation = useNavigation<any>();
   const colors = useColorVariables();
+  const Icon = pop ? XIcon : ArrowLeftIcon;
   return (
     <Touchable
       hitSlop={{
@@ -25,7 +22,7 @@ StackHeader.BackButton = function StackHeaderBackButton({
         right: 8,
       }}
       activeScale={0.8}
-      onPress={() => navigation.goBack()}
+      onPress={() => (pop ? navigation.pop() : navigation.goBack())}
       className="items-center justify-center">
       <Icon size={26} color={colors.secondaryOnSurface} />
     </Touchable>

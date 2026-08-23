@@ -8,6 +8,7 @@ import type { Feed } from "~/utils/feeds";
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
   Item: { id: number; feed?: Feed; index?: number };
+  Profile: { username: string };
   Settings: undefined;
   Login: undefined;
 };
