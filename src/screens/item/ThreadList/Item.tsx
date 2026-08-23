@@ -129,11 +129,11 @@ const ThreadListItem = React.memo(function ThreadListItem({
               hitSlop={{ top: 10, bottom: 10, right: 10 }}
               className="flex-row items-center justify-between">
               <View className="shrink grow flex-row items-center gap-2.5">
-                <Text
-                  onPress={() => pushProfile(comment.author)}
-                  className="text-on-surface-primary text-base font-medium">
-                  {comment.author}
-                </Text>
+                <Touchable activeOpacity={0.75} onPress={() => pushProfile(comment.author)}>
+                  <Text className="text-on-surface-primary text-base font-medium">
+                    {comment.author}
+                  </Text>
+                </Touchable>
                 {story.author === comment.author && (
                   <Text className="text-on-surface-ghost text-sm font-medium">OP</Text>
                 )}

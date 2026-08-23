@@ -44,11 +44,17 @@ const ItemListComment = React.memo(function ItemListComment({ comment }: ItemLis
       animationDuration={{ in: 0, out: 250 }}
       onPress={() => pushItem({ id: comment.id })}>
       <View className="flex-row items-center gap-2.5">
-        <Text
-          className="text-on-surface-primary text-base font-medium"
+        <Touchable
+          hitSlop={{
+            top: 14,
+            bottom: 14,
+            left: 14,
+            right: 10,
+          }}
+          activeOpacity={0.75}
           onPress={() => pushProfile(comment.author)}>
-          {comment.author}
-        </Text>
+          <Text className="text-on-surface-primary text-base font-medium">{comment.author}</Text>
+        </Touchable>
         <Text className="text-on-surface-ghost text-sm font-medium">
           {moment(comment.created_at).fromNow()}
         </Text>

@@ -96,25 +96,31 @@ const ItemListStory = React.memo(function ItemListStory({
       animationDuration={{ in: 0, out: 250 }}
       onPress={handlePress}>
       <View className="flex-1 gap-2">
-        <Text className="text-on-surface-ghost text-sm font-medium" numberOfLines={1}>
-          {story.type === "job" && "Job"}
+        <View className="flex-row items-center">
+          <Text className="text-on-surface-ghost text-sm font-medium">
+            {story.type === "job" && "Job"}
+            {story.type !== "job" && index !== undefined && `#${index + 1} • `}
+          </Text>
           {story.type !== "job" && (
-            <>
-              {index !== undefined && <Text>{`#${index + 1} • `}</Text>}
-              <Text onPress={url ? () => openLink(url) : undefined} onLongPress={() => {}}>
+            <Touchable activeOpacity={0.75} onPress={url ? () => openLink(url) : undefined}>
+              <Text numberOfLines={1} className="text-on-surface-ghost text-sm font-medium">
                 {url ? url.hostname : BASE_URL.hostname}
               </Text>
-            </>
+            </Touchable>
           )}
-        </Text>
+        </View>
         <Text className="text-on-surface-primary font-display text-lg/6">{story.title}</Text>
         {enabledShowThumbnail && (
-          <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
-            {`${moment(story.created_at).fromNow()} • `}
-            <Text onPress={() => pushProfile(story.author)} onLongPress={() => {}}>
-              {story.author}
+          <View className="flex-row items-center">
+            <Text className="text-on-surface-secondary text-sm font-medium">
+              {`${moment(story.created_at).fromNow()} • `}
             </Text>
-          </Text>
+            <Touchable activeOpacity={0.75} onPress={() => pushProfile(story.author)}>
+              <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
+                {story.author}
+              </Text>
+            </Touchable>
+          </View>
         )}
         <View className="flex-row items-center justify-between">
           {story.type !== "job" && (
@@ -185,12 +191,16 @@ const ItemListStory = React.memo(function ItemListStory({
             </Pressable>
           )}
           {!enabledShowThumbnail && (
-            <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
-              {`${moment(story.created_at).fromNow()} • `}
-              <Text onPress={() => pushProfile(story.author)} onLongPress={() => {}}>
-                {story.author}
+            <View className="flex-row items-center">
+              <Text className="text-on-surface-secondary text-sm font-medium">
+                {`${moment(story.created_at).fromNow()} • `}
               </Text>
-            </Text>
+              <Touchable activeOpacity={0.75} onPress={() => pushProfile(story.author)}>
+                <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
+                  {story.author}
+                </Text>
+              </Touchable>
+            </View>
           )}
         </View>
       </View>
