@@ -1,23 +1,22 @@
 import React, { useMemo, useRef, useState } from "react";
-import { useAnimatedReaction, withTiming } from "react-native-reanimated";
 
 import Pager, { type PagerHandle } from "~/components/Pager";
+import { type HeaderHandle } from "~/screens/homefeed/Header";
+import { type ListHandle } from "~/screens/homefeed/List";
 import { useSetNavigationOptions, useTabPressEffect } from "~/utils";
 import { Feed } from "~/utils/feeds";
 import { Filter } from "~/utils/filter";
 
-import Header, { type HeaderHandle } from "./Header";
-import List, { type ListHandle } from "./List";
-
-const MemoizedPager = React.memo(Pager);
+import Header from "./Header";
+import List from "./List";
 
 const FEEDS: readonly Feed[] = Object.values(Feed);
 
-export default function HomeScreen() {
-  const [index, setIndex] = useState(0);
-  const [filter, setFilter] = useState<Filter>(Filter.All);
+const MemoizedPager = React.memo(Pager);
 
-  const feed = useMemo(() => FEEDS[index], [index]);
+export default function HomeScreen() {
+  const [feed, setFeed] = useState<Feed>(Feed.Top);
+  const [filter, setFilter] = useState<Filter>(Filter.All);
 
   const $header = useRef<HeaderHandle>(null);
   const $pager = useRef<PagerHandle>(null);
@@ -28,24 +27,9 @@ export default function HomeScreen() {
     ),
   );
 
-  const header = $header.current;
-  const pager = $pager.current;
-  const list = $lists.current[feed];
-
-  // immediately show header when switching feeds
-  useAnimatedReaction(
-    () => pager?.offsetX.get(),
-    () => {
-      if ((header?.deltaY.get() ?? 0) > 0) {
-        header?.deltaY.set(withTiming(0, { duration: 200 }));
-      }
-    },
-  );
-
-  const handleFeedChange = (page: number) => {
+  const handleFeedChange = (index: number) => {
     const ref = $pager.current?.getPagerView();
-    ref?.setPage(page);
-    setIndex(page);
+    ref?.setPage(index);
   };
 
   useSetNavigationOptions({
@@ -53,6 +37,7 @@ export default function HomeScreen() {
       <Header
         ref={$header}
         $pager={$pager}
+        $lists={$lists}
         feed={feed}
         filter={filter}
         onFeedChange={handleFeedChange}
@@ -62,6 +47,7 @@ export default function HomeScreen() {
   });
 
   useTabPressEffect(() => {
+    const list = $lists.current[feed];
     const ref = list?.getFlashListRef();
     ref?.scrollToOffset({
       offset: -Header.HEIGHT,
@@ -74,7 +60,7 @@ export default function HomeScreen() {
       ref={$pager}
       style={{ flex: 1 }}
       onPageSelected={({ nativeEvent: { position } }) => {
-        setIndex(position);
+        setFeed(FEEDS[position]);
       }}>
       {useMemo(
         () =>
@@ -83,7 +69,6 @@ export default function HomeScreen() {
               ref={(ref) => {
                 $lists.current[f] = ref!;
               }}
-              $header={$header}
               key={f}
               feed={f}
               filter={filter}

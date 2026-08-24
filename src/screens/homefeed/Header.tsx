@@ -1,9 +1,12 @@
 import React, { useImperativeHandle } from "react";
 import { View } from "react-native";
 import Animated, {
+  clamp,
   interpolate,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
+  withTiming,
   type SharedValue,
 } from "react-native-reanimated";
 import { useTheme } from "@react-navigation/native";
@@ -13,6 +16,8 @@ import { FilterMenu, TabHeader } from "~/components";
 import Pager, { type PagerHandle } from "~/components/Pager";
 import { FEED_TITLES, type Feed } from "~/utils/feeds";
 import { type Filter } from "~/utils/filter";
+
+import { type ListHandle } from "./List";
 
 Header.HEIGHT = TabHeader.HEIGHT + Pager.Header.HEIGHT;
 
@@ -25,6 +30,7 @@ export type HeaderHandle = {
 export default function Header({
   ref: $header,
   $pager,
+  $lists,
   feed,
   filter,
   onFeedChange,
@@ -32,6 +38,7 @@ export default function Header({
 }: {
   ref: React.Ref<HeaderHandle>;
   $pager: React.RefObject<PagerHandle | null>;
+  $lists: React.RefObject<Record<Feed, ListHandle | null>>;
   feed: Feed;
   filter: Filter;
   onFeedChange: (index: number, feed: Feed) => void;
@@ -41,15 +48,51 @@ export default function Header({
 
   const theme = useTheme();
 
+  const pager = $pager.current;
+  const list = $lists.current[feed];
+
   const deltaY = useSharedValue(0);
+
+  useImperativeHandle($header, () => ({
+    deltaY,
+  }));
+
+  useAnimatedReaction(
+    () => ({ feed, offsetY: list?.offsetY.get() ?? 0 }),
+    (current, previous) => {
+      if (previous?.feed !== current.feed) return;
+      const diff = current.offsetY - previous.offsetY;
+      deltaY.set(current.offsetY <= 0 ? 0 : clamp(deltaY.get() + diff, 0, HEIGHT));
+    },
+  );
+
+  // snap header to be either fully visible or not at all
+  useAnimatedReaction(
+    () => list?.lastEndDrag.get() ?? 0,
+    (current, previous) => {
+      if (current === previous) return;
+      if ((list?.offsetY.get() ?? 0) <= HEIGHT) {
+        deltaY.set(withTiming(0, { duration: 200 }));
+      } else {
+        const hide = (deltaY.get() ?? 0) >= HEIGHT / 2;
+        deltaY.set(withTiming(hide ? HEIGHT : 0, { duration: 200 }));
+      }
+    },
+  );
+
+  // immediately show header when switching feeds
+  useAnimatedReaction(
+    () => pager?.offsetX.get(),
+    () => {
+      if ((deltaY.get() ?? 0) > 0) {
+        deltaY.set(withTiming(0, { duration: 200 }));
+      }
+    },
+  );
 
   const style = useAnimatedStyle(() => ({
     transform: [{ translateY: -deltaY.get() }],
     opacity: interpolate(deltaY.get(), [0, HEIGHT], [1, 0]),
-  }));
-
-  useImperativeHandle($header, () => ({
-    deltaY,
   }));
 
   return (
