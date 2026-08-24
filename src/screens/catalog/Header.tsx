@@ -37,7 +37,7 @@ export default function Header({
   $pager: React.RefObject<PagerHandle | null>;
   tag: Search.Tag;
   params: Omit<Search.Params, "tag">;
-  onTagChange: (tag: Search.Tag, index: number) => void;
+  onTagChange: (index: number, tag: Search.Tag) => void;
   onParamsChange: (params: Omit<Search.Params, "tag">) => void;
 }) {
   const $input = useRef<TextInput>(null);

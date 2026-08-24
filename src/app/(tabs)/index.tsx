@@ -42,7 +42,7 @@ export default function HomeScreen() {
     },
   );
 
-  const handleFeedChange = (_feed: Feed, index: number) => {
+  const handleFeedChange = (index: number, _feed: Feed) => {
     const ref = $pager.current?.getPagerView();
     ref?.setPage(index);
     setIndex(index);

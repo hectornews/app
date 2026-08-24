@@ -35,7 +35,7 @@ export default function Screen({ username }: { username?: string }) {
   const [index, setIndex] = useState(0);
   const tag = useMemo(() => TAGS[index], [index]);
 
-  const handleTagChange = (_tag: Tag, index: number) => {
+  const handleTagChange = (index: number, _tag: Tag) => {
     const ref = $pager.current?.getPagerView();
     ref?.setPage(index);
   };

@@ -60,7 +60,7 @@ function PagerHeader<T extends string>({
   ref: React.RefObject<PagerHandle | null>;
   labels?: Record<T, string>;
   value: T;
-  onValueChange: (value: T, index: number) => void;
+  onValueChange: (index: number, value: T) => void;
   children?: ReactNode[];
 }) {
   const pager = ref.current;
@@ -175,7 +175,7 @@ type PagerHeaderButtonProps<T extends string> = {
   value: T;
   label: string;
   children?: ReactNode;
-  onPress?: (value: T, index: number) => void;
+  onPress?: (index: number, value: T) => void;
   onViewLayout?: (event: LayoutChangeEvent) => void;
   onLabelLayout?: (event: LayoutChangeEvent) => void;
 };
@@ -205,7 +205,7 @@ PagerHeader.Button = function PagerHeaderButton<T extends string>({
     <Pressable
       className="relative grow flex-row items-center justify-center pt-1"
       onLayout={onViewLayout!}
-      onPress={() => onPress!(value, index!)}>
+      onPress={() => onPress!(index!, value)}>
       <Animated.Text className="text-base font-bold" style={style} onLayout={onLabelLayout!}>
         {label}
       </Animated.Text>

@@ -47,7 +47,7 @@ export default function CatalogScreen() {
     };
   }, [_params]);
 
-  const handleTagChange = (_tag: Search.Tag, index: number) => {
+  const handleTagChange = (index: number, _tag: Search.Tag) => {
     const ref = $pager.current?.getPagerView();
     ref?.setPage(index);
     setIndex(index);

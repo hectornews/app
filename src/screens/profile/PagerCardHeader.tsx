@@ -32,7 +32,7 @@ export default function PagerCardHeader({
   ref: React.Ref<PagerCardHeaderHandle>;
   $pager: React.RefObject<PagerHandle | null>;
   value: Tag;
-  onValueChange: (value: Tag, index: number) => void;
+  onValueChange: (index: number, value: Tag) => void;
 }) {
   const $cardHeight = atom(0);
   const [cardHeight, setCardHeight] = useAtom($cardHeight);

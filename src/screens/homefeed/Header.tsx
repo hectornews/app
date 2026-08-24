@@ -34,7 +34,7 @@ export default function Header({
   $pager: React.RefObject<PagerHandle | null>;
   feed: Feed;
   filter: Filter;
-  onFeedChange: (feed: Feed, index: number) => void;
+  onFeedChange: (index: number, feed: Feed) => void;
   onFilterChange: (filter: Filter) => void;
 }) {
   const HEIGHT = Header.HEIGHT; // captured to be used in callback worklets
