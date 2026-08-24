@@ -15,11 +15,11 @@ import ProfileCard from "./ProfileCard";
 import StackHeader from "./StackHeader";
 import TabHeader from "./TabHeader";
 
-const MemoizedPager = React.memo(Pager);
-
 const TAGS = [Tag.Stories, Tag.Comments] as const;
 
-export default function Screen({ username }: { username?: string }) {
+const MemoizedPager = React.memo(Pager);
+
+export default function ProfileScreen({ username }: { username?: string }) {
   const user = useUser();
 
   const query = useProfileQuery(username ?? user?.username);
@@ -32,10 +32,9 @@ export default function Screen({ username }: { username?: string }) {
     [Tag.Comments]: null,
   });
 
-  const [index, setIndex] = useState(0);
-  const tag = useMemo(() => TAGS[index], [index]);
+  const [tag, setTag] = useState<Tag>(Tag.Stories);
 
-  const handleTagChange = (index: number, _tag: Tag) => {
+  const handleTagChange = (index: number) => {
     const ref = $pager.current?.getPagerView();
     ref?.setPage(index);
   };
@@ -66,14 +65,19 @@ export default function Screen({ username }: { username?: string }) {
 
   return (
     <View className="flex-1">
-      <PagerCardHeader ref={$header} $pager={$pager} value={tag} onValueChange={handleTagChange}>
+      <PagerCardHeader
+        ref={$header}
+        $pager={$pager}
+        $lists={$lists}
+        value={tag}
+        onValueChange={handleTagChange}>
         <ProfileCard profile={profile} />
       </PagerCardHeader>
       <MemoizedPager
         ref={$pager}
         style={{ flex: 1 }}
         onPageSelected={({ nativeEvent: { position } }) => {
-          setIndex(position);
+          setTag(TAGS[position]);
         }}>
         {memoizedLists}
       </MemoizedPager>

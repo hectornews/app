@@ -1,6 +1,5 @@
 import React, { useImperativeHandle, useRef } from "react";
 import Animated, {
-  clamp,
   useAnimatedReaction,
   useAnimatedScrollHandler,
   useSharedValue,
@@ -47,19 +46,18 @@ const List = React.memo(function List({
 
   const offsetY = useSharedValue(0);
 
+  useImperativeHandle($list, () => ({
+    offsetY,
+    getFlashListRef: () => ref.current!,
+  }));
+
   const handleAnimatedScroll = useAnimatedScrollHandler({
-    onScroll: (event) => {
-      const current = Math.max(event.contentOffset.y, -headerHeight); // ignore bounces on iOS
-      const diff = current - offsetY.get(); // diff > 0 means scrolling down
-      if (active && header && (diff > 0 || current + headerHeight < headerCardHeight)) {
-        header.deltaY.set(clamp(header.deltaY.get() + diff, 0, headerCardHeight));
-      }
-      offsetY.set(current);
-    },
+    onScroll: (event) =>
+      // ignore bounces on iOS
+      offsetY.set(Math.max(event.contentOffset.y, -headerHeight)),
   });
 
-  const syncListScroll = (current: number, previous: number | null) => {
-    if (current === previous) return; // do nothing when pager switches
+  const syncListScroll = (current: number) => {
     const offset = current - headerHeight;
     ref.current?.scrollToOffset({ offset, animated: false });
   };
@@ -68,15 +66,12 @@ const List = React.memo(function List({
     () => header?.deltaY.get(),
     (current, previous) => {
       if (!active && current && previous) {
-        runOnJS(syncListScroll)(current, previous);
+        if (current !== previous) {
+          runOnJS(syncListScroll)(current);
+        }
       }
     },
   );
-
-  useImperativeHandle($list, () => ({
-    offsetY,
-    getFlashListRef: () => ref.current!,
-  }));
 
   return (
     <AnimatedItemList
