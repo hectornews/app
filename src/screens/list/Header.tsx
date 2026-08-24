@@ -1,8 +1,9 @@
 import { useImperativeHandle, useRef } from "react";
-import { View, type TextInput } from "react-native";
+import { Alert, View, type TextInput } from "react-native";
 import { CheckIcon, ChevronDownIcon, TrashIcon } from "lucide-react-native";
 
 import { FilterMenu, Menu, SearchInput, TabHeader, Touchable } from "~/components";
+import { useClearReadsMutation } from "~/store/repository";
 import { useColorVariables } from "~/utils";
 import { Filter } from "~/utils/filter";
 
@@ -20,7 +21,6 @@ export default function Header({
   onTabChange,
   onFilterChange,
   onSearchChange,
-  onClearHistory,
 }: {
   ref: React.Ref<HeaderHandle>;
   tab: Tab;
@@ -29,13 +29,28 @@ export default function Header({
   onTabChange: (value: Tab) => void;
   onFilterChange: (value: Filter) => void;
   onSearchChange: (value: string) => void;
-  onClearHistory: () => void;
 }) {
   const $input = useRef<TextInput>(null);
 
   useImperativeHandle($header, () => ({
     getInputRef: () => $input.current!,
   }));
+
+  const { mutate: clearReads } = useClearReadsMutation();
+
+  const handleClearHistory = () => {
+    Alert.alert("Clear Reading History", "Are you sure you want to clear your reading history?", [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Clear",
+        style: "destructive",
+        onPress: () => clearReads(),
+      },
+    ]);
+  };
 
   const colors = useColorVariables();
 
@@ -67,7 +82,11 @@ export default function Header({
           </View>
         )}
         {tab === Tab.History && (
-          <Touchable hitSlop={8} activeOpacity={0.75} className="ml-auto" onPress={onClearHistory}>
+          <Touchable
+            hitSlop={8}
+            activeOpacity={0.75}
+            className="ml-auto"
+            onPress={handleClearHistory}>
             <TrashIcon size={22} color={colors.iconDestructive} />
           </Touchable>
         )}

@@ -11,13 +11,15 @@ import { Filter } from "~/utils/filter";
 
 import { Tab } from "./tab";
 
+export type ListRef = FlashListRef<Story>;
+
 export default function List({
   ref,
   tab,
   search,
   filter = Filter.All,
 }: {
-  ref: React.Ref<FlashListRef<Story>>;
+  ref: React.Ref<ListRef>;
   tab: Tab;
   search: string;
   filter?: Filter;
@@ -31,7 +33,7 @@ function BookmarksList({
   search,
   filter,
 }: {
-  ref: React.Ref<FlashListRef<Story>>;
+  ref: React.Ref<ListRef>;
   search: string;
   filter: Filter;
 }) {
@@ -64,7 +66,7 @@ function BookmarksList({
   );
 }
 
-function HistoryList({ ref, search }: { ref: React.Ref<FlashListRef<Story>>; search: string }) {
+function HistoryList({ ref, search }: { ref: React.Ref<ListRef>; search: string }) {
   const query = useReadListItemsQuery();
   const { data: allItems = [] } = query;
 

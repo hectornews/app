@@ -17,24 +17,26 @@ import type { Comment, Story } from "~/client/models";
 import { QueryState, Touchable } from "~/components";
 import { SettingsKey, useSetting } from "~/store/settings";
 
-import Header from "../Header";
+import Header, { type HeaderHandle } from "../Header";
 import ThreadListItem from "./Item";
 
 const TRUNCATE_THRESHOLD = 10;
 
 type ViewMode = "comment thread" | "parent context";
 
+export type ThreadListRef = FlashListRef<Comment>;
+
 export default function ThreadList({
   ref,
+  $header,
   story,
   comment,
-  onScrollPastHeader,
   Header: ListHeader,
 }: {
-  ref: React.RefObject<FlashListRef<Comment> | null>;
+  ref: React.RefObject<ThreadListRef | null>;
+  $header: React.RefObject<HeaderHandle | null>;
   story: Story;
   comment?: Comment;
-  onScrollPastHeader: (past: boolean) => void;
   Header: React.ComponentType<{ story: Story }>;
 }) {
   const client = useQueryClient();
@@ -103,6 +105,7 @@ export default function ThreadList({
   const $returner = useRef(-1);
 
   useEffect(() => {
+    // TODO: rely on navigation params instead of local states to restore position?
     // handle the case when navigating to a comment item form search results:
     // wait until comments are loaded to find the index of the root comment to
     // return to when the root is reset
@@ -238,7 +241,7 @@ export default function ThreadList({
           onScroll={({ nativeEvent }) => {
             const offset = nativeEvent.contentOffset.y;
             const past = offset > (cardHeight ?? Infinity);
-            onScrollPastHeader(past);
+            $header.current?.setShowBanner(past);
           }}
           viewabilityConfig={{ viewAreaCoveragePercentThreshold: 100 }}
           onViewableItemsChanged={({ viewableItems }) => {

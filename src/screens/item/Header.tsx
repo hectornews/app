@@ -1,6 +1,6 @@
+import { useImperativeHandle, useState } from "react";
 import { Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
-import { useRoute } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import {
@@ -18,7 +18,6 @@ import moment from "moment";
 
 import type { Story } from "~/client/models";
 import { Menu, StackHeader, Touchable } from "~/components";
-import type { RootStackScreenProps } from "~/navigation";
 import { useGetBookmarksQuery, useToggleBookmarkMutation } from "~/store/repository";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
@@ -30,19 +29,32 @@ import {
 } from "~/utils";
 import { FEED_TITLES, type Feed } from "~/utils/feeds";
 
+import { type ThreadListRef } from "./ThreadList";
+
+export type HeaderHandle = {
+  setShowBanner: (show: boolean) => void;
+};
+
 export default function Header({
+  ref: $header,
+  $list,
   story,
-  shouldShowBanner,
-  onBannerPress,
+  feed,
+  index,
 }: {
+  ref: React.Ref<HeaderHandle>;
+  $list: React.RefObject<ThreadListRef | null>;
   story?: Story;
-  shouldShowBanner: boolean;
-  onBannerPress: () => void;
+  feed?: string;
+  index?: number;
 }) {
-  const {
-    params: { feed, index },
-  } = useRoute<RootStackScreenProps<"Item">["route"]>();
+  const [showBanner, setShowBanner] = useState(false);
   const [enabledShowBanner] = useSetting(SettingsKey.StoryShowBanner);
+
+  useImperativeHandle($header, () => ({
+    setShowBanner,
+  }));
+
   return (
     <>
       <StackHeader>
@@ -58,9 +70,9 @@ export default function Header({
           {story && <HeaderActions story={story} />}
         </StackHeader.Content>
       </StackHeader>
-      {story && enabledShowBanner && shouldShowBanner && (
+      {story && enabledShowBanner && showBanner && (
         <View className="relative">
-          <Banner story={story} onPress={onBannerPress} />
+          <Banner story={story} onPress={() => $list.current?.scrollToTop({ animated: true })} />
         </View>
       )}
     </>

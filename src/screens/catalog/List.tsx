@@ -4,12 +4,14 @@ import { useSearchQuery } from "~/client/hooks";
 import type { Item, Search } from "~/client/models";
 import { ItemList } from "~/components";
 
+export type ListRef = FlashListRef<Item>;
+
 export default function List({
   ref,
   tag,
   params,
 }: {
-  ref: React.Ref<FlashListRef<Item>>;
+  ref: React.Ref<ListRef>;
   tag: Search.Tag;
   params: Omit<Search.Params, "tag">;
 }) {
