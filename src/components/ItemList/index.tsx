@@ -12,7 +12,7 @@ import { isItemStory, type Item, type Story } from "~/client/models";
 
 import { Spinner } from "../primitives";
 import QueryState from "../QueryState";
-import ItemListComment from "./Comment";
+import ItemListComment, { type ItemListCommentProps } from "./Comment";
 import ItemListStory, { type ItemListStoryProps } from "./Story";
 
 export type ItemListProps<T extends Item> = Omit<
@@ -25,7 +25,7 @@ export type ItemListProps<T extends Item> = Omit<
   extraItemProps?: (
     item: T,
     index: number,
-  ) => T extends Story ? Omit<ItemListStoryProps, "story"> : never;
+  ) => T extends Story ? Omit<ItemListStoryProps, "story"> : Omit<ItemListCommentProps, "comment">;
 };
 
 export default function ItemList<T extends Item = Item>({

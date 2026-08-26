@@ -62,6 +62,7 @@ function BookmarksList({
           <Counter shown={searchedItems.length} total={filteredItems.length} />
         ) : undefined
       }
+      extraItemProps={() => ({ hideBookmark: true })}
     />
   );
 }

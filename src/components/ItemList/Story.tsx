@@ -44,6 +44,7 @@ export type ItemListStoryProps = {
   index?: number;
   feed?: Feed;
   dimRead?: boolean;
+  hideBookmark?: boolean;
 };
 
 const ItemListStory = React.memo(function ItemListStory({
@@ -51,6 +52,7 @@ const ItemListStory = React.memo(function ItemListStory({
   index,
   feed,
   dimRead = true,
+  hideBookmark = false,
 }: ItemListStoryProps) {
   const openLink = useOpenLink();
   const shareLink = useShareLink();
@@ -153,17 +155,19 @@ const ItemListStory = React.memo(function ItemListStory({
                     {story.comments.humanize()}
                   </Text>
                 </View>
-                <Touchable
-                  hitSlop={8}
-                  activeOpacity={0.75}
-                  onPress={() => toggleBookmark(!bookmarked)}
-                  haptics={!bookmarked ? Haptics.ImpactFeedbackStyle.Light : undefined}>
-                  <BookmarkIcon
-                    size={20}
-                    color={bookmarked ? colors.iconBookmark : colors.secondaryOnSurface}
-                    fill={bookmarked ? colors.iconBookmark : "transparent"}
-                  />
-                </Touchable>
+                {!hideBookmark && (
+                  <Touchable
+                    hitSlop={8}
+                    activeOpacity={0.75}
+                    onPress={() => toggleBookmark(!bookmarked)}
+                    haptics={!bookmarked ? Haptics.ImpactFeedbackStyle.Light : undefined}>
+                    <BookmarkIcon
+                      size={20}
+                      color={bookmarked ? colors.iconBookmark : colors.secondaryOnSurface}
+                      fill={bookmarked ? colors.iconBookmark : "transparent"}
+                    />
+                  </Touchable>
+                )}
               </View>
               <Menu>
                 <Menu.Button className="size-8 rounded-lg">
