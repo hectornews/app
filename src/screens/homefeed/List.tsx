@@ -68,8 +68,14 @@ const List = React.memo(function List({
   }));
 
   const handleAnimatedListScroll = useAnimatedScrollHandler({
-    onScroll: (event) => offsetY.set(event.contentOffset.y + HEIGHT),
-    onEndDrag: () => lastEndDrag.set(performance.now()),
+    onScroll: (event) => {
+      if (query.isPending) return;
+      offsetY.set(event.contentOffset.y + HEIGHT);
+    },
+    onEndDrag: () => {
+      if (query.isPending) return;
+      lastEndDrag.set(performance.now());
+    },
   });
 
   return (
