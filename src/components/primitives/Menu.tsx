@@ -112,7 +112,7 @@ Menu.Button = function MenuButton({ className, children, ...props }: TouchablePr
 const StyledGlassView = withUniwind(GlassView);
 const AnimatedStyledGlassView = Animated.createAnimatedComponent(StyledGlassView);
 
-Menu.Modal = function MenuModal({ children }: { children: ReactNode[] }) {
+Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
   const { opened, close, $onClose, trigger } = useMenu();
 
   const dimensions = useWindowDimensions();
@@ -209,6 +209,7 @@ export type MenuItemProps = {
   label: string;
   disabled?: boolean;
   deferred?: boolean;
+  destructive?: boolean;
   onPress?: () => void;
 };
 
@@ -217,6 +218,7 @@ Menu.Item = function MenuItem({
   label,
   disabled = false,
   deferred = false,
+  destructive = false,
   onPress,
 }: MenuItemProps) {
   const { $onClose } = useMenu();
@@ -249,10 +251,17 @@ Menu.Item = function MenuItem({
       accessibilityState={{ disabled }}
       animationDuration={{ in: 200, out: 250 }}
       className="flex-row items-center gap-2.5 rounded-lg p-2.5">
-      <View className={cn("size-4 items-center justify-center", disabled && "opacity-25")}>
-        {Icon && <Icon size={16} color={colors.primaryOnSurface} />}
+      <View className={cn("size-4 items-center justify-center", disabled && "opacity-50")}>
+        {Icon && (
+          <Icon size={16} color={destructive ? colors.iconDestructive : colors.primaryOnSurface} />
+        )}
       </View>
-      <Text className={cn("text-on-surface-primary text-base", disabled && "opacity-50")}>
+      <Text
+        className={cn(
+          "text-base",
+          destructive ? "text-red-500" : "text-on-surface-primary",
+          disabled && "opacity-50",
+        )}>
         {label}
       </Text>
     </Touchable>
