@@ -73,20 +73,23 @@ export default class Repository {
     return await this.list<UpvoteItem>(ListKey.Upvotes, true, pagination);
   };
 
-  private get = async <T extends ListItem>(key: ListKey, items: number[]): Promise<Set<number>> => {
+  private get = async <T extends ListItem>(
+    key: ListKey,
+    items: number[],
+  ): Promise<Map<number, T>> => {
     const rows = await this.db.getAllAsync<T>(`
-      SELECT item FROM ${key}
+      SELECT * FROM ${key}
       WHERE item IN (${items.join(", ")});
     `);
-    return new Set(rows.map(({ item }) => item));
+    return new Map(rows.map((row) => [row.item, row]));
   };
 
-  public getReads = async (items: number[]): Promise<Set<number>> => {
+  public getReads = async (items: number[]): Promise<Map<number, ReadItem>> => {
     return await this.get<ReadItem>(ListKey.Reads, items);
   };
 
-  public getBookmarks = async (items: number[]): Promise<Set<number>> => {
-    return await this.get<ReadItem>(ListKey.Bookmarks, items);
+  public getBookmarks = async (items: number[]): Promise<Map<number, BookmarkItem>> => {
+    return await this.get<BookmarkItem>(ListKey.Bookmarks, items);
   };
 
   private toggle = async (key: ListKey, item: number, value: boolean): Promise<void> => {
@@ -120,38 +123,48 @@ export const useClearReadsMutation = () => {
 };
 
 const useGetItemsQuery = <
-  T extends number | number[],
-  TData = T extends number ? boolean : Set<number>,
+  Items extends number | number[],
+  T extends ListItem,
+  TQueryFnData extends Map<number, T>,
+  TQueryData = Items extends number ? T | null : TQueryFnData,
+  TData = TQueryData,
 >(
-  fn: (items: number[]) => Promise<Set<number>>,
-  key: string,
-  items: T,
+  {
+    key,
+    fn,
+    select,
+  }: {
+    key: ListKey;
+    fn: (items: number[]) => Promise<TQueryFnData>;
+    select?: (data: TQueryData) => TData;
+  },
+  items: Items,
 ) => {
   const ids: number[] = Array.isArray(items) ? items : [items];
   return useQuery({
     queryKey: [key, items],
     queryFn: async ({ client }) => {
-      const set = await fn(ids);
-      ids.forEach((item) => client.setQueryData([key, item], set.has(item)));
-      return (typeof items === "number" ? set.has(items) : set) as TData;
+      const map = await fn(ids);
+      ids.forEach((item) => client.setQueryData([key, item], map.get(item) ?? null));
+      return (Array.isArray(items) ? map : (map.get(items) ?? null)) as TQueryData;
     },
+    select,
     enabled: ids.length > 0,
   });
 };
 
 export const useGetReadsQuery = <T extends number | number[]>(items: T) => {
   const repo = useRepository();
-  return useGetItemsQuery(repo.getReads, ListKey.Reads, items);
+  return useGetItemsQuery({ key: ListKey.Reads, fn: repo.getReads }, items);
 };
 
 export const useGetBookmarksQuery = <T extends number | number[]>(items: T) => {
   const repo = useRepository();
-  return useGetItemsQuery(repo.getBookmarks, ListKey.Bookmarks, items);
+  return useGetItemsQuery({ key: ListKey.Bookmarks, fn: repo.getBookmarks }, items);
 };
 
 const useToggleItemMutation = (
-  fn: (item: number, value: boolean) => Promise<void>,
-  key: string,
+  { key, fn }: { key: ListKey; fn: (item: number, value: boolean) => Promise<void> },
   item: number,
 ) =>
   useMutation({
@@ -160,31 +173,23 @@ const useToggleItemMutation = (
       // only invalidate queries for whole list when toggling on to let users
       // have the chance to undo the action, otherwise the item will disappear from the list immediately
       if (value) client.invalidateQueries({ queryKey: [key], exact: true });
-      // only invalidate queries for specific item, not batch queries
+      // invalidate the specific item query
       client.invalidateQueries({ queryKey: [key, item], exact: true });
-      // update the cache for batch queries that include this specific item
-      client.setQueriesData(
-        {
-          queryKey: [key],
-          predicate: ({ queryKey: [, keyParam] }) =>
-            Array.isArray(keyParam) && keyParam.includes(item),
-        },
-        (old: Set<number>) => {
-          const next = new Set(old);
-          if (value) next.add(item);
-          else next.delete(item);
-          return next;
-        },
-      );
+      // invalidate batch queries that include this specific item
+      client.invalidateQueries({
+        queryKey: [key],
+        predicate: ({ queryKey: [, keyParam] }) =>
+          Array.isArray(keyParam) && keyParam.includes(item),
+      });
     },
   });
 
 export const useToggleReadMutation = (item: number) => {
   const repo = useRepository();
-  return useToggleItemMutation(repo.toggleRead, ListKey.Reads, item);
+  return useToggleItemMutation({ key: ListKey.Reads, fn: repo.toggleRead }, item);
 };
 
 export const useToggleBookmarkMutation = (item: number) => {
   const repo = useRepository();
-  return useToggleItemMutation(repo.toggleBookmark, ListKey.Bookmarks, item);
+  return useToggleItemMutation({ key: ListKey.Bookmarks, fn: repo.toggleBookmark }, item);
 };

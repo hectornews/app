@@ -83,7 +83,7 @@ const HeaderActions = ({ story }: { story: Story }) => {
   const openLink = useOpenLink();
   const shareLink = useShareLink();
 
-  const { data: bookmarked = false } = useGetBookmarksQuery(story.id);
+  const { data: bookmarked = null } = useGetBookmarksQuery(story.id);
   const { mutate: toggleBookmark } = useToggleBookmarkMutation(story.id);
 
   // const handleFavorite = () => {

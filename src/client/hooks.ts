@@ -109,7 +109,7 @@ export const useSubmitMutation = () => {
   const user = useUser();
   return useMutation({
     mutationFn: async (sub: Submission) => await $client.submit(sub),
-    onSettled: (_data, _error) => {
+    onSettled: () => {
       client.invalidateQueries({
         queryKey: ["submissions", { tag: Tag.Stories, username: user?.username }],
       });
@@ -226,15 +226,22 @@ export const useStorySummaryQuery = (id?: number) =>
     staleTime: 0,
   });
 
-const useListItemsQuery = <T extends ListItem>(
-  fn: (pagination: RepositoryPagination) => Promise<T[]>,
-  key: string,
-): ListQueryResult<FeedItem[]> => {
+const useListItemsQuery = <T extends ListItem>({
+  key,
+  fn,
+}: {
+  key: ListKey;
+  fn: (pagination: RepositoryPagination) => Promise<T[]>;
+}): ListQueryResult<FeedItem[]> => {
   const [initial, setInitial] = useState(true);
 
   const queryList = useInfiniteQuery({
     queryKey: [key],
-    queryFn: async ({ pageParam }) => await fn({ cursor: pageParam }),
+    queryFn: async ({ pageParam }) => {
+      const items = await fn({ cursor: pageParam });
+      items.forEach((item) => client.setQueryData([key, item.item], item));
+      return items;
+    },
     initialPageParam: 0,
     getNextPageParam: (lastPage) => lastPage[lastPage.length - 1]?.id,
     placeholderData: keepPreviousData,
@@ -278,10 +285,10 @@ const useListItemsQuery = <T extends ListItem>(
 
 export const useReadListItemsQuery = () => {
   const repo = useRepository();
-  return useListItemsQuery(repo.listReads, ListKey.Reads);
+  return useListItemsQuery({ key: ListKey.Reads, fn: repo.listReads });
 };
 
 export const useBookmarkListItemsQuery = () => {
   const repo = useRepository();
-  return useListItemsQuery(repo.listBookmarks, ListKey.Bookmarks);
+  return useListItemsQuery({ key: ListKey.Bookmarks, fn: repo.listBookmarks });
 };

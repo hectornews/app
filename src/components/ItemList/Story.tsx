@@ -66,10 +66,10 @@ const ItemListStory = React.memo(function ItemListStory({
 
   const thumbloader = useImageLoader(thumbnail ? { url: thumbnail.toString() } : placeholder);
 
-  const { data: read = false } = useGetReadsQuery(story.id);
+  const { data: read = null } = useGetReadsQuery(story.id);
   const { mutate: toggleRead } = useToggleReadMutation(story.id);
 
-  const { data: bookmarked = false } = useGetBookmarksQuery(story.id);
+  const { data: bookmarked = null } = useGetBookmarksQuery(story.id);
   const { mutate: toggleBookmark } = useToggleBookmarkMutation(story.id);
 
   const upvoted = false;
