@@ -105,6 +105,10 @@ export default class Repository {
     return await this.get<BookmarkItem>(ListKey.Bookmarks, items);
   };
 
+  public getFavorites = async (items: number[]): Promise<Map<number, FavoriteItem>> => {
+    return await this.get<FavoriteItem>(ListKey.Favorites, items);
+  };
+
   public getUpvotes = async (items: number[]): Promise<Map<number, UpvoteItem>> => {
     return await this.get<UpvoteItem>(ListKey.Upvotes, items);
   };
@@ -120,6 +124,22 @@ export default class Repository {
 
   public toggleBookmark = async (item: number, value: boolean): Promise<void> => {
     await this.toggle(ListKey.Bookmarks, item, value);
+  };
+
+  public toggleFavorite = async (item: number, value: boolean): Promise<void> => {
+    this.guardScopedList(ListKey.Favorites);
+    if (value) {
+      await this.db.runAsync(`
+        INSERT OR IGNORE INTO ${ListKey.Favorites}
+        (item, owner) VALUES
+        (${item}, '${this.user}');
+      `);
+    } else {
+      await this.db.runAsync(`
+        DELETE FROM ${ListKey.Favorites}
+        WHERE item = ${item} AND owner = '${this.user}';
+      `);
+    }
   };
 
   public toggleUpvote = async (item: number, value: boolean): Promise<void> => {
@@ -194,6 +214,11 @@ export const useGetReadsQuery = <Items extends number | number[]>(items: Items) 
 export const useGetBookmarksQuery = <Items extends number | number[]>(items: Items) => {
   const repo = useRepository();
   return useGetItemsQuery({ key: ListKey.Bookmarks, fn: repo.getBookmarks }, items);
+};
+
+export const useGetFavoritesQuery = <Items extends number | number[]>(items: Items) => {
+  const repo = useRepository();
+  return useGetItemsQuery({ key: ListKey.Favorites, fn: repo.getFavorites }, items);
 };
 
 export const useGetUpvotesQuery = <Items extends number | number[]>(items: Items) => {
