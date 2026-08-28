@@ -2,7 +2,7 @@ import * as z from "zod";
 
 import { Tab } from "~/screens/list/tab";
 
-import { createStoreAdapter } from "./store";
+import { createStoreAdapter } from "./storage";
 
 export const PreferencesKey = {
   TabList: "tab.list",

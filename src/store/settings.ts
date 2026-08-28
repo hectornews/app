@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-import { createStoreAdapter } from "./store";
+import { createStoreAdapter } from "./storage";
 
 export const SettingsKey = {
   InterfaceAppearance: "interface.appearance",
