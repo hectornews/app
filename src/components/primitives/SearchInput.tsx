@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { TextInput, View, type TextInputProps } from "react-native";
 import { SearchIcon, type LucideIcon } from "lucide-react-native";
 
-import { useColorVariables } from "~/utils";
+import { useColorVariables, useDebouncedCallback } from "~/utils";
 
 export default function SearchInput({
   ref,
@@ -23,7 +23,7 @@ export default function SearchInput({
   const $value = useRef(value);
   const [text, setText] = useState(value ?? defaultValue ?? "");
 
-  const $timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onDebouncedChangeText = useDebouncedCallback(onChangeText ?? (() => {}), debounce);
 
   useEffect(() => {
     if (value !== $value.current) {
@@ -32,26 +32,9 @@ export default function SearchInput({
     }
   }, [value]);
 
-  useEffect(() => {
-    return () => {
-      if ($timer.current !== null) {
-        clearTimeout($timer.current);
-      }
-    };
-  }, []);
-
   const handleChangeText = (next: string) => {
     setText(next);
-    if ($timer.current !== null) {
-      clearTimeout($timer.current);
-    }
-    if (!debounce) {
-      return onChangeText?.(next);
-    }
-    $timer.current = setTimeout(() => {
-      $timer.current = null;
-      onChangeText?.(next);
-    }, debounce);
+    onDebouncedChangeText(next);
   };
 
   return (
