@@ -166,6 +166,18 @@ const useDebouncedOptimisticToggleMutation = (
   });
 };
 
+export const useToggleFavoriteMutation = (item: number) => {
+  const repo = useRepository();
+  return useDebouncedOptimisticToggleMutation(
+    {
+      key: ListKey.Favorites,
+      mutationFn: async (value) => await $client.favorite(item, value),
+      toggleFn: repo.toggleFavorite,
+    },
+    item,
+  );
+};
+
 export const useToggleUpvoteMutation = (item: number) => {
   const repo = useRepository();
   return useDebouncedOptimisticToggleMutation(
