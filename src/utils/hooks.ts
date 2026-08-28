@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Linking, Share, useColorScheme } from "react-native";
 import {
   DarkTheme as NavigationDarkTheme,
@@ -228,6 +228,17 @@ export const useFuseSearch = <T extends { title: string }>(allItems: T[], search
 export const useOptionalAtomValue = <T>(config: Atom<T> | undefined, initialValue: T): T => {
   const $noop = useMemo(() => atom<T>(initialValue), [initialValue]);
   return useAtomValue(config ?? $noop);
+};
+
+export const useCurrentTime = (refresh: number = 750) => {
+  const [time, setTime] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => setTime(Date.now()), refresh);
+    return () => clearInterval(interval);
+  }, [refresh]);
+
+  return time;
 };
 
 export const useDebouncedCallback = <T extends (...args: any[]) => any>(
