@@ -3,7 +3,6 @@ import { Text, View } from "react-native";
 import { Images, useImageLoader } from "react-native-nitro-image";
 import * as Haptics from "expo-haptics";
 import {
-  ArrowUpIcon,
   BookmarkIcon,
   BookmarkOffIcon,
   EllipsisIcon,
@@ -36,6 +35,7 @@ import {
 import { type Feed } from "~/utils/feeds";
 
 import { IconToggleButton, Menu, NitroImage, Pressable, Touchable } from "../primitives";
+import UpvoteButton from "../UpvoteButton";
 
 const placeholder = Images.createBlankImage(265, 265, false);
 
@@ -71,16 +71,6 @@ const ItemListStory = React.memo(function ItemListStory({
 
   const { data: bookmarked = null } = useGetBookmarksQuery(story.id);
   const { mutate: toggleBookmark } = useToggleBookmarkMutation(story.id);
-
-  const upvoted = false;
-  // const { value: upvoted, ...mutationVote } = useVoteMutation(story.id);
-  // const votable = !mutationVote.isPending && !mutationVote.expired;
-
-  // const handleVote = () => {
-  //   mutationVote.mutate(upvoted, {
-  //     onError: (error) => Alert.alert("Vote Failed", String(error)),
-  //   });
-  // };
 
   const handlePress = () => {
     if (story.type === "job") url && openLink(url);
@@ -128,27 +118,7 @@ const ItemListStory = React.memo(function ItemListStory({
           {story.type !== "job" && (
             <Pressable hitSlop={6} className="flex-row gap-2.5">
               <View className="flex-row items-center gap-4">
-                <Touchable
-                  hitSlop={8}
-                  activeOpacity={0.75}
-                  // disabled={!user || !votable}
-                  // onPress={() => handleVote()}
-                  haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}
-                  className="flex-row items-center gap-1">
-                  <ArrowUpIcon
-                    size={20}
-                    // strokeWidth={mutationVote.expired ? 2.5 : 2}
-                    color={upvoted ? colors.accent : colors.secondaryOnSurface}
-                  />
-                  <Text
-                    className={cn(
-                      "text-sm font-medium",
-                      upvoted ? "text-accent" : "text-on-surface-secondary",
-                      // mutationVote.expired ? "font-bold" : "font-medium",
-                    )}>
-                    {story.points.humanize()}
-                  </Text>
-                </Touchable>
+                <UpvoteButton item={story} compact={true} size={20} hitSlop={8} />
                 <View className="flex-row items-center gap-1">
                   <MessageCircleIcon size={20} color={colors.secondaryOnSurface} />
                   <Text className="text-on-surface-secondary text-sm font-medium">

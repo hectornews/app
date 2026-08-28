@@ -1,14 +1,12 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
-import Animated from "react-native-reanimated";
 import { useIsFocused } from "@react-navigation/native";
-import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
-import { ArrowUpIcon, MessageCircleIcon } from "lucide-react-native";
+import { MessageCircleIcon } from "lucide-react-native";
 import moment from "moment";
 
 import type { Story } from "~/client/models";
-import { Pressable, TextView, Touchable } from "~/components";
+import { Pressable, TextView, Touchable, UpvoteButton } from "~/components";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   getLinkFavicon,
@@ -28,16 +26,6 @@ export default function PostCard({ story }: { story: Exclude<Story, { type: "job
   const url = story.url ? new URL(story.url) : undefined;
   const thumbnail = useLinkThumbnail(enabledShowThumbnail ? url : undefined);
   const [favicon, setFavicon] = useState(url ? getLinkFavicon(url) : null);
-
-  const upvoted = false;
-  // const { value: upvoted, ...mutationVote } = useVoteMutation(story.id);
-  // const votable = !mutationVote.isPending && !mutationVote.expired;
-
-  // const handleVote = () => {
-  //   mutationVote.mutate(upvoted, {
-  //     onError: (error) => Alert.alert("Vote Failed", String(error)),
-  //   });
-  // };
 
   const colors = useColorVariables();
 
@@ -76,34 +64,17 @@ export default function PostCard({ story }: { story: Exclude<Story, { type: "job
         {story.text && <TextView>{story.text}</TextView>}
         <View className="mt-3 flex-row items-end justify-between gap-10">
           <View className="shrink flex-row items-center gap-5">
-            <Touchable
+            <UpvoteButton
+              item={story}
+              compact={false}
+              size={22}
               hitSlop={{
                 top: 16,
                 bottom: 16,
                 left: 10,
                 right: 10,
               }}
-              activeOpacity={0.75}
-              // disabled={!user || !votable}
-              // onPress={() => handleVote()}
-              haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}
-              className="flex-row items-center gap-1.5">
-              <Animated.View>
-                <ArrowUpIcon
-                  size={22}
-                  // strokeWidth={mutationVote.expired ? 2.5 : 2}
-                  color={upvoted ? colors.accent : colors.secondaryOnSurface}
-                />
-              </Animated.View>
-              <Text
-                className={cn(
-                  "text-base font-medium",
-                  upvoted ? "text-accent" : "text-on-surface-secondary",
-                  // mutationVote.expired ? "font-bold" : "font-medium",
-                )}>
-                {story.points + Number(upvoted)}
-              </Text>
-            </Touchable>
+            />
             <Touchable
               hitSlop={{
                 top: 16,

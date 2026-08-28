@@ -7,3 +7,4 @@ export { default as QueryState } from "./QueryState";
 export { default as ItemList } from "./ItemList";
 export { default as Pager } from "./Pager";
 export { default as FilterMenu } from "./FilterMenu";
+export { default as UpvoteButton } from "./UpvoteButton";
