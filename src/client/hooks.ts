@@ -23,6 +23,7 @@ import {
   type ListItem,
   type RepositoryPagination,
 } from "~/store/repository";
+import { useDebouncedCallback } from "~/utils";
 
 import $client from "./$client";
 import $worker from "./$worker";
@@ -115,6 +116,66 @@ export const useSubmitMutation = () => {
       });
     },
   });
+};
+
+const useDebouncedOptimisticToggleMutation = (
+  {
+    key,
+    mutationFn,
+    toggleFn,
+  }: {
+    key: ListKey;
+    mutationFn: (value: boolean) => Promise<void>;
+    toggleFn: (id: number, value: boolean) => Promise<void>;
+  },
+  item: number,
+) => {
+  const _mutationFn = useDebouncedCallback(mutationFn, 750);
+  return useMutation({
+    mutationFn: async (value: boolean) => await _mutationFn(value),
+    onMutate: async (value) => {
+      await Promise.all([
+        client.cancelQueries({ queryKey: [key], exact: true }),
+        client.cancelQueries({ queryKey: [key, item], exact: true }),
+        client.cancelQueries({
+          queryKey: [ListKey.Upvotes],
+          predicate: ({ queryKey: [, keyParam] }) =>
+            Array.isArray(keyParam) && keyParam.includes(item),
+        }),
+      ]);
+      const previous = client.getQueryData([key, item]);
+      client.setQueryData([key, item], value); // optimistic update
+      return { previous };
+    },
+    onError: (_error, _variables, onMutateResult) => {
+      // rollback the optimistic update if fails
+      if (onMutateResult !== undefined) {
+        client.setQueryData([key, item], onMutateResult?.previous);
+      }
+    },
+    onSuccess: async (_data, value, _onMutateResult) => {
+      await toggleFn(item, value);
+      client.invalidateQueries({ queryKey: [key], exact: true });
+      client.invalidateQueries({ queryKey: [key, item], exact: true });
+      client.invalidateQueries({
+        queryKey: [ListKey.Upvotes],
+        predicate: ({ queryKey: [, keyParam] }) =>
+          Array.isArray(keyParam) && keyParam.includes(item),
+      });
+    },
+  });
+};
+
+export const useToggleUpvoteMutation = (item: number) => {
+  const repo = useRepository();
+  return useDebouncedOptimisticToggleMutation(
+    {
+      key: ListKey.Upvotes,
+      mutationFn: async (value) => await $client.vote(item, value ? "up" : "un"),
+      toggleFn: repo.toggleUpvote,
+    },
+    item,
+  );
 };
 
 export const useProfileQuery = (username?: string) =>
