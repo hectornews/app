@@ -17,7 +17,8 @@ import {
 import moment from "moment";
 
 import type { Story } from "~/client/models";
-import { IconToggleButton, Menu, StackHeader, Touchable } from "~/components";
+import { FavoriteButton, IconToggleButton, Menu, StackHeader, Touchable } from "~/components";
+import { useUser } from "~/store/auth";
 import { useGetBookmarksQuery, useToggleBookmarkMutation } from "~/store/repository";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
@@ -80,41 +81,30 @@ export default function Header({
 }
 
 const HeaderActions = ({ story }: { story: Exclude<Story, { type: "job" }> }) => {
+  const user = useUser();
   const openLink = useOpenLink();
   const shareLink = useShareLink();
 
   const { data: bookmarked = null } = useGetBookmarksQuery(story.id);
   const { mutate: toggleBookmark } = useToggleBookmarkMutation(story.id);
 
-  // const handleFavorite = () => {
-  //   mutationFavorite.mutate(!favorited, {
-  //     onError: (error) => Alert.alert("Favorite Failed", String(error)),
-  //   });
-  // };
-
   const colors = useColorVariables();
 
   return (
     <StackHeader.RightActions>
       <View className="flex-row items-center gap-4">
-        {/* {user && story.type !== "job" && (
-          <Touchable
+        {user && (
+          <FavoriteButton
+            item={story}
+            size={24}
             hitSlop={{
               top: 12,
               bottom: 12,
               left: 8,
               right: 8,
             }}
-            activeOpacity={0.75}
-            onPress={() => handleFavorite()}
-            haptics={!favorited ? Haptics.ImpactFeedbackStyle.Medium : undefined}>
-            <HeartIcon
-              size={24}
-              color={favorited ? colors.iconFavorite : colors.secondaryOnSurface}
-              fill={favorited ? colors.iconFavorite : "transparent"}
-            />
-          </Touchable>
-        )} */}
+          />
+        )}
         <IconToggleButton
           Icon={BookmarkIcon}
           size={24}
@@ -163,7 +153,13 @@ const HeaderActions = ({ story }: { story: Exclude<Story, { type: "job" }> }) =>
 Banner.HEIGHT = 64;
 Header.Banner = Banner;
 
-function Banner({ story, onPress }: { story: Story; onPress: () => void }) {
+function Banner({
+  story,
+  onPress,
+}: {
+  story: Exclude<Story, { type: "job" }>;
+  onPress: () => void;
+}) {
   const thumbnail = useLinkThumbnail(story?.url ? new URL(story.url) : undefined);
   const colors = useColorVariables();
   return (
@@ -180,34 +176,32 @@ function Banner({ story, onPress }: { story: Story; onPress: () => void }) {
           <Text numberOfLines={1} className="text-on-surface-primary text-base font-bold">
             {story.title}
           </Text>
-          {story.type !== "job" && (
-            <View className="flex-row items-center gap-2.5">
-              <View className="flex-row items-center gap-1">
-                <ArrowUpIcon size={14} color={colors.secondaryOnSurface} />
-                <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
-                  {story.points.humanize()}
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-1">
-                <MessageCircleIcon size={14} color={colors.secondaryOnSurface} />
-                <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
-                  {story.comments.humanize()}
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-1">
-                <ClockIcon size={14} color={colors.secondaryOnSurface} />
-                <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
-                  {moment(story.created_at).fromNow(true)}
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-1">
-                <User2Icon size={14} color={colors.secondaryOnSurface} />
-                <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
-                  {story.author}
-                </Text>
-              </View>
+          <View className="flex-row items-center gap-2.5">
+            <View className="flex-row items-center gap-1">
+              <ArrowUpIcon size={14} color={colors.secondaryOnSurface} />
+              <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
+                {story.points.humanize()}
+              </Text>
             </View>
-          )}
+            <View className="flex-row items-center gap-1">
+              <MessageCircleIcon size={14} color={colors.secondaryOnSurface} />
+              <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
+                {story.comments.humanize()}
+              </Text>
+            </View>
+            <View className="flex-row items-center gap-1">
+              <ClockIcon size={14} color={colors.secondaryOnSurface} />
+              <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
+                {moment(story.created_at).fromNow(true)}
+              </Text>
+            </View>
+            <View className="flex-row items-center gap-1">
+              <User2Icon size={14} color={colors.secondaryOnSurface} />
+              <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
+                {story.author}
+              </Text>
+            </View>
+          </View>
         </View>
         {thumbnail && (
           <Image

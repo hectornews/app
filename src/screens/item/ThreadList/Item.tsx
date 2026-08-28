@@ -14,7 +14,7 @@ import moment from "moment";
 
 import type { Comment, Story } from "~/client/models";
 import { countChildren } from "~/client/utils";
-import { Menu, TextView, Touchable, UpvoteButton } from "~/components";
+import { FavoriteButton, Menu, TextView, Touchable, UpvoteButton } from "~/components";
 import { useUser } from "~/store/auth";
 import {
   getItemInternalLink,
@@ -97,7 +97,7 @@ const ThreadListItem = React.memo(function ThreadListItem({
         className="w-full gap-2 py-2.5"
         style={{
           paddingLeft: 16 + comment.depth * (DEPTH_LINE_THICKNESS + DEPTH_LINE_SPACING),
-          paddingRight: 16,
+          // paddingRight: 16,
         }}>
         {truncated ? (
           (() => {
@@ -106,7 +106,8 @@ const ThreadListItem = React.memo(function ThreadListItem({
               <Touchable
                 activeOpacity={0.75}
                 onPress={() => onViewThread()}
-                className="flex-row items-center gap-2">
+                className="flex-row items-center gap-2"
+                style={{ paddingRight: 16 }}>
                 <Text className="text-on-surface-ghost text-sm font-medium">
                   View {count} more comment{count > 1 ? "s" : ""}
                 </Text>
@@ -121,7 +122,15 @@ const ThreadListItem = React.memo(function ThreadListItem({
               hitSlop={{ top: 10, bottom: 10, right: 10 }}
               className="flex-row items-center justify-between">
               <View className="shrink grow flex-row items-center gap-2.5">
-                <Touchable activeOpacity={0.75} onPress={() => pushProfile(comment.author)}>
+                <Touchable
+                  hitSlop={{
+                    top: 12,
+                    bottom: 12,
+                    left: 14,
+                    right: 10,
+                  }}
+                  activeOpacity={0.75}
+                  onPress={() => pushProfile(comment.author)}>
                   <Text className="text-on-surface-primary text-base font-medium">
                     {comment.author}
                   </Text>
@@ -133,40 +142,35 @@ const ThreadListItem = React.memo(function ThreadListItem({
                   {moment(comment.created_at).fromNow()}
                 </Text>
               </View>
-              <View className="flex-row items-center gap-2">
-                {collapsed ? (
+              {collapsed ? (
+                <View style={{ paddingRight: 16 }}>
                   <FoldVerticalIcon size={20} color={colors.ghostOnSurface} />
-                ) : (
-                  <>
-                    {user && (
-                      <>
-                        <UpvoteButton
-                          item={comment}
-                          size={20}
-                          hitSlop={{
-                            top: 12,
-                            bottom: 12,
-                            left: 10,
-                            right: 8,
-                          }}
-                        />
-                        {/* <Touchable
-                          hitSlop={{
-                            top: 12,
-                            bottom: 12,
-                            left: 10,
-                            right: 8,
-                          }}
-                          activeOpacity={0.75}
-                          onPress={() => handleFavorite()}
-                          haptics={!favorited ? Haptics.ImpactFeedbackStyle.Medium : undefined}>
-                          <HeartIcon
-                            size={20}
-                            color={favorited ? colors.iconFavorite : colors.secondaryOnSurface}
-                            fill={favorited ? colors.iconFavorite : "transparent"}
-                          />
-                        </Touchable> */}
-                        {/* {onReply !== undefined && (
+                </View>
+              ) : (
+                <View className="flex-row items-center gap-2.5" style={{ paddingRight: 8 }}>
+                  {user && (
+                    <>
+                      <UpvoteButton
+                        item={comment}
+                        size={20}
+                        hitSlop={{
+                          top: 12,
+                          bottom: 12,
+                          left: 10,
+                          right: 8,
+                        }}
+                      />
+                      <FavoriteButton
+                        item={comment}
+                        size={18}
+                        hitSlop={{
+                          top: 12,
+                          bottom: 12,
+                          left: 8,
+                          right: 8,
+                        }}
+                      />
+                      {/* {onReply !== undefined && (
                           <Touchable
                             hitSlop={{
                               top: 12,
@@ -179,46 +183,45 @@ const ThreadListItem = React.memo(function ThreadListItem({
                             <ReplyIcon size={20} color={colors.secondaryOnSurface} />
                           </Touchable>
                         )} */}
-                      </>
-                    )}
-                    <Menu>
-                      <Menu.Button hitSlop={8} className="size-6 rounded-md">
-                        <EllipsisIcon size={12} color={colors.secondaryOnSurface} />
-                      </Menu.Button>
-                      <Menu.Modal>
-                        {comment.id !== root?.id && (
-                          <Menu.Item
-                            Icon={MessagesSquareIcon}
-                            label="View Thread"
-                            onPress={onViewThread}
-                          />
-                        )}
-                        {comment.id !== root?.id && comment.depth > 0 && (
-                          <Menu.Item
-                            Icon={MessageSquareReplyIcon}
-                            label="View Context"
-                            onPress={onViewContext}
-                          />
-                        )}
+                    </>
+                  )}
+                  <Menu>
+                    <Menu.Button hitSlop={8} className="size-6 rounded-md">
+                      <EllipsisIcon size={16} color={colors.secondaryOnSurface} />
+                    </Menu.Button>
+                    <Menu.Modal>
+                      {comment.id !== root?.id && (
                         <Menu.Item
-                          Icon={ForwardIcon}
-                          label="Share Link"
-                          deferred={true}
-                          onPress={() => shareLink(getItemInternalLink(comment.id))}
+                          Icon={MessagesSquareIcon}
+                          label="View Thread"
+                          onPress={onViewThread}
                         />
+                      )}
+                      {comment.id !== root?.id && comment.depth > 0 && (
                         <Menu.Item
-                          Icon={CompassIcon}
-                          label="Open in Browser"
-                          deferred={true}
-                          onPress={() => openLink(getItemInternalLink(comment.id))}
+                          Icon={MessageSquareReplyIcon}
+                          label="View Context"
+                          onPress={onViewContext}
                         />
-                      </Menu.Modal>
-                    </Menu>
-                  </>
-                )}
-              </View>
+                      )}
+                      <Menu.Item
+                        Icon={ForwardIcon}
+                        label="Share Link"
+                        deferred={true}
+                        onPress={() => shareLink(getItemInternalLink(comment.id))}
+                      />
+                      <Menu.Item
+                        Icon={CompassIcon}
+                        label="Open in Browser"
+                        deferred={true}
+                        onPress={() => openLink(getItemInternalLink(comment.id))}
+                      />
+                    </Menu.Modal>
+                  </Menu>
+                </View>
+              )}
             </Touchable>
-            <View className={cn(collapsed && "hidden")}>
+            <View className={cn(collapsed && "hidden")} style={{ paddingRight: 16 }}>
               <TextView id={comment.id}>{comment.text}</TextView>
             </View>
           </>
