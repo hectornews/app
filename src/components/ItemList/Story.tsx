@@ -35,7 +35,7 @@ import {
 } from "~/utils";
 import { type Feed } from "~/utils/feeds";
 
-import { Menu, NitroImage, Pressable, Touchable } from "../primitives";
+import { IconToggleButton, Menu, NitroImage, Pressable, Touchable } from "../primitives";
 
 const placeholder = Images.createBlankImage(265, 265, false);
 
@@ -156,17 +156,15 @@ const ItemListStory = React.memo(function ItemListStory({
                   </Text>
                 </View>
                 {!hideBookmark && (
-                  <Touchable
+                  <IconToggleButton
+                    Icon={BookmarkIcon}
+                    size={20}
                     hitSlop={8}
-                    activeOpacity={0.75}
+                    color={colors.iconBookmark}
+                    active={!!bookmarked}
+                    activeHaptics={Haptics.ImpactFeedbackStyle.Light}
                     onPress={() => toggleBookmark(!bookmarked)}
-                    haptics={!bookmarked ? Haptics.ImpactFeedbackStyle.Light : undefined}>
-                    <BookmarkIcon
-                      size={20}
-                      color={bookmarked ? colors.iconBookmark : colors.secondaryOnSurface}
-                      fill={bookmarked ? colors.iconBookmark : "transparent"}
-                    />
-                  </Touchable>
+                  />
                 )}
               </View>
               <Menu>

@@ -3,29 +3,24 @@ import { Text, View, type TextProps, type ViewProps } from "react-native";
 import { useNavigation, useTheme } from "@react-navigation/native";
 import { ArrowLeftIcon, XIcon } from "lucide-react-native";
 
-import { useColorVariables } from "~/utils";
-
-import { Touchable } from "./primitives";
+import { IconActionButton } from "./primitives";
 
 StackHeader.HEIGHT = 52;
 
 StackHeader.BackButton = function StackHeaderBackButton({ pop = false }: { pop?: boolean }) {
   const navigation = useNavigation<any>();
-  const colors = useColorVariables();
-  const Icon = pop ? XIcon : ArrowLeftIcon;
   return (
-    <Touchable
+    <IconActionButton
       hitSlop={{
         top: 8,
         bottom: 8,
         left: 16,
         right: 8,
       }}
-      activeScale={0.8}
+      Icon={pop ? XIcon : ArrowLeftIcon}
+      size={26}
       onPress={() => (pop ? navigation.pop() : navigation.goBack())}
-      className="items-center justify-center">
-      <Icon size={26} color={colors.secondaryOnSurface} />
-    </Touchable>
+    />
   );
 };
 

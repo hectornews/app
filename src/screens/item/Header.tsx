@@ -17,7 +17,7 @@ import {
 import moment from "moment";
 
 import type { Story } from "~/client/models";
-import { Menu, StackHeader, Touchable } from "~/components";
+import { IconToggleButton, Menu, StackHeader, Touchable } from "~/components";
 import { useGetBookmarksQuery, useToggleBookmarkMutation } from "~/store/repository";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
@@ -115,22 +115,20 @@ const HeaderActions = ({ story }: { story: Story }) => {
             />
           </Touchable>
         )} */}
-        <Touchable
+        <IconToggleButton
+          Icon={BookmarkIcon}
+          size={24}
           hitSlop={{
             top: 12,
             bottom: 12,
             left: 8,
             right: 8,
           }}
-          activeOpacity={0.75}
+          color={colors.iconBookmark}
+          active={!!bookmarked}
+          activeHaptics={Haptics.ImpactFeedbackStyle.Light}
           onPress={() => toggleBookmark(!bookmarked)}
-          haptics={!bookmarked ? Haptics.ImpactFeedbackStyle.Light : undefined}>
-          <BookmarkIcon
-            size={24}
-            color={bookmarked ? colors.iconBookmark : colors.secondaryOnSurface}
-            fill={bookmarked ? colors.iconBookmark : "transparent"}
-          />
-        </Touchable>
+        />
       </View>
       <Menu>
         <Menu.Button className="size-8.5 rounded-lg">

@@ -3,21 +3,14 @@ import { Text, View, type TextProps, type ViewProps } from "react-native";
 import { useTheme } from "@react-navigation/native";
 import { MenuIcon } from "lucide-react-native";
 
-import { useColorVariables } from "~/utils";
-
 import { useDrawer } from "./Drawer";
-import { Touchable } from "./primitives";
+import { IconActionButton } from "./primitives";
 
 TabHeader.HEIGHT = 52;
 
 TabHeader.DrawerButton = function TabHeaderDrawerButton() {
   const drawer = useDrawer();
-  const colors = useColorVariables();
-  return (
-    <Touchable hitSlop={8} activeScale={0.9} onPress={() => drawer.open()}>
-      <MenuIcon size={22} color={colors.secondaryOnSurface} />
-    </Touchable>
-  );
+  return <IconActionButton Icon={MenuIcon} size={22} hitSlop={8} onPress={() => drawer.open()} />;
 };
 
 TabHeader.Title = function TabHeaderTitle({
