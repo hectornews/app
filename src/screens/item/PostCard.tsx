@@ -18,7 +18,7 @@ import {
   usePushProfile,
 } from "~/utils";
 
-export default function PostCard({ story }: { story: Story }) {
+export default function PostCard({ story }: { story: Exclude<Story, { type: "job" }> }) {
   const isFocused = useIsFocused();
   const openLink = useOpenLink();
   const pushProfile = usePushProfile();
@@ -76,54 +76,50 @@ export default function PostCard({ story }: { story: Story }) {
         {story.text && <TextView>{story.text}</TextView>}
         <View className="mt-3 flex-row items-end justify-between gap-10">
           <View className="shrink flex-row items-center gap-5">
-            {story.type !== "job" && (
-              <>
-                <Touchable
-                  hitSlop={{
-                    top: 16,
-                    bottom: 16,
-                    left: 10,
-                    right: 10,
-                  }}
-                  activeOpacity={0.75}
-                  // disabled={!user || !votable}
-                  // onPress={() => handleVote()}
-                  haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}
-                  className="flex-row items-center gap-1.5">
-                  <Animated.View>
-                    <ArrowUpIcon
-                      size={22}
-                      // strokeWidth={mutationVote.expired ? 2.5 : 2}
-                      color={upvoted ? colors.accent : colors.secondaryOnSurface}
-                    />
-                  </Animated.View>
-                  <Text
-                    className={cn(
-                      "text-base font-medium",
-                      upvoted ? "text-accent" : "text-on-surface-secondary",
-                      // mutationVote.expired ? "font-bold" : "font-medium",
-                    )}>
-                    {story.points + Number(upvoted)}
-                  </Text>
-                </Touchable>
-                <Touchable
-                  hitSlop={{
-                    top: 16,
-                    bottom: 16,
-                    left: 10,
-                    right: 10,
-                  }}
-                  activeOpacity={0.75}
-                  disabled={!isFocused}
-                  onPress={() => {}} // TODO
-                  className="flex-row items-center gap-1.5">
-                  <MessageCircleIcon size={22} color={colors.secondaryOnSurface} />
-                  <Text className="text-on-surface-secondary text-base font-medium">
-                    {story.comments}
-                  </Text>
-                </Touchable>
-              </>
-            )}
+            <Touchable
+              hitSlop={{
+                top: 16,
+                bottom: 16,
+                left: 10,
+                right: 10,
+              }}
+              activeOpacity={0.75}
+              // disabled={!user || !votable}
+              // onPress={() => handleVote()}
+              haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}
+              className="flex-row items-center gap-1.5">
+              <Animated.View>
+                <ArrowUpIcon
+                  size={22}
+                  // strokeWidth={mutationVote.expired ? 2.5 : 2}
+                  color={upvoted ? colors.accent : colors.secondaryOnSurface}
+                />
+              </Animated.View>
+              <Text
+                className={cn(
+                  "text-base font-medium",
+                  upvoted ? "text-accent" : "text-on-surface-secondary",
+                  // mutationVote.expired ? "font-bold" : "font-medium",
+                )}>
+                {story.points + Number(upvoted)}
+              </Text>
+            </Touchable>
+            <Touchable
+              hitSlop={{
+                top: 16,
+                bottom: 16,
+                left: 10,
+                right: 10,
+              }}
+              activeOpacity={0.75}
+              disabled={!isFocused}
+              onPress={() => {}} // TODO
+              className="flex-row items-center gap-1.5">
+              <MessageCircleIcon size={22} color={colors.secondaryOnSurface} />
+              <Text className="text-on-surface-secondary text-base font-medium">
+                {story.comments}
+              </Text>
+            </Touchable>
           </View>
           <View className="shrink flex-row items-center gap-2.5 overflow-hidden">
             <Text className="text-on-surface-ghost text-sm font-medium">

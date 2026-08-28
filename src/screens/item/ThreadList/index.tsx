@@ -35,9 +35,9 @@ export default function ThreadList({
 }: {
   ref: React.RefObject<ThreadListRef | null>;
   $header: React.RefObject<HeaderHandle | null>;
-  story: Story;
+  story: Exclude<Story, { type: "job" }>;
   comment?: Comment;
-  Header: React.ComponentType<{ story: Story }>;
+  Header: React.ComponentType<{ story: Exclude<Story, { type: "job" }> }>;
 }) {
   const client = useQueryClient();
   const insets = useSafeAreaInsets();

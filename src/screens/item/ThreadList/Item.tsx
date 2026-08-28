@@ -45,7 +45,7 @@ const ThreadListItem = React.memo(function ThreadListItem({
   onViewThread,
   onViewContext,
 }: {
-  story: Story;
+  story: Exclude<Story, { type: "job" }>;
   comment: Comment;
   root?: Comment;
   collapsed: boolean;

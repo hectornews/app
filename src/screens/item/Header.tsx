@@ -44,7 +44,7 @@ export default function Header({
 }: {
   ref: React.Ref<HeaderHandle>;
   $list: React.RefObject<ThreadListRef | null>;
-  story?: Story;
+  story?: Exclude<Story, { type: "job" }>;
   feed?: string;
   index?: number;
 }) {
@@ -79,7 +79,7 @@ export default function Header({
   );
 }
 
-const HeaderActions = ({ story }: { story: Story }) => {
+const HeaderActions = ({ story }: { story: Exclude<Story, { type: "job" }> }) => {
   const openLink = useOpenLink();
   const shareLink = useShareLink();
 

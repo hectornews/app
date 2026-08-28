@@ -31,7 +31,11 @@ export default function ItemScreen({
   const queryStory = useItemQuery(Story, sid);
   const { data: _story } = queryStory;
 
-  const story = _story ? _story : isItemStory(item) ? item : undefined;
+  const story = _story
+    ? (_story as Exclude<Story, { type: "job" }>)
+    : isItemStory(item)
+      ? (item as Exclude<Story, { type: "job" }>)
+      : undefined;
 
   const { mutate: toggleRead } = useToggleReadMutation(Number(sid));
 
