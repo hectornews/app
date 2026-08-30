@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useIsFocused } from "@react-navigation/native";
 import {
   useInfiniteQuery as _useInfiniteQuery,
@@ -18,17 +18,25 @@ import * as z from "zod";
 
 import { useUser } from "~/store/auth";
 import {
+  getListScope,
   ListKey,
   useRepository,
   type ListItem,
-  type RepositoryPagination,
+  type ListPagination,
 } from "~/store/repository";
 import { useDebouncedCallback } from "~/utils";
 
 import $client from "./$client";
 import $worker from "./$worker";
-import { Tag } from "./models";
-import type { Feed, FeedItem, Item, Search, Submission } from "./models";
+import {
+  ProfileList,
+  Tag,
+  type Feed,
+  type FeedItem,
+  type Item,
+  type Search,
+  type Submission,
+} from "./models";
 
 const BATCH_SIZE = 10;
 
@@ -130,37 +138,51 @@ const useDebouncedOptimisticToggleMutation = (
   },
   item: number,
 ) => {
+  const user = useUser();
+  const { queryKey } = getListScope(key, user?.username);
   const _mutationFn = useDebouncedCallback(mutationFn, 750);
   return useMutation({
     mutationFn: async (value: boolean) => await _mutationFn(value),
     onMutate: async (value) => {
       await Promise.all([
-        client.cancelQueries({ queryKey: [key], exact: true }),
-        client.cancelQueries({ queryKey: [key, item], exact: true }),
+        client.cancelQueries({ queryKey: [...queryKey], exact: true }),
+        client.cancelQueries({ queryKey: [...queryKey, item], exact: true }),
         client.cancelQueries({
-          queryKey: [ListKey.Upvotes],
-          predicate: ({ queryKey: [, keyParam] }) =>
-            Array.isArray(keyParam) && keyParam.includes(item),
+          queryKey: [...queryKey],
+          predicate: ({ queryKey: _queryKey }) => {
+            const keyParam = _queryKey.at(-1);
+            return (
+              _queryKey.length === queryKey.length + 1 &&
+              Array.isArray(keyParam) &&
+              keyParam.includes(item)
+            );
+          },
         }),
       ]);
-      const previous = client.getQueryData([key, item]);
-      client.setQueryData([key, item], value); // optimistic update
+      const previous = client.getQueryData([...queryKey, item]);
+      client.setQueryData([...queryKey, item], value); // optimistic update
       return { previous };
     },
     onError: (_error, _variables, onMutateResult) => {
       // rollback the optimistic update if fails
       if (onMutateResult !== undefined) {
-        client.setQueryData([key, item], onMutateResult?.previous);
+        client.setQueryData([...queryKey, item], onMutateResult?.previous);
       }
     },
     onSuccess: async (_data, value, _onMutateResult) => {
       await toggleFn(item, value);
-      client.invalidateQueries({ queryKey: [key], exact: true });
-      client.invalidateQueries({ queryKey: [key, item], exact: true });
+      client.invalidateQueries({ queryKey: [...queryKey], exact: true });
+      client.invalidateQueries({ queryKey: [...queryKey, item], exact: true });
       client.invalidateQueries({
-        queryKey: [ListKey.Upvotes],
-        predicate: ({ queryKey: [, keyParam] }) =>
-          Array.isArray(keyParam) && keyParam.includes(item),
+        queryKey: [...queryKey],
+        predicate: ({ queryKey: _queryKey }) => {
+          const keyParam = _queryKey.at(-1);
+          return (
+            _queryKey.length === queryKey.length + 1 &&
+            Array.isArray(keyParam) &&
+            keyParam.includes(item)
+          );
+        },
       });
     },
   });
@@ -299,20 +321,61 @@ export const useStorySummaryQuery = (id?: number) =>
     staleTime: 0,
   });
 
+export const useProfileListItemsQuery = (
+  params: {
+    list: ProfileList;
+    tag: Tag;
+    username: string;
+  },
+  enabled?: boolean,
+) => {
+  const user = useUser();
+
+  const { list, tag, username } = params;
+  if (list === ProfileList.Upvoted && user?.username !== username) {
+    throw new Error("cannot view upvoted list of other users");
+  }
+
+  const next = useMemo(() => {
+    const { list, tag, username } = params;
+    return $client.listProfileListItems(list, tag, username);
+  }, [params]);
+
+  return useInfiniteQuery({
+    queryKey: [list, { tag, username }],
+    queryFn: async ({ pageParam }) => {
+      const response = await next(pageParam);
+      clientBatchSetQueryData(response.results);
+      return response;
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, _allPages, lastPageParam) =>
+      lastPage.more ? lastPageParam + 1 : undefined,
+    placeholderData: keepPreviousData,
+    select: (data) => data.pages.flatMap((page) => page.results),
+    enabled,
+  });
+};
+
 const useListItemsQuery = <T extends ListItem>({
   key,
   fn,
 }: {
   key: ListKey;
-  fn: (pagination: RepositoryPagination) => Promise<T[]>;
+  fn: (pagination: ListPagination) => Promise<T[]>;
 }): ListQueryResult<FeedItem[]> => {
   const [initial, setInitial] = useState(true);
 
+  const user = useUser();
+  const { queryKey } = getListScope(key, user?.username);
+
   const queryList = useInfiniteQuery({
-    queryKey: [key],
+    queryKey: [...queryKey],
     queryFn: async ({ pageParam }) => {
       const items = await fn({ cursor: pageParam });
-      items.forEach((item) => client.setQueryData([key, item.item], item));
+      notifyManager.batch(() =>
+        items.forEach((item) => client.setQueryData([...queryKey, item.item], item)),
+      );
       return items;
     },
     initialPageParam: 0,

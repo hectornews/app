@@ -7,7 +7,7 @@ import { countChildren } from "./utils";
 
 export { Search } from "./algolia";
 export { Feed, type Profile } from "./firebase";
-export { type ProfileList, type Vote, type Submission, Tag } from "./web";
+export { ProfileList, type Vote, type Submission, Tag } from "./web";
 
 export * from "./types";
 

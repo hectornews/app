@@ -6,7 +6,7 @@ import { useUser } from "./auth";
 
 const DEFAULT_LIMIT = 15;
 
-export type RepositoryPagination = {
+export type ListPagination = {
   limit?: number;
   cursor?: number;
 };
@@ -28,9 +28,26 @@ export type ListKey = (typeof ListKey)[keyof typeof ListKey];
 
 const SCOPED_LIST_KEYS = [ListKey.Favorites, ListKey.Upvotes] as const;
 type ScopedListKey = (typeof SCOPED_LIST_KEYS)[number];
+const SCOPED_LIST_KEY_SET: ReadonlySet<ListKey> = new Set(SCOPED_LIST_KEYS);
 
-const isScopedList = (key: ListKey): key is ScopedListKey =>
-  SCOPED_LIST_KEYS.includes(key as ScopedListKey);
+type ListScope =
+  | { scoped: false; owner: null; queryKey: readonly ["repository", string] }
+  | { scoped: true; owner: string; queryKey: readonly ["repository", string, string] };
+
+const isScopedList = (key: ListKey): key is ScopedListKey => SCOPED_LIST_KEY_SET.has(key);
+
+export function getListScope(
+  key: ScopedListKey,
+  user?: string,
+): Exclude<ListScope, { scoped: false }>;
+export function getListScope(key: ListKey, user?: string): ListScope;
+export function getListScope(key: ListKey, user?: string): ListScope {
+  if (isScopedList(key)) {
+    if (user) return { scoped: true, owner: user, queryKey: ["repository", key, user] };
+    throw new Error("user is not set for scoped list");
+  }
+  return { scoped: false, owner: null, queryKey: ["repository", key] };
+}
 
 export default class Repository {
   constructor(
@@ -42,45 +59,40 @@ export default class Repository {
     await this.db.runAsync(`DELETE FROM ${ListKey.Reads};`);
   }
 
-  private guardScopedList(key: ListKey): boolean {
-    const scoped = isScopedList(key);
-    if (scoped && !this.user) {
-      throw new Error("user is not set for scoped list");
-    }
-    return scoped;
-  }
-
   private list = async <T extends ListItem>(
     key: ListKey,
-    pagination: RepositoryPagination = {},
+    pagination: ListPagination = {},
   ): Promise<T[]> => {
-    const scoped = this.guardScopedList(key);
-    pagination.limit ||= DEFAULT_LIMIT;
-    pagination.cursor ||= Number.MAX_SAFE_INTEGER;
-    return await this.db.getAllAsync<T>(`
-      SELECT * FROM ${key}
+    const { scoped, owner } = getListScope(key, this.user);
+    return await this.db.getAllAsync<T>(
+      `SELECT * FROM ${key}
       WHERE (
-        id < ${pagination.cursor}
-        ${scoped ? `AND owner = ${this.user!}` : ``}
+        id < $cursor
+        ${scoped ? `AND owner = $owner` : ``}
       )
       ORDER BY id DESC
-      LIMIT ${pagination.limit};
-    `);
+      LIMIT $limit;`,
+      {
+        $owner: owner,
+        $cursor: pagination.cursor || Number.MAX_SAFE_INTEGER,
+        $limit: pagination.limit || DEFAULT_LIMIT,
+      },
+    );
   };
 
-  public listReads = async (pagination: RepositoryPagination = {}): Promise<ReadItem[]> => {
+  public listReads = async (pagination: ListPagination = {}): Promise<ReadItem[]> => {
     return await this.list<ReadItem>(ListKey.Reads, pagination);
   };
 
-  public listBookmarks = async (pagination: RepositoryPagination = {}): Promise<ReadItem[]> => {
+  public listBookmarks = async (pagination: ListPagination = {}): Promise<ReadItem[]> => {
     return await this.list<ReadItem>(ListKey.Bookmarks, pagination);
   };
 
-  public listFavorites = async (pagination: RepositoryPagination = {}): Promise<FavoriteItem[]> => {
+  public listFavorites = async (pagination: ListPagination = {}): Promise<FavoriteItem[]> => {
     return await this.list<FavoriteItem>(ListKey.Favorites, pagination);
   };
 
-  public listUpvotes = async (pagination: RepositoryPagination = {}): Promise<UpvoteItem[]> => {
+  public listUpvotes = async (pagination: ListPagination = {}): Promise<UpvoteItem[]> => {
     return await this.list<UpvoteItem>(ListKey.Upvotes, pagination);
   };
 
@@ -88,12 +100,16 @@ export default class Repository {
     key: ListKey,
     items: number[],
   ): Promise<Map<number, T>> => {
-    const scoped = this.guardScopedList(key);
-    const rows = await this.db.getAllAsync<T>(`
-      SELECT * FROM ${key}
-      WHERE item IN (${items.join(", ")})
-      ${scoped ? `AND owner = '${this.user!}'` : ``};
-    `);
+    const { scoped, owner } = getListScope(key, this.user);
+    const rows = await this.db.getAllAsync<T>(
+      `SELECT * FROM ${key}
+      WHERE item IN (${items.map((_, i) => `$${i + 1}`).join(", ")})
+      ${scoped ? `AND owner = $owner` : ``};`,
+      {
+        $owner: owner,
+        ...Object.fromEntries(items.map((item, i) => [`$${i + 1}`, item])),
+      },
+    );
     return new Map(rows.map((row) => [row.item, row]));
   };
 
@@ -114,8 +130,10 @@ export default class Repository {
   };
 
   private toggle = async (key: ListKey, item: number, value: boolean): Promise<void> => {
-    if (value) await this.db.runAsync(`INSERT OR IGNORE INTO ${key} (item) VALUES (${item});`);
-    else await this.db.runAsync(`DELETE FROM ${key} WHERE item = ${item};`);
+    const params = { $item: item };
+    if (value)
+      await this.db.runAsync(`INSERT OR IGNORE INTO ${key} (item) VALUES ($item);`, params);
+    else await this.db.runAsync(`DELETE FROM ${key} WHERE item = $item;`, params);
   };
 
   public toggleRead = async (item: number, value: boolean): Promise<void> => {
@@ -127,34 +145,40 @@ export default class Repository {
   };
 
   public toggleFavorite = async (item: number, value: boolean): Promise<void> => {
-    this.guardScopedList(ListKey.Favorites);
+    const { owner } = getListScope(ListKey.Favorites, this.user);
+    const params = { $item: item, $owner: owner };
     if (value) {
-      await this.db.runAsync(`
-        INSERT OR IGNORE INTO ${ListKey.Favorites}
+      await this.db.runAsync(
+        `INSERT OR IGNORE INTO ${ListKey.Favorites}
         (item, owner) VALUES
-        (${item}, '${this.user}');
-      `);
+        ($item, $owner);`,
+        params,
+      );
     } else {
-      await this.db.runAsync(`
-        DELETE FROM ${ListKey.Favorites}
-        WHERE item = ${item} AND owner = '${this.user}';
-      `);
+      await this.db.runAsync(
+        `DELETE FROM ${ListKey.Favorites}
+        WHERE item = $item AND owner = $owner;`,
+        params,
+      );
     }
   };
 
   public toggleUpvote = async (item: number, value: boolean): Promise<void> => {
-    this.guardScopedList(ListKey.Upvotes);
+    const { owner } = getListScope(ListKey.Upvotes, this.user);
+    const params = { $item: item, $owner: owner };
     if (value) {
-      await this.db.runAsync(`
-        INSERT OR IGNORE INTO ${ListKey.Upvotes}
+      await this.db.runAsync(
+        `INSERT OR IGNORE INTO ${ListKey.Upvotes}
         (item, owner, timestamp) VALUES
-        (${item}, '${this.user}', ${Date.now()});
-      `);
+        ($item, $owner, $timestamp);`,
+        { ...params, $timestamp: Date.now() },
+      );
     } else {
-      await this.db.runAsync(`
-        DELETE FROM ${ListKey.Upvotes}
-        WHERE item = ${item} AND owner = '${this.user}';
-      `);
+      await this.db.runAsync(
+        `DELETE FROM ${ListKey.Upvotes}
+        WHERE item = $item AND owner = $owner;`,
+        params,
+      );
     }
   };
 }
@@ -194,15 +218,16 @@ const useGetItemsQuery = <
   items: Items,
 ) => {
   const user = useUser();
+  const { scoped, queryKey } = getListScope(key, user?.username);
   const ids: number[] = Array.isArray(items) ? items : [items];
   return useQuery({
-    queryKey: [key, items],
+    queryKey: [...queryKey, items],
     queryFn: async ({ client }) => {
       const map = await fn(ids);
-      ids.forEach((item) => client.setQueryData([key, item], map.get(item) ?? null));
+      ids.forEach((item) => client.setQueryData([...queryKey, item], map.get(item) ?? null));
       return (Array.isArray(items) ? map : (map.get(items) ?? null)) as TQueryData;
     },
-    enabled: ids.length > 0 && (isScopedList(key) ? !!user : true),
+    enabled: ids.length > 0 && (scoped ? !!user : true),
   });
 };
 
@@ -235,23 +260,32 @@ const useToggleItemMutation = (
     fn: (item: number, value: boolean) => Promise<void>;
   },
   item: number,
-) =>
-  useMutation({
+) => {
+  const user = useUser();
+  const { queryKey } = getListScope(key, user?.username);
+  return useMutation({
     mutationFn: async (value: boolean) => await fn(item, value),
     onSuccess: (_data, value, _result, { client }) => {
       // only invalidate whole list queries when toggling on to let users
       // have the chance to undo the action, otherwise the item will disappear from the list immediately
-      if (value) client.invalidateQueries({ queryKey: [key], exact: true });
+      if (value) client.invalidateQueries({ queryKey: [...queryKey], exact: true });
       // invalidate the specific item query
-      client.invalidateQueries({ queryKey: [key, item], exact: true });
+      client.invalidateQueries({ queryKey: [...queryKey, item], exact: true });
       // invalidate batch queries that include this specific item
       client.invalidateQueries({
-        queryKey: [key],
-        predicate: ({ queryKey: [, keyParam] }) =>
-          Array.isArray(keyParam) && keyParam.includes(item),
+        queryKey: [...queryKey],
+        predicate: ({ queryKey: _queryKey }) => {
+          const keyParam = _queryKey.at(-1);
+          return (
+            _queryKey.length === queryKey.length + 1 &&
+            Array.isArray(keyParam) &&
+            keyParam.includes(item)
+          );
+        },
       });
     },
   });
+};
 
 export const useToggleReadMutation = (item: number) => {
   const repo = useRepository();

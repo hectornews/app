@@ -6,7 +6,11 @@ export const Tag = {
 } as const;
 export type Tag = (typeof Tag)[keyof typeof Tag];
 
-export type ProfileList = "favorites" | "upvoted";
+export const ProfileList = {
+  Favorites: "favorites",
+  Upvoted: "upvoted",
+} as const;
+export type ProfileList = (typeof ProfileList)[keyof typeof ProfileList];
 
 export type Vote = "up" | "un";
 
