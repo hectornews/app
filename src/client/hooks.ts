@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useIsFocused } from "@react-navigation/native";
 import {
   useInfiniteQuery as _useInfiniteQuery,
@@ -140,10 +140,21 @@ const useDebouncedOptimisticToggleMutation = (
 ) => {
   const user = useUser();
   const { queryKey } = getListScope(key, user?.username);
-  const _mutationFn = useDebouncedCallback(mutationFn, 750);
+
+  const $value = useRef<boolean>(undefined); // baseline of current value
+  const _mutationFn = useDebouncedCallback(async (value: boolean) => {
+    const current = $value.current;
+    $value.current = undefined;
+    if (value === current) return;
+    return await mutationFn(value);
+  }, 750);
+
   return useMutation({
     mutationFn: async (value: boolean) => await _mutationFn(value),
     onMutate: async (value) => {
+      if ($value.current === undefined) {
+        $value.current = !!client.getQueryData([...queryKey, item]);
+      }
       await Promise.all([
         client.cancelQueries({ queryKey: [...queryKey], exact: true }),
         client.cancelQueries({ queryKey: [...queryKey, item], exact: true }),
