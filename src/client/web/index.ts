@@ -136,21 +136,27 @@ export default class Client {
     username: string,
   ): (page: number) => Promise<Page<Comment>>;
   public listProfileListItems(list: ProfileList, tag: Tag, username: string) {
-    const url = new URL(list, BASE_URL);
-    url.searchParams.set("id", username);
-    tag === Tag.Comments && url.searchParams.set("comments", "t");
+    const base = new URL(list, BASE_URL);
+    base.searchParams.set("id", username);
+    tag === Tag.Comments && base.searchParams.set("comments", "t");
+    const urls = new Map<number, URL>([[0, base]]);
     return async (page: number) => {
-      page > 0 && url.searchParams.set("p", String(page));
+      const url = urls.get(page);
+      if (!url) throw new Error(`pagination url not found for page: ${page}`);
       const { data: html } = await this.client.get(url.toString());
       const $ = cheerio.load(html);
-      if (tag === Tag.Stories) return this.scrapeProfileListStories($);
-      if (tag === Tag.Comments) return this.scrapeProfileListComments($);
-      throw new Error(`unreachable: invalid tag: ${tag}`);
+      const morelink = $("a.morelink").attr("href");
+      if (morelink) urls.set(page + 1, new URL(morelink, url));
+      let results: Story[] | Comment[];
+      if (tag === Tag.Stories) results = this.scrapeProfileListStories($);
+      else if (tag === Tag.Comments) results = this.scrapeProfileListComments($);
+      else throw new Error(`unreachable: invalid tag: ${tag}`);
+      return { results, more: morelink !== undefined };
     };
   }
 
-  private scrapeProfileListStories($: cheerio.CheerioAPI): Page<Story> {
-    const results = $("tr.athing")
+  private scrapeProfileListStories($: cheerio.CheerioAPI): Story[] {
+    return $("tr.athing")
       .map((_, athing) => {
         const $titleline = $(athing).find(".titleline > a");
         const $subline = $(athing).next("tr").find(".subline");
@@ -166,14 +172,13 @@ export default class Client {
           points: Number($subline.find(".score").text().split(/\s/)[0] ?? ""),
           comments:
             Number($subline.find("> a:not(.hnuser)").last().text().split(/\s/)[0] ?? "") || 0,
-        };
+        } satisfies Story;
       })
       .toArray();
-    return { results, more: $("a.morelink").length > 0 };
   }
 
-  private scrapeProfileListComments($: cheerio.CheerioAPI): Page<Comment> {
-    const results = $("tr.athing")
+  private scrapeProfileListComments($: cheerio.CheerioAPI): Comment[] {
+    return $("tr.athing")
       .map((_, athing) => {
         const $td = $(athing).find("td.default");
         const $comhead = $td.find(".comhead");
@@ -197,9 +202,8 @@ export default class Client {
               ?.match(/item\?id=(\d+)/)?.[1] ?? "",
           ),
           story_title: $comhead.find(".onstory > a").attr("title") ?? "",
-        };
+        } satisfies Comment;
       })
       .toArray();
-    return { results, more: $("a.morelink").length > 0 };
   }
 }
