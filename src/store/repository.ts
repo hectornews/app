@@ -1,8 +1,15 @@
 import { useMemo } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useSQLiteContext, type SQLiteDatabase } from "expo-sqlite";
+import { useMutation, useQuery, type InfiniteData } from "@tanstack/react-query";
+import { openDatabaseAsync, useSQLiteContext, type SQLiteDatabase } from "expo-sqlite";
+import { useAtom } from "jotai";
+import { atomEffect } from "jotai-effect";
 
-import { useUser } from "./auth";
+import $client from "~/client/$client";
+import { client } from "~/client/hooks";
+import { ProfileList, Tag } from "~/client/models";
+
+import { $user, useUser } from "./auth";
+import { DATABASE_NAME } from "./storage/database";
 
 const DEFAULT_LIMIT = 15;
 
@@ -29,6 +36,11 @@ export type ListKey = (typeof ListKey)[keyof typeof ListKey];
 const SCOPED_LIST_KEYS = [ListKey.Favorites, ListKey.Upvotes] as const;
 type ScopedListKey = (typeof SCOPED_LIST_KEYS)[number];
 const SCOPED_LIST_KEY_SET: ReadonlySet<ListKey> = new Set(SCOPED_LIST_KEYS);
+
+const ProfileListKey = {
+  [ProfileList.Favorites]: ListKey.Favorites,
+  [ProfileList.Upvoted]: ListKey.Upvotes,
+} as const satisfies Record<ProfileList, ScopedListKey>;
 
 type ListScope =
   | { scoped: false; owner: null; queryKey: readonly ["repository", string] }
@@ -181,6 +193,46 @@ export default class Repository {
       );
     }
   };
+
+  public async syncProfileList(list: ProfileList, items: number[]): Promise<void> {
+    const BATCH_SIZE = 100;
+
+    const key = ProfileListKey[list];
+    const { owner } = getListScope(key, this.user);
+
+    await this.db.withExclusiveTransactionAsync(async (tx) => {
+      await tx.runAsync(`CREATE TEMP TABLE IF NOT EXISTS sync_${key} (item INTEGER PRIMARY KEY);`);
+
+      for (let offset = 0; offset < items.length; offset += BATCH_SIZE) {
+        const batch = items.slice(offset, offset + BATCH_SIZE);
+        const values = batch.map((_, i) => `($${i + 1})`).join(", ");
+        await tx.runAsync(
+          `INSERT OR REPLACE INTO sync_${key} (item) VALUES ${values};`,
+          Object.fromEntries(batch.map((item, i) => [`$${i + 1}`, item])),
+        );
+      }
+
+      await tx.runAsync(
+        `DELETE FROM ${key} WHERE owner = $owner
+        AND item NOT IN (SELECT item FROM sync_${key});`,
+        { $owner: owner },
+      );
+      if (list === ProfileList.Upvoted) {
+        await tx.runAsync(
+          `INSERT OR IGNORE INTO ${key} (item, timestamp, owner)
+          SELECT item, NULL, $owner FROM sync_${key};`,
+          { $owner: owner },
+        );
+      } else {
+        await tx.runAsync(
+          `INSERT OR IGNORE INTO ${key} (item, owner)
+          SELECT item, $owner FROM sync_${key};`,
+          { $owner: owner },
+        );
+      }
+      await tx.runAsync(`DROP TABLE sync_${key};`);
+    });
+  }
 }
 
 export const useRepository = () => {
@@ -296,3 +348,55 @@ export const useToggleBookmarkMutation = (item: number) => {
   const repo = useRepository();
   return useToggleItemMutation({ key: ListKey.Bookmarks, fn: repo.toggleBookmark }, item);
 };
+
+const $syncProfileLists = atomEffect((get) => {
+  const user = get($user);
+  if (!user) return;
+
+  const fetchProfileListIds = async (list: ProfileList): Promise<Set<number>> => {
+    const [stories, comments] = await Promise.all(
+      [Tag.Stories, Tag.Comments].map(async (tag) => {
+        const ids = new Set<number>();
+        const next = $client.listProfileListItems(list, tag, user.username);
+        let page = 0;
+        let more = true;
+        while (more) {
+          const response = await next(page++);
+          response.results.forEach((item) => ids.add(item.id));
+          // pre-populate the query cache because why waste the opportunity
+          client.setQueryData(
+            [list, { tag, username: user.username }],
+            (data: InfiniteData<typeof response, number>) =>
+              ({
+                ...data,
+                pages: [...(data?.pages ?? []), response],
+                pageParams: [...(data?.pageParams ?? []), page],
+              }) satisfies InfiniteData<typeof response, number>,
+          );
+          more = response.more;
+        }
+        return ids;
+      }),
+    );
+    return new Set([...stories, ...comments]);
+  };
+
+  (async () => {
+    const db = await openDatabaseAsync(DATABASE_NAME);
+    const repo = new Repository(db, user.username);
+
+    const [upvoted, favorites] = await Promise.all([
+      fetchProfileListIds(ProfileList.Upvoted),
+      fetchProfileListIds(ProfileList.Favorites),
+    ]);
+    // execute sequentially to avoid deadlocks on the database transaction
+    for (const [list, ids] of Object.entries({
+      [ProfileList.Upvoted]: upvoted,
+      [ProfileList.Favorites]: favorites,
+    })) {
+      await repo.syncProfileList(list as ProfileList, [...ids]);
+    }
+  })();
+});
+
+export const useSyncProfileListsEffect = () => useAtom($syncProfileLists);

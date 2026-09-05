@@ -13,6 +13,7 @@ import { client } from "~/client/hooks";
 import Drawer from "~/components/Drawer";
 import type { RootStackParamList } from "~/navigation";
 import { useCheckCookieExpiryEffect } from "~/store/auth";
+import { useSyncProfileListsEffect } from "~/store/repository";
 import { DATABASE_NAME, migrateDatabase } from "~/store/storage/database";
 import { useNavigationTheme } from "~/utils";
 
@@ -28,6 +29,8 @@ export default function RootLayout() {
   // TODO: control splash screen hiding after initialization is complete
 
   useCheckCookieExpiryEffect();
+
+  useSyncProfileListsEffect();
 
   const theme = useNavigationTheme();
 
