@@ -231,7 +231,7 @@ export const useOptionalAtomValue = <T>(config: Atom<T> | undefined, initialValu
 };
 
 export const useCurrentTime = (refresh: number = 750) => {
-  const [time, setTime] = useState(0);
+  const [time, setTime] = useState(() => Date.now());
 
   useEffect(() => {
     const interval = setInterval(() => setTime(Date.now()), refresh);
