@@ -271,11 +271,11 @@ export const useFeedItemsQuery = (feed?: Feed | "discover"): ListQueryResult<Fee
   };
 };
 
-export const useSearchQuery = (params: Search.Params) =>
-  useInfiniteQuery({
+export const useSearchQuery = (params: Search.Params) => {
+  const next = useMemo(() => $client.search(params), [params]);
+  return useInfiniteQuery({
     queryKey: ["search", params],
     queryFn: async ({ pageParam }) => {
-      const next = $client.search(params);
       const response = await next(pageParam);
       clientBatchSetQueryData(response.results);
       return response;
@@ -285,12 +285,14 @@ export const useSearchQuery = (params: Search.Params) =>
       lastPageParam + 1 < lastPage.pages ? lastPageParam + 1 : undefined,
     select: (data) => data.pages.flatMap((page) => page.results),
   });
+};
 
-export const useSubmissionsQuery = (tag: Tag, username: string) =>
-  useInfiniteQuery({
-    queryKey: ["submissions", { username, tag }],
+export const useSubmissionsQuery = (params: { tag: Tag; username: string }, enabled?: boolean) => {
+  const { tag, username } = params;
+  const next = useMemo(() => $client.listSubmissionItems(tag, username), [tag, username]);
+  return useInfiniteQuery({
+    queryKey: ["submissions", params],
     queryFn: async ({ pageParam }) => {
-      const next = $client.listSubmissionItems(tag, username);
       const response = await next(pageParam);
       clientBatchSetQueryData(response.results);
       return response;
@@ -299,8 +301,9 @@ export const useSubmissionsQuery = (tag: Tag, username: string) =>
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPageParam + 1 < lastPage.pages ? lastPageParam + 1 : undefined,
     select: (data) => data.pages.flatMap((page) => page.results),
-    enabled: username !== "",
+    enabled,
   });
+};
 
 export const useItemQuery = <T extends Item>(schema: z.ZodType<T>, id?: number) => {
   const isFocused = useIsFocused();

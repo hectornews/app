@@ -35,7 +35,7 @@ const List = React.memo(function List({
   profile: Profile;
   active: boolean;
 }) {
-  const query = useSubmissionsQuery(tag, profile.id);
+  const query = useSubmissionsQuery({ tag, username: profile.id }, active);
   const { data: items = [] } = query;
 
   const ref = useRef<FlashListRef<Item>>(null);

@@ -37,8 +37,6 @@ export default class Client {
     params.author && tags.push(`author_${params.author}`);
     url.searchParams.set("tags", tags.join(","));
     params.query && url.searchParams.set("query", params.query);
-    // params.attributes &&
-    //   url.searchParams.set("restrictSearchableAttributes", params.attributes.join(","));
     params.range > 0 &&
       url.searchParams.set(
         "numericFilters",
@@ -47,13 +45,10 @@ export default class Client {
     return async (page: number) => {
       page > 0 && url.searchParams.set("page", page.toString());
       const data = await this.fetch(url.toString());
-      if (params.tag === Search.Tag.Story) {
-        return Search.Response(z.union([Search.Story, Search.Poll])).parse(data);
-      }
-      if (params.tag === Search.Tag.Comment) {
-        return Search.Response(Search.Comment).parse(data);
-      }
-      throw new Error(`unreachable: invalid tag: ${params.tag}`);
+      let schema: z.ZodType<Search.Result> = Search.Result;
+      if (params.tag === Search.Tag.Story) schema = z.union([Search.Story, Search.Poll]);
+      if (params.tag === Search.Tag.Comment) schema = Search.Comment;
+      return Search.Response(schema).parse(data);
     };
   }
 }

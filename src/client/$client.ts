@@ -3,8 +3,8 @@ import type * as z from "zod";
 
 import * as Algolia from "./algolia";
 import * as Firebase from "./firebase";
-import type { Feed, Item, Profile, ProfileList, Submission, Vote } from "./models";
-import { Comment, FeedItem, Search, Story, Tag } from "./models";
+import type { Feed, Profile, ProfileList, Submission, Vote } from "./models";
+import { Comment, FeedItem, Item, Search, Story, Tag } from "./models";
 import { flattenChildren } from "./utils";
 import * as Web from "./web";
 
@@ -71,13 +71,11 @@ export class Client {
     return mapComments(flatten, ordered);
   }
 
-  public search(
-    params:
-      | (Search.Params & { tag: typeof Search.Tag.Story })
-      | (Search.Params & { tag: typeof Search.Tag.Comment }),
-  ) {
+  public search(params: Search.Params) {
     const next = Client.algolia.search(params as never);
-    const schema = params.tag === Search.Tag.Story ? Story : Comment;
+    let schema: z.ZodType<Item> = Item;
+    if (params.tag === Search.Tag.Story) schema = Story;
+    if (params.tag === Search.Tag.Comment) schema = Comment;
     return async (page: number) => {
       const response = await next(page);
       return {

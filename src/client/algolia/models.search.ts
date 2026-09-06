@@ -27,13 +27,6 @@ export const Tag = {
 } as const;
 export type Tag = (typeof Tag)[keyof typeof Tag];
 
-// export const Attribute = {
-//   Title: "title",
-//   Author: "author",
-//   URL: "url",
-// } as const;
-// export type Attribute = (typeof Attribute)[keyof typeof Attribute];
-
 export const DateRange = {
   All: 0,
   Day: 86_400_000,
