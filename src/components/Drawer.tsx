@@ -141,7 +141,7 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
   const user = useUser();
   const openLink = useOpenLink();
 
-  const { data: profile } = useProfileQuery(user?.username ?? "");
+  const { data: profile } = useProfileQuery(user?.username);
 
   const colors = useColorVariables();
 

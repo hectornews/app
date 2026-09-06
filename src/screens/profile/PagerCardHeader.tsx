@@ -8,17 +8,14 @@ import Animated, {
 } from "react-native-reanimated";
 import { atom, useAtom, type Atom } from "jotai";
 
-import { Tag } from "~/client/models";
+import { type Profile } from "~/client/models";
 import Pager, { type PagerHandle } from "~/components/Pager";
+import { useUser } from "~/store/auth";
 
 import { type ListHandle } from "./List";
+import { TabList } from "./tablist";
 
-const MemoizedPagerHeader = React.memo<typeof Pager.Header<Tag>>(Pager.Header);
-
-const TAG_LABELS = {
-  [Tag.Stories]: "Stories",
-  [Tag.Comments]: "Comments",
-};
+const MemoizedPagerHeader = React.memo<typeof Pager.Header<TabList>>(Pager.Header);
 
 export type PagerCardHeaderHandle = {
   $cardHeight: Atom<number>;
@@ -30,21 +27,25 @@ export default function PagerCardHeader({
   ref: $header,
   $pager,
   $lists,
-  value,
-  onValueChange,
+  profile,
+  tablist,
+  onListChange,
 }: {
   children: ReactNode;
   ref: React.Ref<PagerCardHeaderHandle>;
   $pager: React.RefObject<PagerHandle | null>;
-  $lists: React.RefObject<Record<Tag, ListHandle | null>>;
-  value: Tag;
-  onValueChange: (index: number, value: Tag) => void;
+  $lists: React.RefObject<Record<TabList, ListHandle | null>>;
+  profile: Profile;
+  tablist: TabList;
+  onListChange: (index: number, value: TabList) => void;
 }) {
+  const user = useUser();
+
   const $cardHeight = atom(0);
   const [cardHeight, setCardHeight] = useAtom($cardHeight);
   const height = cardHeight + Pager.Header.HEIGHT;
 
-  const list = $lists.current[value];
+  const list = $lists.current[tablist];
 
   const deltaY = useSharedValue(0);
 
@@ -54,9 +55,9 @@ export default function PagerCardHeader({
   }));
 
   useAnimatedReaction(
-    () => ({ tag: value, offsetY: list?.offsetY.get() ?? 0 }),
+    () => ({ tablist, offsetY: list?.offsetY.get() ?? 0 }),
     (current, previous) => {
-      if (previous?.tag !== current.tag) return;
+      if (previous?.tablist !== current.tablist) return;
       const diff = current.offsetY - previous.offsetY; // diff > 0 means scrolling down
       if (diff > 0 || current.offsetY + height < cardHeight) {
         deltaY.set(clamp(deltaY.get() + diff, 0, cardHeight));
@@ -84,12 +85,13 @@ export default function PagerCardHeader({
       <Animated.View
         style={pagerHeaderStyle}
         className="bg-surface-primary border-b-hairline border-b-outline absolute right-0 left-0 z-20">
-        <MemoizedPagerHeader
-          ref={$pager}
-          labels={TAG_LABELS}
-          value={value}
-          onValueChange={onValueChange}
-        />
+        <MemoizedPagerHeader ref={$pager} value={tablist} onValueChange={onListChange}>
+          <Pager.Header.Button label="Submissions" value={TabList.Submissions} />
+          <Pager.Header.Button label="Favorites" value={TabList.Favorites} />
+          {user?.username === profile.id && (
+            <Pager.Header.Button label="Upvotes" value={TabList.Upvoted} />
+          )}
+        </MemoizedPagerHeader>
       </Animated.View>
     </>
   );

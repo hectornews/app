@@ -2,7 +2,6 @@ import React, { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { useProfileQuery } from "~/client/hooks";
-import { Tag } from "~/client/models";
 import { QueryState } from "~/components/";
 import Pager, { type PagerHandle } from "~/components/Pager";
 import { useUser } from "~/store/auth";
@@ -14,8 +13,7 @@ import PagerCardHeader, { type PagerCardHeaderHandle } from "./PagerCardHeader";
 import ProfileCard from "./ProfileCard";
 import StackHeader from "./StackHeader";
 import TabHeader from "./TabHeader";
-
-const TAGS = [Tag.Stories, Tag.Comments] as const;
+import { TabList, useTabLists } from "./tablist";
 
 const MemoizedPager = React.memo(Pager);
 
@@ -27,14 +25,16 @@ export default function ProfileScreen({ username }: { username?: string }) {
 
   const $header = useRef<PagerCardHeaderHandle>(null);
   const $pager = useRef<PagerHandle>(null);
-  const $lists = useRef<Record<Tag, ListHandle | null>>({
-    [Tag.Stories]: null,
-    [Tag.Comments]: null,
+  const $lists = useRef<Record<TabList, ListHandle | null>>({
+    [TabList.Submissions]: null,
+    [TabList.Favorites]: null,
+    [TabList.Upvoted]: null,
   });
 
-  const [tag, setTag] = useState<Tag>(Tag.Stories);
+  const tablists = useTabLists(profile);
+  const [tablist, setTabList] = useState<TabList>(TabList.Submissions);
 
-  const handleTagChange = (index: number) => {
+  const handleListChange = (index: number) => {
     const ref = $pager.current?.getPagerView();
     ref?.setPage(index);
   };
@@ -45,19 +45,19 @@ export default function ProfileScreen({ username }: { username?: string }) {
 
   const memoizedLists = useMemo(
     () =>
-      TAGS.map((t) => (
+      tablists.map((l) => (
         <List
-          key={t}
+          key={l}
           ref={(ref) => {
-            $lists.current[t] = ref;
+            $lists.current[l] = ref;
           }}
           $header={$header}
-          tag={t}
+          list={l}
           profile={profile!}
-          active={t === tag}
+          active={l === tablist}
         />
       )),
-    [profile, tag],
+    [tablists, tablist, profile],
   );
 
   if (!username && !user) return <LoginCard />;
@@ -69,15 +69,16 @@ export default function ProfileScreen({ username }: { username?: string }) {
         ref={$header}
         $pager={$pager}
         $lists={$lists}
-        value={tag}
-        onValueChange={handleTagChange}>
+        profile={profile}
+        tablist={tablist}
+        onListChange={handleListChange}>
         <ProfileCard profile={profile} />
       </PagerCardHeader>
       <MemoizedPager
         ref={$pager}
         style={{ flex: 1 }}
         onPageSelected={({ nativeEvent: { position } }) => {
-          setTag(TAGS[position]);
+          setTabList(tablists[position]);
         }}>
         {memoizedLists}
       </MemoizedPager>

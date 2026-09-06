@@ -8,12 +8,13 @@ import Animated, {
 import { runOnJS } from "react-native-worklets";
 import { type FlashListRef } from "@shopify/flash-list";
 
-import { useSubmissionsQuery } from "~/client/hooks";
-import type { Item, Profile, Tag } from "~/client/models";
+import { useProfileListItemsQuery, useSubmissionsQuery } from "~/client/hooks";
+import { Tag, type Item, type Profile, type ProfileList } from "~/client/models";
 import { ItemList, Pager } from "~/components";
 import { useOptionalAtomValue } from "~/utils";
 
 import { type PagerCardHeaderHandle } from "./PagerCardHeader";
+import { TabList } from "./tablist";
 
 export type ListHandle = {
   offsetY: SharedValue<number>;
@@ -25,18 +26,27 @@ const AnimatedItemList = Animated.createAnimatedComponent(ItemList);
 const List = React.memo(function List({
   ref: $list,
   $header,
-  tag,
+  list,
   profile,
   active,
 }: {
   ref: React.Ref<ListHandle>;
   $header: React.RefObject<PagerCardHeaderHandle | null>;
-  tag: Tag;
+  list: TabList;
   profile: Profile;
   active: boolean;
 }) {
-  const query = useSubmissionsQuery({ tag, username: profile.id }, active);
-  const { data: items = [] } = query;
+  const querySubmissions = useSubmissionsQuery(
+    { tag: Tag.Stories, username: profile.id },
+    active && list === TabList.Submissions,
+  );
+  const queryProfileList = useProfileListItemsQuery(
+    { list: list as ProfileList, tag: Tag.Stories, username: profile.id },
+    active && list !== TabList.Submissions,
+  );
+
+  const { data: items = [], ...query } =
+    list === TabList.Submissions ? querySubmissions : queryProfileList;
 
   const ref = useRef<FlashListRef<Item>>(null);
   const header = $header.current;
