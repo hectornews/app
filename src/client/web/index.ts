@@ -161,12 +161,12 @@ export default class Client {
         const $titleline = $(athing).find(".titleline > a");
         const $subline = $(athing).next("tr").find(".subline");
         const url = new URL($titleline.attr("href") ?? "", BASE_URL);
-        const timestamp = Number($subline.find(".age").attr("title")?.split(/\s/)[1] ?? "");
+        const datetime = $subline.find(".age").attr("title") ?? "";
         return {
           type: "story" as const,
           id: Number($(athing).attr("id") ?? ""),
           author: $subline.find(".hnuser").text(),
-          created_at: new Date(timestamp * 1000).toISOString(),
+          created_at: new Date(datetime).toISOString(),
           title: $titleline.text(),
           url: isInternalLink(url) ? undefined : url.toString(),
           points: Number($subline.find(".score").text().split(/\s/)[0] ?? ""),
@@ -182,7 +182,7 @@ export default class Client {
       .map((_, athing) => {
         const $td = $(athing).find("td.default");
         const $comhead = $td.find(".comhead");
-        const timestamp = Number($comhead.find(".age").attr("title")?.split(/\s/)[1] ?? "");
+        const datetime = $comhead.find(".age").attr("title") ?? "";
         return {
           type: "comment" as const,
           id: Number($(athing).attr("id") ?? ""),
@@ -193,7 +193,7 @@ export default class Client {
               ?.match(/item\?id=(\d+)/)?.[1] ?? "",
           ),
           author: $comhead.find(".hnuser").text(),
-          created_at: new Date(timestamp * 1000).toISOString(),
+          created_at: new Date(datetime).toISOString(),
           text: $td.find(".commtext").html() ?? "",
           story_id: Number(
             $comhead
