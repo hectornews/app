@@ -95,7 +95,7 @@ const ItemListComment = React.memo(function ItemListComment({
           )}
         </Touchable>
       </View>
-      <TextView>{comment.text}</TextView>
+      <TextView numberOfLines={4}>{comment.text}</TextView>
     </Touchable>
   );
 });

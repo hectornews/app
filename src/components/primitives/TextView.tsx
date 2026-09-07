@@ -18,13 +18,13 @@ export default function TextView({
   id,
   linking = true,
   enhanced,
-  numberOfParagraphs = 0,
+  numberOfLines,
   children: html,
 }: {
   id?: number;
   linking?: boolean;
   enhanced?: boolean;
-  numberOfParagraphs?: number;
+  numberOfLines?: number;
   children: string;
 }) {
   const pushItem = usePushItem();
@@ -78,18 +78,31 @@ export default function TextView({
   // split paragraphs by <p> and </pre> tags
   // make <pre> act like <p>, also without closing tag
   const parapgraphs = html.split(PARAGRAPH_SPLIT_REGEXP).filter(Boolean);
-  let numberOfParagraphsShown = 0;
+
+  if (numberOfLines) {
+    return (
+      <Text
+        className="text-on-surface-primary text-base"
+        numberOfLines={numberOfLines}
+        style={{ lineHeight: settings[SettingsKey.CommentLineSpacing] * BASE_REM }}>
+        {parapgraphs.map((p, i) => {
+          const document = parseDocument(p.trim());
+          if (document.children.length === 0) return null;
+          return (
+            <Text key={id ? `${id}-${i}` : i}>
+              {i > 0 && "\n"}
+              {document.children.map((c, j) => renderChildNode(c, j))}
+            </Text>
+          );
+        })}
+      </Text>
+    );
+  }
 
   return (
     <View style={{ gap: settings[SettingsKey.CommentParagraphSpacing] }}>
       {parapgraphs.map((p, i) => {
-        if (numberOfParagraphs > 0 && numberOfParagraphsShown >= numberOfParagraphs) {
-          return null; // skip rendering if we reached the limit
-        }
-
-        const _quoted = p.match(QUOTE_REGEXP);
-        if (!_quoted) numberOfParagraphsShown++;
-        const quoted = _enhanced && _quoted;
+        const quoted = _enhanced && p.match(QUOTE_REGEXP);
         if (quoted) p = p.replace(QUOTE_REGEXP, "$1$<x>$3");
 
         const document = parseDocument(p.trim());
@@ -105,13 +118,6 @@ export default function TextView({
             )}
             style={{ lineHeight: settings[SettingsKey.CommentLineSpacing] * BASE_REM }}>
             {document.children.map((c, i) => renderChildNode(c, i))}
-            {numberOfParagraphs > 0 &&
-              numberOfParagraphsShown === numberOfParagraphs &&
-              parapgraphs.length > i + 1 && (
-                <Text className="text-on-surface-ghost pl-5 text-sm">
-                  {`    [+${parapgraphs.length - (i + 1)} para${parapgraphs.length - (i + 1) === 1 ? "" : "s"}.]`}
-                </Text>
-              )}
           </Text>
         );
 
