@@ -1,11 +1,13 @@
 import "#/global.css";
 import "~/global";
 
+import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaListener } from "react-native-safe-area-context";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { QueryClientProvider } from "@tanstack/react-query";
+import * as SplashScreen from "expo-splash-screen";
 import { SQLiteProvider } from "expo-sqlite";
 import { Uniwind } from "uniwind";
 
@@ -24,10 +26,14 @@ import SettingsScreen from "./settings";
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
-export default function RootLayout() {
-  // TODO: control splash screen hiding after initialization is complete
+SplashScreen.preventAutoHideAsync();
 
-  useSyncProfileListsEffect();
+export default function RootLayout() {
+  const synced = useSyncProfileListsEffect();
+
+  useEffect(() => {
+    if (synced) SplashScreen.hideAsync();
+  }, [synced]);
 
   const theme = useNavigationTheme();
 

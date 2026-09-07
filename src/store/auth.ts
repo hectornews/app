@@ -16,18 +16,23 @@ const StorageKey = {
 type StorageKey = (typeof StorageKey)[keyof typeof StorageKey];
 
 const $cookie = withAtomEffect(
-  atomWithStorage<Cookie | null>(StorageKey.Cookie, null, {
-    getItem: (key) => {
-      const value = $mmkv.getString(key);
-      if (!value) return null;
-      return JSON.parse(value);
+  atomWithStorage<Cookie | null>(
+    StorageKey.Cookie,
+    null,
+    {
+      getItem: (key) => {
+        const value = $mmkv.getString(key);
+        if (!value) return null;
+        return JSON.parse(value);
+      },
+      setItem: (key, value) => {
+        if (!value) return $mmkv.remove(key);
+        $mmkv.set(key, JSON.stringify(value));
+      },
+      removeItem: (key) => $mmkv.remove(key),
     },
-    setItem: (key, value) => {
-      if (!value) return $mmkv.remove(key);
-      $mmkv.set(key, JSON.stringify(value));
-    },
-    removeItem: (key) => $mmkv.remove(key),
-  }),
+    { getOnInit: true },
+  ),
   (get, set) => {
     const cookie = get($cookie);
     if (!cookie || !cookie.expires) return;

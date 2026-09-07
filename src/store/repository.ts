@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useMutation, useQuery, type InfiniteData } from "@tanstack/react-query";
 import { openDatabaseAsync, useSQLiteContext, type SQLiteDatabase } from "expo-sqlite";
-import { useAtom } from "jotai";
-import { atomEffect } from "jotai-effect";
+import { atom, useAtomValue } from "jotai";
+import { withAtomEffect } from "jotai-effect";
 
 import $client from "~/client/$client";
 import { ProfileList, Tag } from "~/client/models";
@@ -349,9 +349,9 @@ export const useToggleBookmarkMutation = (item: number) => {
   return useToggleItemMutation({ key: ListKey.Bookmarks, fn: repo.toggleBookmark }, item);
 };
 
-const $syncProfileLists = atomEffect((get) => {
+const $syncProfileLists = withAtomEffect(atom(false), (get, set) => {
   const user = get($user);
-  if (!user) return;
+  if (!user) return void set($syncProfileLists, true);
 
   const fetchProfileListIds = async (list: ProfileList): Promise<Set<number>> => {
     const [stories, comments] = await Promise.all(
@@ -382,21 +382,25 @@ const $syncProfileLists = atomEffect((get) => {
   };
 
   (async () => {
-    const db = await openDatabaseAsync(DATABASE_NAME);
-    const repo = new Repository(db, user.username);
+    try {
+      const db = await openDatabaseAsync(DATABASE_NAME);
+      const repo = new Repository(db, user.username);
 
-    const [upvoted, favorites] = await Promise.all([
-      fetchProfileListIds(ProfileList.Upvoted),
-      fetchProfileListIds(ProfileList.Favorites),
-    ]);
-    // execute sequentially to avoid deadlocks on the database transaction
-    for (const [list, ids] of Object.entries({
-      [ProfileList.Upvoted]: upvoted,
-      [ProfileList.Favorites]: favorites,
-    })) {
-      await repo.syncProfileList(list as ProfileList, [...ids]);
+      const [upvoted, favorites] = await Promise.all([
+        fetchProfileListIds(ProfileList.Upvoted),
+        fetchProfileListIds(ProfileList.Favorites),
+      ]);
+      // execute sequentially to avoid deadlocks on the database transaction
+      for (const [list, ids] of Object.entries({
+        [ProfileList.Upvoted]: upvoted,
+        [ProfileList.Favorites]: favorites,
+      })) {
+        await repo.syncProfileList(list as ProfileList, [...ids]);
+      }
+    } finally {
+      set($syncProfileLists, true);
     }
   })();
 });
 
-export const useSyncProfileListsEffect = () => useAtom($syncProfileLists);
+export const useSyncProfileListsEffect = () => useAtomValue($syncProfileLists);
