@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { Text } from "react-native";
 import type { FlashListRef } from "@shopify/flash-list";
 
 import { useBookmarkListItemsQuery, useReadListItemsQuery } from "~/client/hooks";
@@ -57,11 +56,6 @@ function BookmarksList({
       ref={ref}
       query={query}
       items={searchedItems}
-      ListHeaderComponent={
-        filter === Filter.Unread || search ? (
-          <Counter shown={searchedItems.length} total={filteredItems.length} />
-        ) : undefined
-      }
       extraItemProps={() => ({ hideBookmark: true })}
     />
   );
@@ -78,16 +72,7 @@ function HistoryList({ ref, search }: { ref: React.Ref<ListRef>; search: string 
       ref={ref}
       query={query}
       items={searchedItems}
-      ListHeaderComponent={
-        search ? <Counter shown={searchedItems.length} total={allItems.length} /> : undefined
-      }
       extraItemProps={() => ({ dimRead: false })}
     />
   );
 }
-
-const Counter = ({ shown, total }: { shown: number; total: number }) => (
-  <Text className="text-on-surface-ghost my-2.5 mr-4 text-center text-xs">
-    {`— showing ${shown} of ${total} items —`}
-  </Text>
-);
