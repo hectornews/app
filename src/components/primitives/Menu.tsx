@@ -12,14 +12,14 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import { GlassView, isGlassEffectAPIAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
-import { type LucideIcon } from "lucide-react-native";
+import { CheckIcon, type LucideIcon } from "lucide-react-native";
 import { withUniwind } from "uniwind";
 
 import { useColorVariables } from "~/utils";
 
 import Touchable from "./Touchable";
 
-const MENU_MIN_WIDTH = 160;
+const MENU_MIN_WIDTH = 120;
 const MENU_TRIGGER_GAP = -4;
 const SCREEN_PADDING = 8;
 const ANIMATION_DURATION = 150;
@@ -207,6 +207,7 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
 export type MenuItemProps = {
   Icon?: LucideIcon;
   label: string;
+  checked?: boolean;
   disabled?: boolean;
   deferred?: boolean;
   destructive?: boolean;
@@ -216,6 +217,7 @@ export type MenuItemProps = {
 Menu.Item = function MenuItem({
   Icon,
   label,
+  checked,
   disabled = false,
   deferred = false,
   destructive = false,
@@ -250,20 +252,31 @@ Menu.Item = function MenuItem({
       accessibilityRole="menuitem"
       accessibilityState={{ disabled }}
       animationDuration={{ in: 200, out: 250 }}
-      className="flex-row items-center gap-2.5 rounded-lg p-2.5">
-      <View className={cn("size-4 items-center justify-center", disabled && "opacity-50")}>
-        {Icon && (
-          <Icon size={16} color={destructive ? colors.iconDestructive : colors.primaryOnSurface} />
-        )}
+      className="flex-row items-center gap-4 rounded-lg p-2.5">
+      <View className="flex-row items-center gap-2.5">
+        <View className={cn("size-4 items-center justify-center", disabled && "opacity-50")}>
+          {Icon && (
+            <Icon
+              size={18}
+              color={destructive ? colors.iconDestructive : colors.primaryOnSurface}
+            />
+          )}
+        </View>
+        <Text
+          className={cn(
+            "text-base",
+            destructive ? "text-red-500" : "text-on-surface-primary",
+            disabled && "opacity-50",
+          )}>
+          {label}
+        </Text>
       </View>
-      <Text
-        className={cn(
-          "text-base",
-          destructive ? "text-red-500" : "text-on-surface-primary",
-          disabled && "opacity-50",
-        )}>
-        {label}
-      </Text>
+      {checked !== undefined && (
+        <View
+          className={cn("ml-auto size-4 items-center justify-center", disabled && "opacity-50")}>
+          {checked && <CheckIcon size={16} strokeWidth={2.5} color={colors.primaryOnSurface} />}
+        </View>
+      )}
     </Touchable>
   );
 };

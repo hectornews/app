@@ -14,8 +14,8 @@ declare global {
   }
 
   interface String {
-    titlecase: () => string;
-    camelcase: () => string;
+    toTitleCase: () => string;
+    toCamelCase: () => string;
   }
 
   import type { ClassValue } from "clsx";

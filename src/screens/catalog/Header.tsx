@@ -1,6 +1,6 @@
 import React, { useImperativeHandle, useRef } from "react";
 import { View, type TextInput } from "react-native";
-import { CalendarIcon, CheckIcon, SortDescIcon } from "lucide-react-native";
+import { CalendarIcon, SortDescIcon } from "lucide-react-native";
 
 import { Search } from "~/client/models";
 import { Menu, SearchInput, TabHeader } from "~/components";
@@ -67,7 +67,7 @@ export default function Header({
                   <Menu.Item
                     key={key}
                     label={SORT_LABELS[value]}
-                    Icon={params.sort === value ? CheckIcon : undefined}
+                    checked={params.sort === value}
                     onPress={() => onParamsChange({ ...params, sort: value })}
                   />
                 ))}
@@ -79,7 +79,7 @@ export default function Header({
                 <Menu.Item
                   key={key}
                   label={DATE_RANGE_LABELS[value]}
-                  Icon={params.range === value ? CheckIcon : undefined}
+                  checked={params.range === value}
                   onPress={() => onParamsChange({ ...params, range: value })}
                 />
               ))}

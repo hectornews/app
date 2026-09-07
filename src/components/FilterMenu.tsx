@@ -1,9 +1,14 @@
-import { CheckIcon } from "lucide-react-native";
+import { GlassesIcon, ListFilterIcon } from "lucide-react-native";
 
 import { useColorVariables } from "~/utils";
-import { Filter, FILTER_ICONS } from "~/utils/filter";
+import { Filter } from "~/utils/filter";
 
 import { Menu } from "./primitives";
+
+export const FILTER_ICONS = {
+  [Filter.All]: ListFilterIcon,
+  [Filter.Unread]: GlassesIcon,
+} as const;
 
 export default function FilterMenu({
   value,
@@ -23,8 +28,9 @@ export default function FilterMenu({
         {Object.values(Filter).map((filter) => (
           <Menu.Item
             key={filter}
-            label={filter.titlecase()}
-            Icon={filter === value ? CheckIcon : undefined}
+            Icon={FILTER_ICONS[filter]}
+            label={filter.toTitleCase()}
+            checked={filter === value}
             onPress={() => onValueChange(filter)}
           />
         ))}

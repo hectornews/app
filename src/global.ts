@@ -10,13 +10,13 @@ Number.prototype.humanize = function () {
   return `${Math.floor(n / 100000) / 10}M`;
 };
 
-String.prototype.titlecase = function () {
+String.prototype.toTitleCase = function () {
   return this.replace(/\w\S*/g, (s) => {
     return s.charAt(0).toUpperCase() + s.substring(1).toLowerCase();
   });
 };
 
-String.prototype.camelcase = function () {
+String.prototype.toCamelCase = function () {
   return this.replace(/(?:^\w|[A-Z]|\b\w)/g, (s, i) => {
     return i === 0 ? s.toLowerCase() : s.toUpperCase();
   }).replace(/\s+/g, "");

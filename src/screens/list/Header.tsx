@@ -1,8 +1,9 @@
 import { useImperativeHandle, useRef, useState } from "react";
 import { Alert, type TextInput } from "react-native";
 import {
-  CheckIcon,
+  BookmarkIcon,
   ChevronDownIcon,
+  HistoryIcon,
   MoreHorizontalIcon,
   SearchIcon,
   TrashIcon,
@@ -22,6 +23,11 @@ import { useColorVariables } from "~/utils";
 import { Filter } from "~/utils/filter";
 
 import { Tab } from "./tab";
+
+const TAB_ICONS = {
+  [Tab.Bookmarks]: BookmarkIcon,
+  [Tab.History]: HistoryIcon,
+} as const;
 
 export type HeaderHandle = {
   getInputRef: () => TextInput;
@@ -80,7 +86,7 @@ export default function Header({
             <Menu>
               <Menu.Trigger>
                 <Touchable className="flex-row items-center gap-1.5">
-                  <TabHeader.Title>{tab.titlecase()}</TabHeader.Title>
+                  <TabHeader.Title>{tab.toTitleCase()}</TabHeader.Title>
                   <ChevronDownIcon size={18} color={colors.ghostOnSurface} />
                 </Touchable>
               </Menu.Trigger>
@@ -88,8 +94,9 @@ export default function Header({
                 {Object.entries(Tab).map(([key, value]) => (
                   <Menu.Item
                     key={key}
+                    Icon={TAB_ICONS[value]}
                     label={key}
-                    Icon={tab === value ? CheckIcon : undefined}
+                    checked={tab === value}
                     onPress={() => onTabChange(value)}
                   />
                 ))}

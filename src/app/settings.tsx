@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { ScrollView, Switch, Text, View } from "react-native";
 import Slider from "@react-native-community/slider";
-import { CheckIcon, ChevronsUpDownIcon } from "lucide-react-native";
+import { ChevronsUpDownIcon } from "lucide-react-native";
 import * as z from "zod";
 
 import { Menu, StackHeader, TextView } from "~/components";
@@ -133,7 +133,7 @@ export default function SettingsScreen() {
                         <Menu>
                           <Menu.Button className="flex-row gap-1 rounded-lg px-2 py-1">
                             <Text className="text-accent text-base font-medium">
-                              {String(settings[entry.key]).titlecase()}
+                              {String(settings[entry.key]).toTitleCase()}
                             </Text>
                             <ChevronsUpDownIcon size={16} color={colors.secondaryOnSurface} />
                           </Menu.Button>
@@ -141,8 +141,8 @@ export default function SettingsScreen() {
                             {Object.entries(schema.enum).map(([key, value]) => (
                               <Menu.Item
                                 key={key}
-                                Icon={settings[entry.key] === value ? CheckIcon : undefined}
-                                label={key.titlecase()}
+                                label={key.toTitleCase()}
+                                checked={settings[entry.key] === value}
                                 onPress={() => updateSettings({ [entry.key]: value })}
                               />
                             ))}
