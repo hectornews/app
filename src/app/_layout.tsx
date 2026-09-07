@@ -9,7 +9,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { SQLiteProvider } from "expo-sqlite";
 import { Uniwind } from "uniwind";
 
-import { client } from "~/client/hooks";
+import { $queryClient } from "~/client/utils";
 import Drawer from "~/components/Drawer";
 import type { RootStackParamList } from "~/navigation";
 import { useCheckCookieExpiryEffect } from "~/store/auth";
@@ -36,7 +36,7 @@ export default function RootLayout() {
 
   return (
     <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDatabase}>
-      <QueryClientProvider client={client}>
+      <QueryClientProvider client={$queryClient}>
         <NavigationContainer theme={theme}>
           <GestureHandlerRootView>
             <SafeAreaListener onChange={({ insets }) => Uniwind.updateInsets(insets)}>

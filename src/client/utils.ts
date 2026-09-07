@@ -1,5 +1,7 @@
 import { fetch } from "react-native-nitro-fetch";
+import { QueryClient } from "@tanstack/react-query";
 import axios, { type CreateAxiosDefaults } from "axios";
+import * as z from "zod";
 
 export const BASE_URL = new URL("https://news.ycombinator.com/");
 
@@ -17,6 +19,25 @@ export const $axios = (config?: CreateAxiosDefaults) => {
   });
   return $axios;
 };
+
+export const $queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: false,
+      refetchOnMount: false,
+      refetchOnReconnect: false,
+      refetchOnWindowFocus: false,
+      staleTime: Infinity,
+      throwOnError: (error, query) => {
+        console.error(
+          `[query:${query.queryHash}]`,
+          `${error.name}: ${error instanceof z.ZodError ? z.prettifyError(error) : error.message}`,
+        );
+        return false;
+      },
+    },
+  },
+});
 
 export function countChildren<T extends { children?: T[] }>(children?: T[]): number {
   if (children === undefined) return 0;

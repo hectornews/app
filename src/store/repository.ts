@@ -5,8 +5,8 @@ import { useAtom } from "jotai";
 import { atomEffect } from "jotai-effect";
 
 import $client from "~/client/$client";
-import { client } from "~/client/hooks";
 import { ProfileList, Tag } from "~/client/models";
+import { $queryClient } from "~/client/utils";
 
 import { $user, useUser } from "./auth";
 import { DATABASE_NAME } from "./storage/database";
@@ -246,7 +246,7 @@ export const useClearReadsMutation = () => {
   return useMutation({
     mutationFn: async () => await repo.clearReads(),
     onSuccess: (_data, _variables, _result, { client }) => {
-      client.invalidateQueries({ queryKey: [ListKey.Reads] });
+      client.invalidateQueries({ queryKey: ["repository", ListKey.Reads] });
     },
   });
 };
@@ -364,7 +364,7 @@ const $syncProfileLists = atomEffect((get) => {
           const response = await next(page++);
           response.results.forEach((item) => ids.add(item.id));
           // pre-populate the query cache because why waste the opportunity
-          client.setQueryData(
+          $queryClient.setQueryData(
             [list, { tag, username: user.username }],
             (data: InfiniteData<typeof response, number>) =>
               ({

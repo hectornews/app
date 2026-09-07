@@ -4,7 +4,6 @@ import {
   useInfiniteQuery as _useInfiniteQuery,
   keepPreviousData,
   notifyManager,
-  QueryClient,
   useMutation,
   useQueries,
   useQuery,
@@ -14,7 +13,7 @@ import {
   type UseInfiniteQueryOptions,
   type UseInfiniteQueryResult,
 } from "@tanstack/react-query";
-import * as z from "zod";
+import type * as z from "zod";
 
 import { useUser } from "~/store/auth";
 import {
@@ -37,6 +36,7 @@ import {
   type Search,
   type Submission,
 } from "./models";
+import { $queryClient } from "./utils";
 
 const BATCH_SIZE = 10;
 
@@ -51,27 +51,10 @@ export type ListQueryResult<T> = {
   fetchNextPage: () => Promise<unknown>;
 };
 
-export const client = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: false,
-      refetchOnMount: false,
-      refetchOnReconnect: false,
-      refetchOnWindowFocus: false,
-      staleTime: Infinity,
-      throwOnError: (error, query) => {
-        console.error(
-          `[query:${query.queryHash}]`,
-          `${error.name}: ${error instanceof z.ZodError ? z.prettifyError(error) : error.message}`,
-        );
-        return false;
-      },
-    },
-  },
-});
-
 const clientBatchSetQueryData = <T extends { id: number }>(items: T[]) => {
-  notifyManager.batch(() => items.forEach((item) => client.setQueryData(["item", item.id], item)));
+  notifyManager.batch(() =>
+    items.forEach((item) => $queryClient.setQueryData(["item", item.id], item)),
+  );
 };
 
 export const useInfiniteQuery = <
@@ -83,14 +66,14 @@ export const useInfiniteQuery = <
 >(
   options: UseInfiniteQueryOptions<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
 ): UseInfiniteQueryResult<TData, TError> => {
-  const { refetch, ...query } = _useInfiniteQuery(options, client);
+  const { refetch, ...query } = _useInfiniteQuery(options, $queryClient);
   return {
     ...query,
     refetch: async (...args) => {
       // optimize by discarding all pages except the first one so that
       // dependent queries only refetch the first page of data instead of all pages
       // `pageParams` is reset to an empty array to avoid keeping it stale
-      client.setQueryData(options.queryKey, (data) => {
+      $queryClient.setQueryData(options.queryKey, (data) => {
         if (data === undefined) return undefined;
         const { pages } = data as InfiniteData<TData, TPageParam>;
         return { pages: pages.slice(0, 1), pageParams: [] } as any;
@@ -106,8 +89,8 @@ export const useCommentMutation = () => {
     mutationFn: async ({ id, text }: { id: number; text: string }) =>
       await $client.comment(id, text),
     onSettled: (_data, _error, { id }) => {
-      client.invalidateQueries({ queryKey: ["item", id] });
-      client.invalidateQueries({
+      $queryClient.invalidateQueries({ queryKey: ["item", id] });
+      $queryClient.invalidateQueries({
         queryKey: ["submissions", { tag: Tag.Comments, username: user?.username }],
       });
     },
@@ -119,7 +102,7 @@ export const useSubmitMutation = () => {
   return useMutation({
     mutationFn: async (sub: Submission) => await $client.submit(sub),
     onSettled: () => {
-      client.invalidateQueries({
+      $queryClient.invalidateQueries({
         queryKey: ["submissions", { tag: Tag.Stories, username: user?.username }],
       });
     },
@@ -153,12 +136,12 @@ const useDebouncedOptimisticToggleMutation = (
     mutationFn: async (value: boolean) => await _mutationFn(value),
     onMutate: async (value) => {
       if ($value.current === undefined) {
-        $value.current = !!client.getQueryData([...queryKey, item]);
+        $value.current = !!$queryClient.getQueryData([...queryKey, item]);
       }
       await Promise.all([
-        client.cancelQueries({ queryKey: [...queryKey], exact: true }),
-        client.cancelQueries({ queryKey: [...queryKey, item], exact: true }),
-        client.cancelQueries({
+        $queryClient.cancelQueries({ queryKey: [...queryKey], exact: true }),
+        $queryClient.cancelQueries({ queryKey: [...queryKey, item], exact: true }),
+        $queryClient.cancelQueries({
           queryKey: [...queryKey],
           predicate: ({ queryKey: _queryKey }) => {
             const keyParam = _queryKey.at(-1);
@@ -170,21 +153,21 @@ const useDebouncedOptimisticToggleMutation = (
           },
         }),
       ]);
-      const previous = client.getQueryData([...queryKey, item]);
-      client.setQueryData([...queryKey, item], value); // optimistic update
+      const previous = $queryClient.getQueryData([...queryKey, item]);
+      $queryClient.setQueryData([...queryKey, item], value); // optimistic update
       return { previous };
     },
     onError: (_error, _variables, onMutateResult) => {
       // rollback the optimistic update if fails
       if (onMutateResult !== undefined) {
-        client.setQueryData([...queryKey, item], onMutateResult?.previous);
+        $queryClient.setQueryData([...queryKey, item], onMutateResult?.previous);
       }
     },
     onSuccess: async (_data, value, _onMutateResult) => {
       await toggleFn(item, value);
-      client.invalidateQueries({ queryKey: [...queryKey], exact: true });
-      client.invalidateQueries({ queryKey: [...queryKey, item], exact: true });
-      client.invalidateQueries({
+      $queryClient.invalidateQueries({ queryKey: [...queryKey], exact: true });
+      $queryClient.invalidateQueries({ queryKey: [...queryKey, item], exact: true });
+      $queryClient.invalidateQueries({
         queryKey: [...queryKey],
         predicate: ({ queryKey: _queryKey }) => {
           const keyParam = _queryKey.at(-1);
@@ -388,7 +371,7 @@ const useListItemsQuery = <T extends ListItem>({
     queryFn: async ({ pageParam }) => {
       const items = await fn({ cursor: pageParam });
       notifyManager.batch(() =>
-        items.forEach((item) => client.setQueryData([...queryKey, item.item], item)),
+        items.forEach((item) => $queryClient.setQueryData([...queryKey, item.item], item)),
       );
       return items;
     },
