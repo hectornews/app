@@ -12,7 +12,6 @@ import { Uniwind } from "uniwind";
 import { $queryClient } from "~/client/utils";
 import Drawer from "~/components/Drawer";
 import type { RootStackParamList } from "~/navigation";
-import { useCheckCookieExpiryEffect } from "~/store/auth";
 import { useSyncProfileListsEffect } from "~/store/repository";
 import { DATABASE_NAME, migrateDatabase } from "~/store/storage/database";
 import { useNavigationTheme } from "~/utils";
@@ -27,8 +26,6 @@ const RootStack = createNativeStackNavigator<RootStackParamList>();
 
 export default function RootLayout() {
   // TODO: control splash screen hiding after initialization is complete
-
-  useCheckCookieExpiryEffect();
 
   useSyncProfileListsEffect();
 
