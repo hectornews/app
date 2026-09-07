@@ -20,9 +20,13 @@ const placeholder = Images.createBlankImage(265, 265, false);
 
 export type ItemListCommentProps = {
   comment: Comment;
+  hideLink?: boolean;
 };
 
-const ItemListComment = React.memo(function ItemListComment({ comment }: ItemListCommentProps) {
+const ItemListComment = React.memo(function ItemListComment({
+  comment,
+  hideLink = false,
+}: ItemListCommentProps) {
   const pushItem = usePushItem();
   const pushProfile = usePushProfile();
 
@@ -43,50 +47,54 @@ const ItemListComment = React.memo(function ItemListComment({ comment }: ItemLis
       underlayColor={colors.secondarySurface}
       animationDuration={{ in: 0, out: 250 }}
       onPress={() => pushItem({ id: comment.id })}>
-      <View className="flex-row items-center gap-2.5">
-        <Touchable
-          hitSlop={{
-            top: 14,
-            bottom: 14,
-            left: 14,
-            right: 10,
-          }}
-          activeOpacity={0.75}
-          onPress={() => pushProfile(comment.author)}>
-          <Text className="text-on-surface-primary text-base font-medium">{comment.author}</Text>
-        </Touchable>
-        <Text className="text-on-surface-ghost text-sm font-medium">
-          {moment(comment.created_at).fromNow()}
-        </Text>
-      </View>
-      <Touchable
-        className={cn(
-          "border-outline flex-row justify-between gap-1 border",
-          showThumbnail ? "rounded-l-xl" : "rounded-xl",
-        )}
-        defaultUnderlayOpacity={0}
-        activeUnderlayOpacity={1}
-        underlayColor={colors.secondarySurface}
-        onPress={() => pushItem({ id: comment.story_id })}>
-        <View className="shrink gap-1 px-4 py-2.5">
-          <Text className="text-on-surface-ghost text-xs font-medium" numberOfLines={1}>
-            {url ? url.hostname : BASE_URL.hostname}
-          </Text>
-          <Text
-            numberOfLines={2}
-            onPress={() => pushItem({ id: comment.story_id })}
-            className="text-on-surface-secondary font-display text-base font-medium">
-            {comment.story_title ?? ""}
+      <View className="gap-2.5">
+        <View className="flex-row items-center gap-2.5">
+          <Touchable
+            hitSlop={{
+              top: 14,
+              bottom: 14,
+              left: 14,
+              right: 10,
+            }}
+            activeOpacity={0.75}
+            onPress={() => pushProfile(comment.author)}>
+            <Text className="text-on-surface-primary text-base font-medium">{comment.author}</Text>
+          </Touchable>
+          <Text className="text-on-surface-ghost text-sm font-medium">
+            {moment(comment.created_at).fromNow()}
           </Text>
         </View>
-        {showThumbnail && (
-          <NitroImage
-            image={thumbloader!}
-            recyclingKey={comment.story_id.toString()}
-            className="aspect-square w-1/4 bg-cover"
-          />
-        )}
-      </Touchable>
+        <Touchable
+          className={cn(
+            "flex-row justify-between gap-1",
+            "light:border-on-surface-ghost/25 dark:border-on-surface-ghost/75 border-l-2",
+          )}
+          defaultUnderlayOpacity={0}
+          activeUnderlayOpacity={1}
+          underlayColor={colors.secondarySurface}
+          onPress={() => pushItem({ id: comment.story_id })}>
+          <View className="shrink gap-1 px-4 py-2">
+            {!hideLink && (
+              <Text className="text-on-surface-ghost text-xs font-medium" numberOfLines={1}>
+                {url ? url.hostname : BASE_URL.hostname}
+              </Text>
+            )}
+            <Text
+              numberOfLines={2}
+              onPress={() => pushItem({ id: comment.story_id })}
+              className="text-on-surface-primary font-display text-base font-medium">
+              {comment.story_title ?? ""}
+            </Text>
+          </View>
+          {showThumbnail && (
+            <NitroImage
+              image={thumbloader!}
+              recyclingKey={comment.story_id.toString()}
+              className="aspect-square w-1/4 bg-cover"
+            />
+          )}
+        </Touchable>
+      </View>
       <TextView>{comment.text}</TextView>
     </Touchable>
   );

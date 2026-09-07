@@ -93,6 +93,7 @@ const List = React.memo(function List({
       onScroll={handleAnimatedScroll}
       contentInset={{ top: headerHeight }}
       initialScrollIndexParams={{ viewOffset: -headerHeight }}
+      extraItemProps={tag === Tag.Comments ? () => ({ hideLink: true }) : undefined}
     />
   );
 });
