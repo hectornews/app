@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { useProfileQuery } from "~/client/hooks";
+import { Tag } from "~/client/models";
 import { QueryState } from "~/components/";
 import Pager, { type PagerHandle } from "~/components/Pager";
 import { useUser } from "~/store/auth";
@@ -33,6 +34,7 @@ export default function ProfileScreen({ username }: { username?: string }) {
 
   const tablists = useTabLists(profile);
   const [tablist, setTabList] = useState<TabList>(TabList.Submissions);
+  const [tag, setTag] = useState<Tag>(Tag.Stories);
 
   const handleListChange = (index: number) => {
     const ref = $pager.current?.getPagerView();
@@ -52,12 +54,13 @@ export default function ProfileScreen({ username }: { username?: string }) {
             $lists.current[l] = ref;
           }}
           $header={$header}
-          list={l}
+          tablist={l}
+          tag={tag}
           profile={profile!}
           active={l === tablist}
         />
       )),
-    [tablists, tablist, profile],
+    [tablists, tablist, tag, profile],
   );
 
   if (!username && !user) return <LoginCard />;
@@ -71,7 +74,9 @@ export default function ProfileScreen({ username }: { username?: string }) {
         $lists={$lists}
         profile={profile}
         tablist={tablist}
-        onListChange={handleListChange}>
+        tag={tag}
+        onTabListChange={handleListChange}
+        onTagChange={setTag}>
         <ProfileCard profile={profile} />
       </PagerCardHeader>
       <MemoizedPager

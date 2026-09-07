@@ -26,27 +26,29 @@ const AnimatedItemList = Animated.createAnimatedComponent(ItemList);
 const List = React.memo(function List({
   ref: $list,
   $header,
-  list,
+  tablist,
+  tag,
   profile,
   active,
 }: {
   ref: React.Ref<ListHandle>;
   $header: React.RefObject<PagerCardHeaderHandle | null>;
-  list: TabList;
+  tablist: TabList;
+  tag: Tag;
   profile: Profile;
   active: boolean;
 }) {
   const querySubmissions = useSubmissionsQuery(
-    { tag: Tag.Stories, username: profile.id },
-    active && list === TabList.Submissions,
+    { tag, username: profile.id },
+    active && tablist === TabList.Submissions,
   );
   const queryProfileList = useProfileListItemsQuery(
-    { list: list as ProfileList, tag: Tag.Stories, username: profile.id },
-    active && list !== TabList.Submissions,
+    { list: tablist as ProfileList, tag, username: profile.id },
+    active && tablist !== TabList.Submissions,
   );
 
   const { data: items = [], ...query } =
-    list === TabList.Submissions ? querySubmissions : queryProfileList;
+    tablist === TabList.Submissions ? querySubmissions : queryProfileList;
 
   const ref = useRef<FlashListRef<Item>>(null);
   const header = $header.current;
