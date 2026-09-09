@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 import { Drawer as DrawerLayout } from "react-native-drawer-layout";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import * as Application from "expo-application";
 import { Image } from "expo-image";
@@ -57,25 +58,27 @@ export default function Drawer({ children }: { children: ReactNode }) {
   const close = useCallback(() => setOpened(false), []);
 
   return (
-    <DrawerContext
-      value={{
-        opened,
-        open,
-        close,
-      }}>
-      <DrawerLayout
-        open={opened}
-        onOpen={() => setOpened(true)}
-        onClose={() => setOpened(false)}
-        swipeEnabled={!UNSWIPEABLE_ROUTES.includes(route.name)}
-        swipeEdgeWidth={dimensions.width}
-        swipeMinDistance={32}
-        drawerType="slide"
-        drawerStyle={{ width: Math.min(WIDTH, dimensions.width * 0.75) }}
-        renderDrawerContent={() => <DrawerContent onNavigate={() => close()} />}>
-        {children}
-      </DrawerLayout>
-    </DrawerContext>
+    <SafeAreaProvider>
+      <DrawerContext
+        value={{
+          opened,
+          open,
+          close,
+        }}>
+        <DrawerLayout
+          open={opened}
+          onOpen={() => setOpened(true)}
+          onClose={() => setOpened(false)}
+          swipeEnabled={!UNSWIPEABLE_ROUTES.includes(route.name)}
+          swipeEdgeWidth={dimensions.width}
+          swipeMinDistance={32}
+          drawerType="slide"
+          drawerStyle={{ width: Math.min(WIDTH, dimensions.width * 0.75) }}
+          renderDrawerContent={() => <DrawerContent onNavigate={() => close()} />}>
+          {children}
+        </DrawerLayout>
+      </DrawerContext>
+    </SafeAreaProvider>
   );
 }
 
@@ -110,18 +113,6 @@ const SCREENS: ScreenConfig[] = [
     Icon: HistoryIcon,
     params: { tab: "history" } as const,
   },
-  // {
-  //   label: "Upvotes",
-  //   screen: "Upvotes",
-  //   Icon: ArrowUpCircleIcon,
-  //   authed: true,
-  // },
-  // {
-  //   label: "Favorites",
-  //   screen: "Favorites",
-  //   Icon: HeartIcon,
-  //   authed: true,
-  // },
   {
     label: "Profile",
     screen: "Profile",
@@ -146,12 +137,9 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
   const colors = useColorVariables();
 
   return (
-    <View className="bg-surface-primary pt-safe pb-safe-offset-4 flex-1">
-      <View
-        className="flex-row items-center justify-center gap-1.5 px-6"
-        style={{ height: TabHeader.HEIGHT }}>
-        <Image source={require("@/mascot.png")} style={{ width: 18, height: 18 }} />
-        <Text className="text-on-surface-primary font-display text-xl tracking-wide">Hector</Text>
+    <View className="pb-safe-offset-4 pt-safe bg-surface-primary flex-1">
+      <View className="flex-row items-center justify-center" style={{ height: TabHeader.HEIGHT }}>
+        <Image source={require("@/logo.png")} style={{ width: 28, height: 28 }} />
       </View>
       <View className="h-hairline bg-outline mx-6 mb-2" />
       <View className="grow justify-between">
@@ -179,11 +167,15 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
                   underlayColor={colors.secondarySurface}
                   disabled={active}
                   className="flex-row items-center gap-4 px-6 py-3">
-                  <Icon size={24} color={active ? colors.accent : colors.secondaryOnSurface} />
+                  <Icon
+                    size={24}
+                    strokeWidth={2.5}
+                    color={active ? colors.accent : colors.secondaryOnSurface}
+                  />
                   <Text
                     className={cn(
                       "text-xl tracking-wide",
-                      active ? "text-accent font-bold" : "text-on-surface-primary font-medium",
+                      active ? "text-accent font-bold" : "text-on-surface-secondary font-medium",
                     )}>
                     {label}
                   </Text>

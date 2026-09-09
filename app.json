@@ -11,19 +11,14 @@
       [
         "expo-font",
         {
-          "fonts": ["./assets/fonts/Lora-Bold.ttf", "./assets/fonts/Inconsolata-Regular.ttf"]
+          "fonts": ["./assets/fonts/Lora-Bold.ttf", "./assets/fonts/JetBrainsMono-Regular.ttf"]
         }
       ],
       [
         "expo-splash-screen",
         {
           "backgroundColor": "#f97316",
-          "image": "./assets/splash.png",
-          "dark": {
-            "backgroundColor": "#f97316",
-            "image": "./assets/splash.png"
-          },
-          "imageWidth": 192
+          "image": "./assets/splash.png"
         }
       ]
     ],

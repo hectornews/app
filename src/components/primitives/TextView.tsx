@@ -42,10 +42,10 @@ export default function TextView({
   };
 
   const renderTextNode = (node: TextNode, tag: string) => {
-    let text = node.data;
-    if (tag === "code") text = text.replace(/(^\x20{4})/gm, ""); // trim leading 4 spaces on each line
-    if (_enhanced && tag !== "code") text = text.replace(BULLET_REGEXP, `${BULLET} $<x> `);
-    return text;
+    if (_enhanced && tag !== "code") {
+      return node.data.replace(BULLET_REGEXP, `${BULLET} $<x> `);
+    }
+    return node.data;
   };
 
   const renderElementNode = (node: ElementNode, i: number) => {
@@ -61,7 +61,7 @@ export default function TextView({
         className={cn(
           node.name === "i" && "italic",
           node.name === "a" && "underline",
-          node.name === "code" && "font-mono",
+          node.name === "code" && "font-mono text-sm",
           href && (href.hostname === BASE_URL.hostname ? "text-accent" : "text-blue-500"),
         )}
         onPress={href && linking ? () => handleLinkPress(href) : undefined}>

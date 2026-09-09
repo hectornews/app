@@ -10,7 +10,6 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { useTheme } from "@react-navigation/native";
-import { Image } from "expo-image";
 
 import { FilterMenu, TabHeader } from "~/components";
 import Pager, { type PagerHandle } from "~/components/Pager";
@@ -90,21 +89,35 @@ export default function Header({
     },
   );
 
-  const style = useAnimatedStyle(() => ({
+  const headerStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -deltaY.get() }],
     opacity: interpolate(deltaY.get(), [0, HEIGHT], [1, 0]),
+  }));
+
+  const brandStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(deltaY.get(), [0, HEIGHT], [1, 0.75]) }],
   }));
 
   return (
     <View className="pt-safe z-50 w-full" style={{ backgroundColor: theme.colors.card }}>
       <Animated.View
-        className="top-safe border-b-hairline absolute w-full px-4"
-        style={[{ borderColor: theme.colors.border, backgroundColor: theme.colors.card }, style]}>
+        className="border-b-hairline top-safe absolute w-full px-4"
+        style={[
+          {
+            borderColor: theme.colors.border,
+            backgroundColor: theme.colors.card,
+          },
+          headerStyle,
+        ]}>
         <View style={{ height: TabHeader.HEIGHT }}>
           <View className="grow flex-row items-center justify-between">
             <TabHeader.DrawerButton />
             <View className="absolute inset-0 items-center justify-center">
-              <Image source={require("@/mascot.png")} style={{ width: 24, height: 24 }} />
+              <Animated.Text
+                className="text-accent font-display text-2xl/0 tracking-tight"
+                style={brandStyle}>
+                Hacker News
+              </Animated.Text>
             </View>
             <FilterMenu value={filter} onValueChange={onFilterChange} />
           </View>

@@ -9,7 +9,7 @@ export default function LoginCard() {
   const navigation = useNavigation<TabScreenProps<"Profile">["navigation"]>();
   return (
     <View className="flex-1 items-center justify-center gap-4 px-12">
-      <Image source={require("@/logo.svg")} style={{ width: 64, height: 64 }} />
+      <Image source={require("@/yc.svg")} style={{ width: 64, height: 64 }} />
       <Text className="text-on-surface-primary text-center text-sm">
         Sign in to your YCombinator account to view your profile, comment and vote on stories.
       </Text>

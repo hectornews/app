@@ -3,7 +3,7 @@
 
 @theme {
   --font-display: "Lora-Bold";
-  --font-mono: "Inconsolata-Regular";
+  --font-mono: "JetBrainsMono-Regular";
 }
 
 @layer theme {

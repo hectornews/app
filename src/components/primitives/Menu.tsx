@@ -19,7 +19,7 @@ import { useColorVariables } from "~/utils";
 
 import Touchable from "./Touchable";
 
-const MENU_MIN_WIDTH = 120;
+const MENU_MIN_WIDTH = 160;
 const MENU_TRIGGER_GAP = -4;
 const SCREEN_PADDING = 8;
 const ANIMATION_DURATION = 150;

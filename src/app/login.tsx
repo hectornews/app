@@ -24,7 +24,7 @@ export default function LoginScreen() {
     // won't work in stack modal screens for some reason
     navigation.setOptions({
       header: () => (
-        <StackHeader className="border-b-accent border-b-4 px-2 pt-2">
+        <StackHeader className="border-b-accent border-b-4 pt-2">
           <StackHeader.Content>
             <StackHeader.LeftGroup>
               <StackHeader.BackButton pop={true} />

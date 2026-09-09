@@ -1,10 +1,11 @@
-import { Dimensions, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import moment from "moment";
 
 import type { Profile } from "~/client/models";
 import { TextView } from "~/components/";
 
 export default function ProfileCard({ profile }: { profile: Profile }) {
+  const dimensions = useWindowDimensions();
   return (
     <View className="gap-4 p-4">
       <View className="flex-row items-center">
@@ -34,7 +35,7 @@ export default function ProfileCard({ profile }: { profile: Profile }) {
           showsVerticalScrollIndicator={false}
           className="border-outline rounded-xl border p-2"
           contentContainerClassName="p-1.5"
-          style={{ maxHeight: Dimensions.get("window").height / 4 }}>
+          style={{ maxHeight: dimensions.height / 4 }}>
           <TextView>{profile.about}</TextView>
         </ScrollView>
       )}
