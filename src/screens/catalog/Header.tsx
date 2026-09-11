@@ -8,19 +8,6 @@ import Pager, { type PagerHandle } from "~/components/Pager";
 
 const MemoizedPagerHeader = React.memo<typeof Pager.Header<Search.Tag>>(Pager.Header);
 
-const SORT_LABELS = {
-  [Search.Sort.Popularity]: "Popularity",
-  [Search.Sort.Date]: "Date",
-} as const;
-
-const DATE_RANGE_LABELS = {
-  [Search.DateRange.Day]: "Today",
-  [Search.DateRange.Week]: "This Week",
-  [Search.DateRange.Month]: "This Month",
-  [Search.DateRange.Year]: "This Year",
-  [Search.DateRange.All]: "All Time",
-} as const;
-
 export type HeaderHandle = {
   getInputRef: () => TextInput;
 };
@@ -40,6 +27,19 @@ export default function Header({
   onTagChange: (index: number, tag: Search.Tag) => void;
   onParamsChange: (params: Omit<Search.Params, "tag">) => void;
 }) {
+  const SORT_LABELS = {
+    [Search.Sort.Popularity]: "Popularity",
+    [Search.Sort.Date]: "Date",
+  } as const;
+
+  const DATE_RANGE_LABELS = {
+    [Search.DateRange.Day]: "Today",
+    [Search.DateRange.Week]: "This Week",
+    [Search.DateRange.Month]: "This Month",
+    [Search.DateRange.Year]: "This Year",
+    [Search.DateRange.All]: "All Time",
+  } as const;
+
   const $input = useRef<TextInput>(null);
 
   useImperativeHandle($header, () => ({

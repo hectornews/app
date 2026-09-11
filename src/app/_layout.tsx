@@ -23,19 +23,20 @@ import ItemScreen from "./[item]";
 import ProfileScreen from "./[profile]";
 import LoginScreen from "./login";
 import SettingsScreen from "./settings";
+import SubmitScreen from "./submit";
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const theme = useNavigationTheme();
+
   const synced = useSyncProfileListsEffect();
 
   useEffect(() => {
     if (synced) SplashScreen.hideAsync();
   }, [synced]);
-
-  const theme = useNavigationTheme();
 
   return (
     <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDatabase}>
@@ -43,23 +44,34 @@ export default function RootLayout() {
         <NavigationContainer theme={theme}>
           <GestureHandlerRootView>
             <SafeAreaListener onChange={({ insets }) => Uniwind.updateInsets(insets)}>
-              <Drawer>
-                <RootStack.Navigator initialRouteName="Tabs">
-                  <RootStack.Screen
-                    name="Tabs"
-                    component={TabsLayout}
-                    options={{ headerShown: false }}
-                  />
-                  <RootStack.Screen name="Item" component={ItemScreen} />
-                  <RootStack.Screen name="Profile" component={ProfileScreen} />
-                  <RootStack.Screen name="Settings" component={SettingsScreen} />
-                  <RootStack.Screen
-                    name="Login"
-                    component={LoginScreen}
-                    options={{ presentation: "modal" }}
-                  />
-                </RootStack.Navigator>
-              </Drawer>
+              <RootStack.Navigator
+                initialRouteName="Tabs"
+                layout={({ children }) => <Drawer>{children}</Drawer>}>
+                <RootStack.Screen
+                  name="Tabs"
+                  component={TabsLayout}
+                  options={{ headerShown: false }}
+                />
+                <RootStack.Screen name="Item" component={ItemScreen} />
+                <RootStack.Screen name="Profile" component={ProfileScreen} />
+                <RootStack.Screen name="Settings" component={SettingsScreen} />
+                <RootStack.Screen
+                  name="Submit"
+                  component={SubmitScreen}
+                  options={{
+                    presentation: "formSheet",
+                    headerShown: false,
+                    sheetAllowedDetents: "fitToContents",
+                    sheetGrabberVisible: true,
+                    sheetExpandsWhenScrolledToEdge: false,
+                  }}
+                />
+                <RootStack.Screen
+                  name="Login"
+                  component={LoginScreen}
+                  options={{ presentation: "modal" }}
+                />
+              </RootStack.Navigator>
             </SafeAreaListener>
           </GestureHandlerRootView>
         </NavigationContainer>

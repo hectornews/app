@@ -1,0 +1,196 @@
+import { useMemo, useState } from "react";
+import { Alert, Keyboard, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNavigation, usePreventRemove } from "@react-navigation/native";
+import { ChevronDownIcon, LinkIcon } from "lucide-react-native";
+
+import { useSubmitMutation } from "~/client/hooks";
+import { IconActionButton, Spinner, Touchable } from "~/components";
+import type { RootStackScreenProps } from "~/navigation";
+import { useColorVariables, useIsKeyboardVisible, useOpenLink } from "~/utils";
+
+const HN_GUIDELINES_URL = new URL("https://news.ycombinator.com/newsguidelines.html");
+
+export default function SubmitScreen() {
+  const openLink = useOpenLink();
+  const navigation = useNavigation<RootStackScreenProps<"Submit">["navigation"]>();
+
+  const [title, setTitle] = useState("");
+  const [link, setLink] = useState("");
+  const [text, setText] = useState("");
+
+  const { mutate: submit, isPending: submitting } = useSubmitMutation();
+
+  const submission = useMemo(
+    () => ({
+      title: title.trim(),
+      link: link.trim(),
+      text: text.trim(),
+    }),
+    [title, link, text],
+  );
+  const submittable = !!submission.title && !submitting;
+  const edited = !!(submission.title || submission.text || submission.link);
+
+  const handleSubmit = () => {
+    if (submission.link) {
+      try {
+        new URL(submission.link);
+      } catch {
+        return Alert.alert("Invalid Link", "Please enter a valid URL for the link.");
+      }
+    }
+    if (!submittable) return;
+
+    const sub = {
+      title: submission.title,
+      url: submission.link,
+      text: submission.text,
+    };
+
+    if (__DEV__) return console.debug("Submit:", sub); // DEBUG
+
+    submit(sub, {
+      onSuccess: () => {
+        navigation.pop();
+        Alert.alert("Submit Success", "Your post has been submitted successfully.");
+      },
+      onError: (error) => Alert.alert("Submit Failed", String(error)),
+    });
+  };
+
+  usePreventRemove(edited || submitting, ({ data }) => {
+    if (submitting) return;
+    Alert.alert("Discard Post?", "Your post will be lost if you dismiss this screen.", [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Discard",
+        style: "destructive",
+        onPress: () => navigation.dispatch(data.action),
+      },
+    ]);
+  });
+
+  const colors = useColorVariables();
+  const insets = useSafeAreaInsets();
+  const dimensions = useWindowDimensions();
+  const isKeyboardVisible = useIsKeyboardVisible();
+
+  return (
+    <View
+      className="pb-safe-or-3 relative flex-1 px-6 pt-8"
+      style={{ height: dimensions.height / 2 }}>
+      <View className={cn("grow gap-2.5", !isKeyboardVisible && "pb-8")}>
+        <TextInput
+          autoFocus={true}
+          autoComplete="off"
+          autoCapitalize="words"
+          autoCorrect={true}
+          readOnly={submitting}
+          editable={!submitting}
+          inputMode="text"
+          keyboardType="default"
+          clearButtonMode="never"
+          placeholder="Title Goes Here"
+          selectTextOnFocus={true}
+          selectionColor={colors.accent}
+          placeholderTextColor={colors.ghostOnSurface}
+          lineBreakModeIOS="char"
+          lineBreakStrategyIOS="none"
+          className="text-on-surface-primary font-display w-full text-2xl/0"
+          value={title}
+          onChangeText={setTitle}
+        />
+        <View className="relative shrink flex-row items-center">
+          <View className="absolute left-2 z-10">
+            <LinkIcon size={18} color={colors.ghostOnSurface} />
+          </View>
+          <TextInput
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect={false}
+            readOnly={submitting}
+            editable={!submitting}
+            inputMode="url"
+            keyboardType="url"
+            clearButtonMode="always"
+            placeholder="Link — leave blank for AskHN"
+            selectTextOnFocus={true}
+            selectionColor={colors.accent}
+            placeholderTextColor={colors.ghostOnSurface}
+            className="text-on-surface-primary bg-surface-secondary w-full rounded-lg py-1.5 pl-8 text-base/0"
+            value={link}
+            onChangeText={setLink}
+          />
+        </View>
+        <TextInput
+          autoComplete="off"
+          autoCapitalize="sentences"
+          autoCorrect={true}
+          readOnly={submitting}
+          editable={!submitting}
+          multiline={true}
+          inputMode="text"
+          keyboardType="default"
+          clearButtonMode="never"
+          placeholder="Text — optional for AskHN & ShowHN"
+          selectionColor={colors.accent}
+          placeholderTextColor={colors.ghostOnSurface}
+          className="text-on-surface-primary bg-surface-secondary grow rounded-xl p-2.5 text-base/0"
+          value={text}
+          onChangeText={setText}
+        />
+      </View>
+      <View
+        className={cn(
+          "border-t-outline absolute right-0 left-0 border-t",
+          !isKeyboardVisible && "pb-safe-or-3",
+        )}
+        style={{ bottom: -insets.bottom }}>
+        <View className="h-14 grow flex-row items-center justify-between gap-4 px-6 py-2">
+          <Text className="text-on-surface-ghost shrink text-xs font-medium">
+            {"By submitting, you agree to the "}
+            <Text onPress={() => openLink(HN_GUIDELINES_URL)} className="text-xs text-blue-500">
+              Hacker News Guidelines
+            </Text>
+            {"."}
+          </Text>
+          <View className={cn("w-22", isKeyboardVisible && "items-end")}>
+            {isKeyboardVisible ? (
+              <IconActionButton
+                Icon={ChevronDownIcon}
+                size={24}
+                onPress={() => Keyboard.dismiss()}
+              />
+            ) : (
+              <Touchable
+                activeOpacity={0.75}
+                defaultOpacity={1}
+                disabled={!submittable}
+                className={cn(
+                  "bg-accent size-full items-center justify-center rounded-full",
+                  !submittable && "bg-surface-secondary",
+                )}
+                onPress={handleSubmit}>
+                {submitting ? (
+                  <Spinner />
+                ) : (
+                  <Text
+                    className={cn(
+                      "text-sm font-medium",
+                      submittable ? "text-white" : "text-on-surface-ghost",
+                    )}>
+                    Submit
+                  </Text>
+                )}
+              </Touchable>
+            )}
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}

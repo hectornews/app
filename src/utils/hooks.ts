@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Linking, Share, useColorScheme } from "react-native";
+import { Keyboard, Linking, Platform, Share, useColorScheme } from "react-native";
 import {
   DarkTheme as NavigationDarkTheme,
   DefaultTheme as NavigationDefaultTheme,
@@ -266,4 +266,25 @@ export const useDebouncedCallback = <T extends (...args: any[]) => any>(
       }, debounce);
     } else callback(...args);
   };
+};
+
+export const useIsKeyboardVisible = () => {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const showListener = Keyboard.addListener(
+      Platform.select({ ios: "keyboardWillShow", android: "keyboardDidShow" })!,
+      () => setVisible(true),
+    );
+    const hideListener = Keyboard.addListener(
+      Platform.select({ ios: "keyboardWillHide", android: "keyboardDidHide" })!,
+      () => setVisible(false),
+    );
+    return () => {
+      showListener.remove();
+      hideListener.remove();
+    };
+  }, []);
+
+  return visible;
 };

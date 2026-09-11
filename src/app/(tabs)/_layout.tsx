@@ -6,6 +6,7 @@ import {
   BookmarkIcon,
   HistoryIcon,
   NewspaperIcon,
+  PlusIcon,
   SearchIcon,
   UserIcon,
   type LucideIcon,
@@ -14,6 +15,7 @@ import {
 import { Touchable } from "~/components";
 import { Emitter, EventType } from "~/event";
 import type { TabParamList } from "~/navigation";
+import { useUser } from "~/store/auth";
 import { PreferencesKey, usePreferences, type Preferences } from "~/store/preferences";
 
 import CatalogScreen from "./catalog";
@@ -31,7 +33,6 @@ type TabConfig = {
 const TABS: (TabConfig | ((prefs: Preferences) => TabConfig))[] = [
   { name: "Home", component: HomeScreen, Icon: NewspaperIcon },
   { name: "Catalog", component: CatalogScreen, Icon: SearchIcon },
-  // { name: "Submit", component: SubmitScreen, Icon: PlusIcon },
   (prefs) => ({
     name: "List",
     component: ListScreen,
@@ -54,16 +55,14 @@ export default function TabsLayout() {
       initialRouteName="Home"
       detachInactiveScreens={true}
       tabBar={(props) => <TabBar tabs={tabs} {...props} />}>
-      {tabs.map(({ name, component, initialParams }) => {
-        return (
-          <Tabs.Screen
-            key={name}
-            name={name}
-            getComponent={() => component}
-            initialParams={initialParams}
-          />
-        );
-      })}
+      {tabs.map(({ name, component, initialParams }) => (
+        <Tabs.Screen
+          key={name}
+          name={name}
+          getComponent={() => component}
+          initialParams={initialParams}
+        />
+      ))}
     </Tabs.Navigator>
   );
 }
@@ -71,6 +70,7 @@ export default function TabsLayout() {
 TabBar.HEIGHT = 78;
 
 function TabBar({ tabs, state, navigation }: { tabs: TabConfig[] } & BottomTabBarProps) {
+  const user = useUser();
   const theme = useTheme();
   return (
     <View
@@ -80,9 +80,9 @@ function TabBar({ tabs, state, navigation }: { tabs: TabConfig[] } & BottomTabBa
         borderColor: theme.colors.border,
         backgroundColor: theme.colors.card,
       }}>
-      {state.routes.map((route, index) => {
+      {state.routes.flatMap((route, index) => {
         const focused = state.index === index;
-        return (
+        const Button = (
           <TabButton
             key={route.key}
             Icon={tabs[index].Icon}
@@ -107,6 +107,17 @@ function TabBar({ tabs, state, navigation }: { tabs: TabConfig[] } & BottomTabBa
             }}
           />
         );
+        return index === 2 && !!user
+          ? [
+              <TabButton
+                key="submit"
+                Icon={PlusIcon}
+                focused={false}
+                onPress={() => navigation.navigate("Submit")}
+              />,
+              Button,
+            ]
+          : [Button];
       })}
     </View>
   );
@@ -121,7 +132,7 @@ const TabButton = ({
   Icon: LucideIcon;
   focused: boolean;
   onPress: () => void;
-  onLongPress: () => void;
+  onLongPress?: () => void;
 }) => {
   const theme = useTheme();
   return (

@@ -10,6 +10,7 @@ export type RootStackParamList = {
   Item: { id: number; feed?: Feed; index?: number };
   Profile: { username: string };
   Settings: undefined;
+  Submit: undefined;
   Login: undefined;
 };
 export type RootStackScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<

@@ -87,13 +87,13 @@ export default function PagerCardHeader({
     <>
       <Animated.View
         style={topCardStyle}
-        className="absolute top-0 right-0 left-0 z-10"
+        className="bg-surface-primary absolute top-0 right-0 left-0"
         onLayout={({ nativeEvent: { layout } }) => setCardHeight(layout.height)}>
         {children}
       </Animated.View>
       <Animated.View
         style={pagerHeaderStyle}
-        className="bg-surface-primary border-b-hairline border-b-outline absolute right-0 left-0 z-20 flex-row items-end">
+        className="bg-surface-primary border-b-hairline border-b-outline absolute right-0 left-0 z-10 flex-row items-end">
         <MemoizedPagerHeader ref={$pager} value={tablist} onValueChange={onTabListChange}>
           <Pager.Header.Button label="Submissions" value={TabList.Submissions} />
           <Pager.Header.Button label="Favorites" value={TabList.Favorites} />
