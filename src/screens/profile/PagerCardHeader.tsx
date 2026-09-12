@@ -1,4 +1,4 @@
-import React, { useImperativeHandle, type ReactNode } from "react";
+import React, { useImperativeHandle, useMemo, type ReactNode } from "react";
 import Animated, {
   clamp,
   useAnimatedReaction,
@@ -48,7 +48,7 @@ export default function PagerCardHeader({
 }) {
   const user = useUser();
 
-  const $cardHeight = atom(0);
+  const $cardHeight = useMemo(() => atom(0), []);
   const [cardHeight, setCardHeight] = useAtom($cardHeight);
   const height = cardHeight + Pager.Header.HEIGHT;
 
@@ -87,7 +87,7 @@ export default function PagerCardHeader({
     <>
       <Animated.View
         style={topCardStyle}
-        className="bg-surface-primary absolute top-0 right-0 left-0"
+        className="bg-surface-primary absolute top-0 right-0 left-0 z-10"
         onLayout={({ nativeEvent: { layout } }) => setCardHeight(layout.height)}>
         {children}
       </Animated.View>

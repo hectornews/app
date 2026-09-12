@@ -67,7 +67,7 @@ export default function ProfileScreen({ username }: { username?: string }) {
   if (!profile) return <QueryState query={query} />;
 
   return (
-    <View className="flex-1">
+    <View className="-z-10 flex-1">
       <PagerCardHeader
         ref={$header}
         $pager={$pager}
