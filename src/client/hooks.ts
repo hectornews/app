@@ -17,7 +17,7 @@ import type * as z from "zod";
 
 import { useUser } from "~/store/auth";
 import {
-  getListScope,
+  getListMeta,
   ListKey,
   useRepository,
   type ListItem,
@@ -122,7 +122,7 @@ const useDebouncedOptimisticToggleMutation = (
   item: number,
 ) => {
   const user = useUser();
-  const { queryKey } = getListScope(key, user?.username);
+  const { queryKey } = getListMeta(key, user?.username);
 
   const $value = useRef<boolean>(undefined); // baseline of current value
   const _mutationFn = useDebouncedCallback(async (value: boolean) => {
@@ -364,7 +364,7 @@ const useListItemsQuery = <T extends ListItem>({
   const [initial, setInitial] = useState(true);
 
   const user = useUser();
-  const { queryKey } = getListScope(key, user?.username);
+  const { queryKey } = getListMeta(key, user?.username);
 
   const queryList = useInfiniteQuery({
     queryKey: [...queryKey],

@@ -42,21 +42,27 @@ const ProfileListKey = {
   [ProfileList.Upvoted]: ListKey.Upvotes,
 } as const satisfies Record<ProfileList, ScopedListKey>;
 
-type ListScope =
-  | { scoped: false; owner: null; queryKey: readonly ["repository", string] }
-  | { scoped: true; owner: string; queryKey: readonly ["repository", string, string] };
+type ListMeta =
+  | {
+      scoped: false;
+      owner: null;
+      queryKey: readonly ["repository", string];
+    }
+  | {
+      scoped: true;
+      owner: string | null;
+      queryKey: readonly ["repository", string, string | null];
+    };
+type ScopedListMeta = Exclude<ListMeta, { scoped: false }>;
 
 const isScopedList = (key: ListKey): key is ScopedListKey => SCOPED_LIST_KEY_SET.has(key);
 
-export function getListScope(
-  key: ScopedListKey,
-  user?: string,
-): Exclude<ListScope, { scoped: false }>;
-export function getListScope(key: ListKey, user?: string): ListScope;
-export function getListScope(key: ListKey, user?: string): ListScope {
+export function getListMeta(key: ScopedListKey, user?: string): ScopedListMeta;
+export function getListMeta(key: ListKey, user?: string): ListMeta;
+export function getListMeta(key: ListKey, user?: string): ListMeta {
   if (isScopedList(key)) {
-    if (user) return { scoped: true, owner: user, queryKey: ["repository", key, user] };
-    throw new Error("user is not set for scoped list");
+    const owner = user ?? null;
+    return { scoped: true, owner: owner, queryKey: ["repository", key, owner] };
   }
   return { scoped: false, owner: null, queryKey: ["repository", key] };
 }
@@ -67,6 +73,13 @@ export default class Repository {
     private user?: string,
   ) {}
 
+  private getCheckedListMeta(key: ScopedListKey): ScopedListMeta & { owner: string };
+  private getCheckedListMeta(key: ListKey): ListMeta;
+  private getCheckedListMeta(key: ListKey): ListMeta {
+    if (isScopedList(key) && !this.user) throw new Error(`user is not set for scoped list ${key}`);
+    return getListMeta(key, this.user);
+  }
+
   public async clearReads(): Promise<void> {
     await this.db.runAsync(`DELETE FROM ${ListKey.Reads};`);
   }
@@ -75,7 +88,7 @@ export default class Repository {
     key: ListKey,
     pagination: ListPagination = {},
   ): Promise<T[]> => {
-    const { scoped, owner } = getListScope(key, this.user);
+    const { scoped, owner } = this.getCheckedListMeta(key);
     return await this.db.getAllAsync<T>(
       `SELECT * FROM ${key}
       WHERE (
@@ -112,7 +125,7 @@ export default class Repository {
     key: ListKey,
     items: number[],
   ): Promise<Map<number, T>> => {
-    const { scoped, owner } = getListScope(key, this.user);
+    const { scoped, owner } = this.getCheckedListMeta(key);
     const rows = await this.db.getAllAsync<T>(
       `SELECT * FROM ${key}
       WHERE item IN (${items.map((_, i) => `$${i + 1}`).join(", ")})
@@ -157,7 +170,7 @@ export default class Repository {
   };
 
   public toggleFavorite = async (item: number, value: boolean): Promise<void> => {
-    const { owner } = getListScope(ListKey.Favorites, this.user);
+    const { owner } = this.getCheckedListMeta(ListKey.Favorites);
     const params = { $item: item, $owner: owner };
     if (value) {
       await this.db.runAsync(
@@ -176,7 +189,7 @@ export default class Repository {
   };
 
   public toggleUpvote = async (item: number, value: boolean): Promise<void> => {
-    const { owner } = getListScope(ListKey.Upvotes, this.user);
+    const { owner } = this.getCheckedListMeta(ListKey.Upvotes);
     const params = { $item: item, $owner: owner };
     if (value) {
       await this.db.runAsync(
@@ -198,7 +211,7 @@ export default class Repository {
     const BATCH_SIZE = 100;
 
     const key = ProfileListKey[list];
-    const { owner } = getListScope(key, this.user);
+    const { owner } = this.getCheckedListMeta(key);
 
     await this.db.withExclusiveTransactionAsync(async (tx) => {
       await tx.runAsync(`CREATE TEMP TABLE IF NOT EXISTS sync_${key} (item INTEGER PRIMARY KEY);`);
@@ -270,7 +283,7 @@ const useGetItemsQuery = <
   items: Items,
 ) => {
   const user = useUser();
-  const { scoped, queryKey } = getListScope(key, user?.username);
+  const { scoped, queryKey } = getListMeta(key, user?.username);
   const ids: number[] = Array.isArray(items) ? items : [items];
   return useQuery({
     queryKey: [...queryKey, items],
@@ -314,7 +327,7 @@ const useToggleItemMutation = (
   item: number,
 ) => {
   const user = useUser();
-  const { queryKey } = getListScope(key, user?.username);
+  const { queryKey } = getListMeta(key, user?.username);
   return useMutation({
     mutationFn: async (value: boolean) => await fn(item, value),
     onSuccess: (_data, value, _result, { client }) => {
