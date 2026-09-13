@@ -20,7 +20,7 @@ export class Client {
   private static algolia = new Algolia.default();
   private static firebase = new Firebase.default();
 
-  public async favorite(id: number, value?: boolean): Promise<void> {
+  public async favorite(id: number, value: boolean): Promise<void> {
     return await Client.web.favorite(id, value);
   }
 

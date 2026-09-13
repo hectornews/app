@@ -27,6 +27,9 @@ export default class Client {
     withCredentials: true,
   });
 
+  private favelinks = new Map<string, string>();
+  private votelinks = new Map<string, string>();
+
   public constructor() {
     // attach cookie to every request
     this.client.interceptors.request.use((config) => {
@@ -45,31 +48,46 @@ export default class Client {
     return cheerio.load(html);
   }
 
-  public async favorite(id: number, value?: boolean): Promise<void> {
-    const $ = await this.fetchItem(id); // TODO: cache this
+  private cacheMutationLink(
+    cache: Map<string, string>,
+    find: ($: cheerio.CheerioAPI) => string | undefined,
+  ): (id: number) => Promise<string | undefined> {
+    const user = $store.get($user);
+    if (!user) throw new Error("user not logged in");
+    return async (id: number) => {
+      const key = `${user.cookie}:${id}`;
+      const cached = cache.get(key);
+      if (cached) return cached;
+      const $ = await this.fetchItem(id);
+      const link = find($);
+      if (link) cache.set(key, link);
+      return link;
+    };
+  }
 
-    const $subline = $("span.subline").first();
-    const $comhead = $("span.comhead").first();
-    const $parent = $subline.length > 0 ? $subline : $comhead;
-    const $favelink = $parent.find("a").get(-2);
-    const favelink = $favelink?.attribs["href"];
+  public async favorite(id: number, value: boolean): Promise<void> {
+    const cache = this.cacheMutationLink(this.favelinks, ($) => {
+      const $subline = $("span.subline").first();
+      const $comhead = $("span.comhead").first();
+      const $parent = $subline.length > 0 ? $subline : $comhead;
+      return $parent.find("a").get(-2)?.attribs["href"];
+    });
 
+    const favelink = await cache(id);
     if (!favelink) throw new Error("favelink not found");
 
     const url = new URL(favelink, BASE_URL);
-    if (value !== undefined) {
-      value && url.searchParams.delete("un");
-      !value && url.searchParams.set("un", "t");
-    }
+    value && url.searchParams.delete("un");
+    !value && url.searchParams.set("un", "t");
     await this.client.get(url.toString());
   }
 
   public async vote(id: number, how: Vote): Promise<void> {
-    const $ = await this.fetchItem(id); // TODO: cache this
+    const cache = this.cacheMutationLink(this.votelinks, ($) =>
+      $("tr.athing > .votelinks a").first().attr("href"),
+    );
 
-    const $votelink = $("tr.athing > .votelinks a").first();
-    const votelink = $votelink.attr("href");
-
+    const votelink = await cache(id);
     if (!votelink) throw new Error("votelink not found");
 
     const url = new URL(votelink, BASE_URL);
