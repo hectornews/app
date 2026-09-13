@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { useIsFocused } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import { Image } from "expo-image";
 import { MessageCircleIcon } from "lucide-react-native";
 import moment from "moment";
 
 import type { Story } from "~/client/models";
 import { Pressable, TextView, Touchable, UpvoteButton } from "~/components";
+import type { RootStackScreenProps } from "~/navigation";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   getLinkFavicon,
@@ -17,7 +18,8 @@ import {
 } from "~/utils";
 
 export default function PostCard({ story }: { story: Exclude<Story, { type: "job" }> }) {
-  const isFocused = useIsFocused();
+  const navigation = useNavigation<RootStackScreenProps<"Item">["navigation"]>();
+
   const openLink = useOpenLink();
   const pushProfile = usePushProfile();
 
@@ -82,9 +84,9 @@ export default function PostCard({ story }: { story: Exclude<Story, { type: "job
                 left: 10,
                 right: 10,
               }}
-              activeOpacity={0.75}
-              disabled={!isFocused}
-              onPress={() => {}} // TODO
+              activeScale={0.95}
+              defaultScale={1}
+              onPress={() => navigation.navigate("Comment", { story })}
               className="flex-row items-center gap-1.5">
               <MessageCircleIcon size={22} color={colors.secondaryOnSurface} />
               <Text className="text-on-surface-secondary text-base font-medium">

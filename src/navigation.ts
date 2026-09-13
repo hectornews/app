@@ -2,6 +2,7 @@ import { type BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import type { CompositeScreenProps, NavigatorScreenParams } from "@react-navigation/native";
 import { type NativeStackScreenProps } from "@react-navigation/native-stack";
 
+import type { Comment, Story } from "~/client/models";
 import { type Tab as ListTab } from "~/screens/list/tab";
 import type { Feed } from "~/utils/feeds";
 
@@ -11,6 +12,7 @@ export type RootStackParamList = {
   Profile: { username: string };
   Settings: undefined;
   Submit: undefined;
+  Comment: { story: Story; reply?: Comment };
   Login: undefined;
 };
 export type RootStackScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<

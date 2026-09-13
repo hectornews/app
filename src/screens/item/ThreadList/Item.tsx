@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { useNavigation } from "@react-navigation/native";
 import {
   ArrowRightIcon,
   CompassIcon,
@@ -9,12 +10,21 @@ import {
   ForwardIcon,
   MessageSquareReplyIcon,
   MessagesSquareIcon,
+  ReplyIcon,
 } from "lucide-react-native";
 import moment from "moment";
 
 import type { Comment, Story } from "~/client/models";
 import { countChildren } from "~/client/utils";
-import { FavoriteButton, Menu, TextView, Touchable, UpvoteButton } from "~/components";
+import {
+  FavoriteButton,
+  IconActionButton,
+  Menu,
+  TextView,
+  Touchable,
+  UpvoteButton,
+} from "~/components";
+import type { RootStackScreenProps } from "~/navigation";
 import { useUser } from "~/store/auth";
 import {
   getItemInternalLink,
@@ -40,9 +50,9 @@ const ThreadListItem = React.memo(function ThreadListItem({
   root,
   collapsed,
   truncated,
+  commentable,
   onPress,
   onLongPress,
-  onReply,
   onViewThread,
   onViewContext,
 }: {
@@ -51,22 +61,18 @@ const ThreadListItem = React.memo(function ThreadListItem({
   root?: Comment;
   collapsed: boolean;
   truncated: boolean;
+  commentable: boolean;
   onPress: () => void;
   onLongPress: () => void;
-  onReply?: () => void;
   onViewThread: () => void;
   onViewContext: () => void;
 }) {
+  const navigation = useNavigation<RootStackScreenProps<"Item">["navigation"]>();
+
   const user = useUser();
   const openLink = useOpenLink();
   const shareLink = useShareLink();
   const pushProfile = usePushProfile();
-
-  // const handleFavorite = () => {
-  //   mutationFavorite.mutate(!favorited, {
-  //     onError: (error) => Alert.alert("Favorite Failed", String(error)),
-  //   });
-  // };
 
   const colors = useColorVariables();
 
@@ -170,19 +176,24 @@ const ThreadListItem = React.memo(function ThreadListItem({
                           right: 8,
                         }}
                       />
-                      {/* {onReply !== undefined && (
-                          <Touchable
-                            hitSlop={{
-                              top: 12,
-                              bottom: 12,
-                              left: 8,
-                              right: 8,
-                            }}
-                            activeOpacity={0.75}
-                            onPress={() => onReply()}>
-                            <ReplyIcon size={20} color={colors.secondaryOnSurface} />
-                          </Touchable>
-                        )} */}
+                      {commentable && (
+                        <IconActionButton
+                          hitSlop={{
+                            top: 12,
+                            bottom: 12,
+                            left: 8,
+                            right: 8,
+                          }}
+                          Icon={ReplyIcon}
+                          onPress={() =>
+                            navigation.navigate("Comment", {
+                              story,
+                              reply: comment,
+                            })
+                          }
+                          disabledWhenScreenNotFocused={false}
+                        />
+                      )}
                     </>
                   )}
                   <Menu>

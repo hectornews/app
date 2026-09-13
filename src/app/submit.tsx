@@ -23,32 +23,26 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
   const submission = useMemo(
     () => ({
       title: title.trim(),
-      link: link.trim(),
+      url: link.trim(),
       text: text.trim(),
     }),
     [title, link, text],
   );
   const submittable = !!submission.title && !submitting;
-  const edited = !!(submission.title || submission.text || submission.link);
+  const edited = !!(submission.title || submission.text || submission.url);
 
   const handleSubmit = () => {
-    if (submission.link) {
+    if (submission.url) {
       try {
-        new URL(submission.link);
+        new URL(submission.url);
       } catch {
         return Alert.alert("Invalid Link", "Please enter a valid URL for the link.");
       }
     }
 
-    const sub = {
-      title: submission.title,
-      url: submission.link,
-      text: submission.text,
-    };
+    if (__DEV__) return console.debug("[dev] submit:", submission);
 
-    if (__DEV__) return console.debug("[dev] submit:", sub);
-
-    submit(sub, {
+    submit(submission, {
       onSuccess: () => {
         navigation.pop();
         Alert.alert("Submit Success", "Your post has been submitted successfully.");
@@ -59,7 +53,7 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
 
   usePreventRemove(edited || submitting, ({ data }) => {
     if (submitting) return;
-    Alert.alert("Discard Post?", "Your post will be lost if you dismiss this screen.", [
+    Alert.alert("Discard Post?", "Your drafted post will be lost if you dismiss this screen.", [
       {
         text: "Cancel",
         style: "cancel",

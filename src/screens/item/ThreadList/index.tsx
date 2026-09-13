@@ -16,6 +16,7 @@ import { useCommentsQuery } from "~/client/hooks";
 import type { Comment, Story } from "~/client/models";
 import { QueryState, Touchable } from "~/components";
 import { SettingsKey, useSetting } from "~/store/settings";
+import { useColorVariables } from "~/utils";
 
 import Header, { type HeaderHandle } from "../Header";
 import ThreadListItem from "./Item";
@@ -31,12 +32,14 @@ export default function ThreadList({
   $header,
   story,
   comment,
+  commentable,
   Header: ListHeader,
 }: {
   ref: React.RefObject<ThreadListRef | null>;
   $header: React.RefObject<HeaderHandle | null>;
   story: Exclude<Story, { type: "job" }>;
   comment?: Comment;
+  commentable: boolean;
   Header: React.ComponentType<{ story: Exclude<Story, { type: "job" }> }>;
 }) {
   const client = useQueryClient();
@@ -62,8 +65,9 @@ export default function ThreadList({
   const { data: comments = [] } = query;
 
   const filteredComments = useMemo(() => {
+    if (!root) return comments;
     let results = [...comments];
-    if (root && viewmode === "parent context") {
+    if (viewmode === "parent context") {
       const target = results.findIndex((c) => c.id === root.id);
       if (target >= 0) {
         const ancestors: Comment[] = [];
@@ -76,7 +80,7 @@ export default function ThreadList({
         }
         results = [...ancestors, root];
       }
-    } else if (root) {
+    } else if (viewmode === "comment thread") {
       const start = results.findIndex((c) => c.id === root.id);
       if (start < 0) return [];
       const depth = results[start].depth;
@@ -203,9 +207,9 @@ export default function ThreadList({
           root={root}
           collapsed={collapsed.has(item.id)}
           truncated={item.depth >= TRUNCATE_THRESHOLD}
+          commentable={commentable}
           onPress={() => handleToggleCollapse(item)}
-          onLongPress={() => {}} // TODO
-          onReply={() => {}} // TODO
+          onLongPress={() => {}}
           onViewThread={() => {
             setRoot(item);
             setViewMode("comment thread");
@@ -222,7 +226,7 @@ export default function ThreadList({
         )}
       </>
     ),
-    [story, root, collapsed, visibleComments, handleToggleCollapse],
+    [story, commentable, root, collapsed, visibleComments, handleToggleCollapse],
   );
 
   return (
@@ -272,18 +276,21 @@ export default function ThreadList({
         <Animated.View
           entering={SlideInRight.duration(500)}
           exiting={SlideOutRight.duration(500)}
-          className="bottom-safe-offset-2 absolute right-4">
+          className={cn(
+            "absolute right-4 z-10",
+            commentable ? "bottom-safe-offset-16" : "bottom-safe-offset-2",
+          )}>
           <CommentJumper
             onPress={() => !jumping && jumpTopLevelComment("down")}
             onLongPress={() => jumpTopLevelComment("up")}
           />
         </Animated.View>
       )}
-      {root && (
+      {root && viewmode && (
         <Animated.View
           entering={SlideInDown.duration(500)}
           exiting={SlideOutDown.duration(500)}
-          className="bottom-safe-offset-2 absolute inset-x-0 mx-4">
+          className="bottom-safe-offset-2 absolute inset-x-0 z-10 mx-4">
           <ContextReturner
             viewmode={viewmode}
             onPress={() => {
@@ -324,15 +331,16 @@ const CommentJumper = ({
   onPress: () => void;
   onLongPress: () => void;
 }) => {
+  const colors = useColorVariables();
   return (
     <Touchable
       activeScale={0.9}
       activeOpacity={1}
-      defaultOpacity={0.75}
+      defaultOpacity={0.9}
       onPress={onPress}
       onLongPress={onLongPress}
-      className="bg-accent size-10 items-center justify-center rounded-full">
-      <ChevronDownIcon size={24} color="white" />
+      className="bg-surface-secondary size-10 items-center justify-center rounded-full">
+      <ChevronDownIcon size={24} color={colors.ghostOnSurface} />
     </Touchable>
   );
 };

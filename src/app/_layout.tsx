@@ -21,9 +21,10 @@ import { useNavigationTheme } from "~/utils";
 import TabsLayout from "./(tabs)/_layout";
 import ItemScreen from "./[item]";
 import ProfileScreen from "./[profile]";
+import CommentSheet from "./comment";
 import LoginScreen from "./login";
 import SettingsScreen from "./settings";
-import SubmitScreen from "./submit";
+import SubmitSheet from "./submit";
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
@@ -57,11 +58,23 @@ export default function RootLayout() {
                 <RootStack.Screen name="Settings" component={SettingsScreen} />
                 <RootStack.Screen
                   name="Submit"
-                  component={SubmitScreen}
+                  component={SubmitSheet}
                   options={{
                     presentation: "formSheet",
                     headerShown: false,
                     sheetAllowedDetents: "fitToContents",
+                    sheetGrabberVisible: true,
+                    sheetExpandsWhenScrolledToEdge: false,
+                  }}
+                />
+                <RootStack.Screen
+                  name="Comment"
+                  component={CommentSheet}
+                  options={{
+                    presentation: "formSheet",
+                    headerShown: false,
+                    sheetAllowedDetents: "fitToContents",
+                    sheetLargestUndimmedDetentIndex: "last",
                     sheetGrabberVisible: true,
                     sheetExpandsWhenScrolledToEdge: false,
                   }}
