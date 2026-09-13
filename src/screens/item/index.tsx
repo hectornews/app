@@ -11,16 +11,24 @@ import type { RootStackScreenProps } from "~/navigation";
 import { $comment } from "~/store";
 import { useUser } from "~/store/auth";
 import { useToggleReadMutation } from "~/store/repository";
-import { useColorVariables, useOptionalAtomValue, useSetNavigationOptions } from "~/utils";
+import {
+  useColorVariables,
+  useCurrentTime,
+  useOptionalAtomValue,
+  useSetNavigationOptions,
+} from "~/utils";
 
 import Header, { type HeaderHandle } from "./Header";
 import PostCard from "./PostCard";
 import ThreadList, { type ThreadListRef } from "./ThreadList";
 
+const COMMENTING_PERIOD = 1_209_600_000; // 2 weeks in milliseconds
+
 export default function ItemScreen({ route, navigation }: RootStackScreenProps<"Item">) {
   const { id, feed, index } = route.params; // item `id` can be either of a story or a comment
 
   const user = useUser();
+  const now = useCurrentTime();
 
   const queryItem = useItemQuery(Item, Number(id));
   const { data: item } = queryItem;
@@ -41,7 +49,8 @@ export default function ItemScreen({ route, navigation }: RootStackScreenProps<"
 
   const { text } = useOptionalAtomValue(story ? $comment(story.id) : undefined, { text: "" });
 
-  const commentable = !!user && !!story;
+  const commentable =
+    !!user && !!story && now - new Date(story.created_at).getTime() < COMMENTING_PERIOD;
 
   const $header = useRef<HeaderHandle>(null);
   const $list = useRef<ThreadListRef>(null);

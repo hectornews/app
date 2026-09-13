@@ -40,7 +40,7 @@ export default function ThreadList({
   story: Exclude<Story, { type: "job" }>;
   comment?: Comment;
   commentable: boolean;
-  Header: React.ComponentType<{ story: Exclude<Story, { type: "job" }> }>;
+  Header: React.ComponentType<{ story: Exclude<Story, { type: "job" }>; commentable: boolean }>;
 }) {
   const client = useQueryClient();
   const insets = useSafeAreaInsets();
@@ -255,7 +255,7 @@ export default function ThreadList({
           }}
           ListHeaderComponent={
             <View onLayout={({ nativeEvent }) => setCardHeight(nativeEvent.layout.height)}>
-              <ListHeader story={story} />
+              <ListHeader story={story} commentable={commentable} />
               <View className="bg-outline h-1" />
             </View>
           }

@@ -17,7 +17,13 @@ import {
   usePushProfile,
 } from "~/utils";
 
-export default function PostCard({ story }: { story: Exclude<Story, { type: "job" }> }) {
+export default function PostCard({
+  story,
+  commentable,
+}: {
+  story: Exclude<Story, { type: "job" }>;
+  commentable: boolean;
+}) {
   const navigation = useNavigation<RootStackScreenProps<"Item">["navigation"]>();
 
   const openLink = useOpenLink();
@@ -86,6 +92,7 @@ export default function PostCard({ story }: { story: Exclude<Story, { type: "job
               }}
               activeScale={0.95}
               defaultScale={1}
+              disabled={!commentable}
               onPress={() => navigation.navigate("Comment", { story })}
               className="flex-row items-center gap-1.5">
               <MessageCircleIcon size={22} color={colors.secondaryOnSurface} />
