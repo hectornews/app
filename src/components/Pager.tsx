@@ -242,7 +242,7 @@ PagerHeader.ButtonWithMenu = function PagerHeaderButtonWithMenu<T extends string
           onLabelLayout={onLabelLayout}
           onPress={onPress}>
           {!disabled && (
-            <View className="absolute right-0 left-0 translate-x-4/6 translate-y-0.5">
+            <View className="absolute inset-x-0 translate-x-4/6 translate-y-0.5">
               <ChevronDownIcon color={colors.ghostOnSurface} size={16} />
             </View>
           )}

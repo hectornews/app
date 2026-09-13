@@ -158,7 +158,8 @@ export const useCurrentRoute = () =>
       const index: number = route.state.index ?? route.state.routes.length - 1;
       route = route.state.routes[index];
     }
-    if (route.name === "Tabs") return { name: "Home", params: undefined }; // FIXME
+    // handle default initial route
+    if (route.name === "Tabs") return { name: "Home", params: undefined };
     return route;
   });
 
