@@ -9,10 +9,10 @@ export const migrateDatabase = async (db: SQLiteDatabase) => {
   const version = result?.user_version ?? 0;
 
   if (version >= DATABASE_VERSION)
-    return console.log(`[Database] already migrated: ${version} ≥ ${DATABASE_VERSION}`);
+    return console.log(`[database] already migrated: ${version} ≥ ${DATABASE_VERSION}`);
 
   if (version === 0) {
-    console.warn(`[Database] migrating: ${version} ≤ ${DATABASE_VERSION}`);
+    console.warn(`[database] migrating: ${version} ≤ ${DATABASE_VERSION}`);
     await db.execAsync(`
       PRAGMA journal_mode = WAL;
 

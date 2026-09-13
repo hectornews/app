@@ -364,7 +364,10 @@ export const useToggleBookmarkMutation = (item: number) => {
 
 const $syncProfileLists = withAtomEffect(atom(false), (get, set) => {
   const user = get($user);
-  if (!user) return void set($syncProfileLists, true);
+  if (!user || __DEV__) {
+    if (__DEV__) console.warn("[repository] skipped profile list sync in development mode");
+    return void set($syncProfileLists, true);
+  }
 
   const fetchProfileListIds = async (list: ProfileList): Promise<Set<number>> => {
     const [stories, comments] = await Promise.all(
