@@ -228,7 +228,6 @@ Menu.Item = function MenuItem({
   const { $onClose } = useMenu();
 
   const handlePress = useCallback(() => {
-    if (disabled) return;
     // defer the onPress callback only when necessary e.g., when triggering a share or opening a web browser
     // in other cases, we can just close the menu and call onPress immediately for a snappier feel
     if (deferred) {
@@ -241,7 +240,7 @@ Menu.Item = function MenuItem({
       onPress?.();
       $onClose.current();
     }
-  }, [disabled, deferred, $onClose, onPress]);
+  }, [deferred, $onClose, onPress]);
 
   const colors = useColorVariables();
 

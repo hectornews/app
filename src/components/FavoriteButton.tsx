@@ -26,10 +26,9 @@ export default function FavoriteButton({
   const favoritable = !!user && queryFavorite.isSuccess;
 
   const handleFavorite = () => {
-    if (favoritable)
-      toggleFavorite(!favorited, {
-        onError: (error) => Alert.alert("Favorite Failed", String(error)),
-      });
+    toggleFavorite(!favorited, {
+      onError: (error) => Alert.alert("Favorite Failed", String(error)),
+    });
   };
 
   const colors = useColorVariables();
@@ -40,6 +39,7 @@ export default function FavoriteButton({
       size={size}
       hitSlop={hitSlop}
       color={colors.iconFavorite}
+      disabled={!favoritable}
       active={!!favorited}
       activeHaptics={Haptics.ImpactFeedbackStyle.Medium}
       onPress={handleFavorite}

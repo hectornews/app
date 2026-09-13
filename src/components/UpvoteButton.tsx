@@ -47,10 +47,9 @@ function UpvoteButton({
   const points = item.type !== "comment" ? item.points + Number(upvoted ? !permanent : 0) : -1;
 
   const handleVote = () => {
-    if (votable)
-      toggleUpvote(!upvoted, {
-        onError: (error) => Alert.alert("Vote Failed", String(error)),
-      });
+    toggleUpvote(!upvoted, {
+      onError: (error) => Alert.alert("Vote Failed", String(error)),
+    });
   };
 
   const colors = useColorVariables();

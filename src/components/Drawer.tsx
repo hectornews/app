@@ -16,12 +16,7 @@ import {
 } from "lucide-react-native";
 
 import { useProfileQuery } from "~/client/hooks";
-import {
-  isScreenTab,
-  type RootStackParamList,
-  type RootStackScreenProps,
-  type TabParamList,
-} from "~/navigation";
+import { isScreenTab, type RootStackParamList, type TabParamList } from "~/navigation";
 import { useUser } from "~/store/auth";
 import {
   PRIVACY_POLICY_URL,
@@ -46,11 +41,8 @@ export const useDrawer = () => useContext(DrawerContext)!;
 
 const WIDTH = 300;
 
-const UNSWIPEABLE_ROUTES = ["Home", "Catalog", "Profile", "Item", "Settings"];
-
 export default function Drawer({ children }: { children: ReactNode }) {
   const dimensions = useWindowDimensions();
-  const route = useCurrentRoute();
 
   const [opened, setOpened] = useState(false);
 
@@ -69,9 +61,7 @@ export default function Drawer({ children }: { children: ReactNode }) {
           open={opened}
           onOpen={() => setOpened(true)}
           onClose={() => setOpened(false)}
-          swipeEnabled={!UNSWIPEABLE_ROUTES.includes(route.name)}
-          swipeEdgeWidth={dimensions.width}
-          swipeMinDistance={32}
+          swipeEnabled={false} // TODO: enable swipe gesture
           drawerType="slide"
           drawerStyle={{ width: Math.min(WIDTH, dimensions.width * 0.75) }}
           renderDrawerContent={() => <DrawerContent onNavigate={() => close()} />}>
@@ -126,7 +116,7 @@ const SCREENS: ScreenConfig[] = [
 ];
 
 const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
-  const navigation = useNavigation<RootStackScreenProps<"Tabs">["navigation"]>();
+  const navigation = useNavigation<any>();
   const route = useCurrentRoute();
 
   const user = useUser();
@@ -153,12 +143,9 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
                   key={`${screen}:${JSON.stringify(params)}`}
                   onPress={() => {
                     onNavigate();
-                    // FIXME: fix this after all screens are implemented
                     if (isScreenTab(screen)) {
-                      // @ts-expect-error - need to fix navigation types
                       navigation.navigate("Tabs", { screen, params });
                     } else {
-                      // @ts-expect-error - need to fix navigation types
                       navigation.navigate(screen, { params });
                     }
                   }}

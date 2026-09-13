@@ -1,4 +1,6 @@
+import type { ColorValue } from "react-native";
 import { type TouchableProps } from "react-native-gesture-handler";
+import { useIsFocused } from "@react-navigation/native";
 import { type ImpactFeedbackStyle } from "expo-haptics";
 import { type LucideIcon } from "lucide-react-native";
 
@@ -9,17 +11,27 @@ import Touchable from "./Touchable";
 export default function IconActionButton({
   Icon,
   size = 20,
+  color,
   haptics,
+  disabled,
+  disabledWhenScreenNotFocused = true,
   ...props
 }: {
   Icon: LucideIcon;
   size?: number;
+  color?: ColorValue;
   haptics?: ImpactFeedbackStyle;
+  disabledWhenScreenNotFocused?: boolean;
 } & Omit<TouchableProps, "children">) {
+  const isFocused = useIsFocused();
   const colors = useColorVariables();
   return (
-    <Touchable activeScale={0.8} haptics={haptics} {...props}>
-      <Icon size={size} color={colors.secondaryOnSurface} />
+    <Touchable
+      activeScale={0.8}
+      haptics={haptics}
+      disabled={disabledWhenScreenNotFocused ? !isFocused || disabled : disabled}
+      {...props}>
+      <Icon size={size} color={color ?? colors.secondaryOnSurface} />
     </Touchable>
   );
 }
