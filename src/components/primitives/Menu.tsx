@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { useIsFocused } from "@react-navigation/native";
 import { GlassView, isGlassEffectAPIAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import { CheckIcon, type LucideIcon } from "lucide-react-native";
@@ -59,17 +60,18 @@ Menu.Trigger = function MenuTrigger({
 }: {
   disabled?: boolean;
 } & Omit<ViewProps, "ref" | "collapsible">) {
+  const isFocused = useIsFocused(); // prevent menu from opening especially when a form sheet is open
   const { open, trigger } = useMenu();
 
   const handlePress = useCallback(() => {
-    if (!disabled) {
+    if (!disabled && isFocused) {
       trigger.ref.current?.measure((_x, _y, width, height, x, y) => {
         trigger.setLayout({ x, y, width, height });
         open();
       });
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
     }
-  }, [disabled, trigger, open]);
+  }, [disabled, isFocused, trigger, open]);
 
   if (!React.isValidElement(children)) throw new Error("children is not a valid React element");
 
