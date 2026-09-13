@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Alert, Keyboard, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useNavigation, usePreventRemove } from "@react-navigation/native";
+import { usePreventRemove } from "@react-navigation/native";
 import { ChevronDownIcon, LinkIcon } from "lucide-react-native";
 
 import { useSubmitMutation } from "~/client/hooks";
@@ -11,9 +11,8 @@ import { useColorVariables, useIsKeyboardVisible, useOpenLink } from "~/utils";
 
 const HN_GUIDELINES_URL = new URL("https://news.ycombinator.com/newsguidelines.html");
 
-export default function SubmitSheet() {
+export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit">) {
   const openLink = useOpenLink();
-  const navigation = useNavigation<RootStackScreenProps<"Submit">["navigation"]>();
 
   const [title, setTitle] = useState("");
   const [link, setLink] = useState("");

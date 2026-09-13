@@ -5,6 +5,7 @@ import { useProfileQuery } from "~/client/hooks";
 import { Tag } from "~/client/models";
 import { QueryState } from "~/components/";
 import Pager, { type PagerHandle } from "~/components/Pager";
+import type { RootStackScreenProps } from "~/navigation";
 import { useUser } from "~/store/auth";
 import { useSetNavigationOptions } from "~/utils";
 
@@ -18,7 +19,9 @@ import { TabList, useTabLists } from "./tablist";
 
 const MemoizedPager = React.memo(Pager);
 
-export default function ProfileScreen({ username }: { username?: string }) {
+export default function ProfileScreen({ route }: RootStackScreenProps<"Profile">) {
+  const { username } = route.params ?? {};
+
   const user = useUser();
 
   const query = useProfileQuery(username ?? user?.username);

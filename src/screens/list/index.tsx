@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigation } from "@react-navigation/native";
 
 import Pager, { type PagerHandle } from "~/components/Pager";
-import { type TabScreenProps } from "~/navigation";
+import type { TabScreenProps } from "~/navigation";
 import { PreferencesKey, usePreference } from "~/store/preferences";
 import { useSetNavigationOptions, useTabLongPressEffect, useTabPressEffect } from "~/utils";
 import { Filter } from "~/utils/filter";
@@ -13,8 +12,8 @@ import { Tab } from "./tab";
 
 const MemoizedPager = React.memo(Pager);
 
-export default function ListScreen({ tab: _tab }: { tab: Tab }) {
-  const navigation = useNavigation<TabScreenProps<"List">["navigation"]>();
+export default function ListScreen({ route, navigation }: TabScreenProps<"List">) {
+  const { tab: _tab } = route.params;
 
   const $header = useRef<HeaderHandle>(null);
   const $pager = useRef<PagerHandle>(null);

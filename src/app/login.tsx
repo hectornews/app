@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { WebView, type WebViewNavigation } from "react-native-webview";
-import { useNavigation } from "@react-navigation/native";
 
 import { BASE_URL } from "~/client/utils";
 import { StackHeader } from "~/components";
@@ -10,9 +9,7 @@ import { useAuthActions } from "~/store/auth";
 
 const LOGIN_URL = new URL("/login", BASE_URL);
 
-export default function LoginScreen() {
-  const navigation = useNavigation<RootStackScreenProps<"Login">["navigation"]>();
-
+export default function LoginScreen({ navigation }: RootStackScreenProps<"Login">) {
   const { login } = useAuthActions();
 
   const $webview = useRef<WebView>(null);
