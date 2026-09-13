@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Keyboard, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, usePreventRemove } from "@react-navigation/native";
 import { useAtom } from "jotai";
+import { RESET } from "jotai/utils";
 import { ChevronDownIcon, XIcon } from "lucide-react-native";
 
 import { useCommentMutation } from "~/client/hooks";
@@ -19,7 +20,7 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
   const openLink = useOpenLink();
 
   const [comment, setComment] = useAtom($comment(story.id));
-  const $text = useRef(comment.text); // make a snapshot for the `useFocusEffect` below
+  const $text = useRef(comment.text); // make a snapshot to use for the `useFocusEffect` below
 
   const { mutate: submit, isPending: submitting } = useCommentMutation();
 
@@ -33,11 +34,13 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
   const submittable = !!submission.text && !submitting;
 
   const handleSubmit = () => {
-    if (__DEV__) return console.debug("[dev] submit:", submission);
-
     submit(submission, {
       onSuccess: () => {
-        navigation.pop();
+        setTimeout(() => {
+          navigation.pop();
+          setComment(RESET);
+          $text.current = "";
+        }, 250);
         Alert.alert("Submit Success", "Your comment has been submitted successfully.");
       },
       onError: (error) => Alert.alert("Submit Failed", String(error)),
@@ -65,6 +68,8 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
       [setComment],
     ),
   );
+
+  usePreventRemove(submitting, () => {});
 
   const colors = useColorVariables();
   const insets = useSafeAreaInsets();

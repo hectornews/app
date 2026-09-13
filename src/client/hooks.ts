@@ -86,12 +86,17 @@ export const useInfiniteQuery = <
 export const useCommentMutation = () => {
   const user = useUser();
   return useMutation({
-    mutationFn: async ({ id, text }: { id: number; text: string }) =>
-      await $client.comment(id, text),
+    mutationFn: async ({ id, text }: { id: number; text: string }) => {
+      if (__DEV__) {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        return console.debug("[client] submit:", { id, text });
+      }
+      await $client.comment(id, text);
+    },
     onSettled: (_data, _error, { id }) => {
       $queryClient.invalidateQueries({ queryKey: ["item", id] });
       $queryClient.invalidateQueries({
-        queryKey: ["submissions", { tag: Tag.Comments, username: user?.username }],
+        queryKey: ["submissions", { tag: Tag.Comments, username: user!.username }],
       });
     },
   });
@@ -100,10 +105,16 @@ export const useCommentMutation = () => {
 export const useSubmitMutation = () => {
   const user = useUser();
   return useMutation({
-    mutationFn: async (sub: Submission) => await $client.submit(sub),
+    mutationFn: async (sub: Submission) => {
+      if (__DEV__) {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        return console.debug("[client] submit:", sub);
+      }
+      await $client.submit(sub);
+    },
     onSettled: () => {
       $queryClient.invalidateQueries({
-        queryKey: ["submissions", { tag: Tag.Stories, username: user?.username }],
+        queryKey: ["submissions", { tag: Tag.Stories, username: user!.username }],
       });
     },
   });

@@ -39,12 +39,14 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
         return Alert.alert("Invalid Link", "Please enter a valid URL for the link.");
       }
     }
-
-    if (__DEV__) return console.debug("[dev] submit:", submission);
-
     submit(submission, {
       onSuccess: () => {
-        navigation.pop();
+        setTimeout(() => navigation.pop(), 250);
+        {
+          setTitle("");
+          setLink("");
+          setText("");
+        }
         Alert.alert("Submit Success", "Your post has been submitted successfully.");
       },
       onError: (error) => Alert.alert("Submit Failed", String(error)),
@@ -52,18 +54,19 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
   };
 
   usePreventRemove(edited || submitting, ({ data }) => {
-    if (submitting) return;
-    Alert.alert("Discard Post?", "Your drafted post will be lost if you dismiss this screen.", [
-      {
-        text: "Cancel",
-        style: "cancel",
-      },
-      {
-        text: "Discard",
-        style: "destructive",
-        onPress: () => navigation.dispatch(data.action),
-      },
-    ]);
+    if (!submitting) {
+      Alert.alert("Discard Post?", "Your drafted post will be lost if you dismiss this screen.", [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Discard",
+          style: "destructive",
+          onPress: () => navigation.dispatch(data.action),
+        },
+      ]);
+    }
   });
 
   const colors = useColorVariables();
