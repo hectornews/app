@@ -14,10 +14,15 @@ export type ProfileList = (typeof ProfileList)[keyof typeof ProfileList];
 
 export type Vote = "up" | "un";
 
-export type Submission = {
+export type StorySubmission = {
   title: string;
   text?: string;
   url?: string;
+};
+
+export type CommentSubmission = {
+  id: number;
+  text: string;
 };
 
 export type Story = {

@@ -7,6 +7,7 @@ import { RESET } from "jotai/utils";
 import { ChevronDownIcon, XIcon } from "lucide-react-native";
 
 import { useCommentMutation } from "~/client/hooks";
+import type { CommentSubmission } from "~/client/models";
 import { IconActionButton, Spinner, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
 import { $comment } from "~/store";
@@ -25,10 +26,11 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
   const { mutate: submit, isPending: submitting } = useCommentMutation();
 
   const submission = useMemo(
-    () => ({
-      id: comment.reply?.id ?? story.id,
-      text: comment.text.trim(),
-    }),
+    () =>
+      ({
+        id: comment.reply?.id ?? story.id,
+        text: comment.text.trim(),
+      }) satisfies CommentSubmission,
     [story, comment],
   );
   const submittable = !!submission.text && !submitting;

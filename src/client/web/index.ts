@@ -6,7 +6,15 @@ import { isInternalLink } from "~/utils";
 
 import { $axios, BASE_URL } from "../utils";
 import { Tag } from "./models";
-import type { Comment, Page, ProfileList, Story, Submission, Vote } from "./models";
+import type {
+  Comment,
+  CommentSubmission,
+  Page,
+  ProfileList,
+  Story,
+  StorySubmission,
+  Vote,
+} from "./models";
 
 export * from "./models";
 
@@ -38,7 +46,7 @@ export default class Client {
   }
 
   public async favorite(id: number, value?: boolean): Promise<void> {
-    const $ = await this.fetchItem(id);
+    const $ = await this.fetchItem(id); // TODO: cache this
 
     const $subline = $("span.subline").first();
     const $comhead = $("span.comhead").first();
@@ -57,7 +65,7 @@ export default class Client {
   }
 
   public async vote(id: number, how: Vote): Promise<void> {
-    const $ = await this.fetchItem(id);
+    const $ = await this.fetchItem(id); // TODO: cache this
 
     const $votelink = $("tr.athing > .votelinks a").first();
     const votelink = $votelink.attr("href");
@@ -72,8 +80,8 @@ export default class Client {
     await this.client.get(url.toString());
   }
 
-  public async comment(id: number, text: string): Promise<void> {
-    const $ = await this.fetchItem(id);
+  public async comment(sub: CommentSubmission): Promise<void> {
+    const $ = await this.fetchItem(sub.id);
 
     const $form = $("form[action='comment']");
     const hmac = $form.find("input[name='hmac']").attr("value");
@@ -83,20 +91,20 @@ export default class Client {
     const url = new URL("comment", BASE_URL);
     const data = new URLSearchParams({
       hmac,
-      text,
-      parent: id.toString(),
-      goto: `item?id=${id}`,
+      text: sub.text,
+      parent: sub.id.toString(),
+      goto: `item?id=${sub.id}`,
     });
     await this.client.post(url.toString(), data);
   }
 
-  public async submit(sub: Submission): Promise<void> {
-    if (!sub.text && !sub.url) {
-      throw new Error("one of text or url is required");
-    }
-    if (sub.text && sub.url) {
-      throw new Error("only one of text or url is allowed");
-    }
+  public async submit(sub: StorySubmission): Promise<void> {
+    // if (!sub.text && !sub.url) {
+    //   throw new Error("one of text or url is required");
+    // }
+    // if (sub.text && sub.url) {
+    //   throw new Error("only one of text or url is allowed");
+    // }
 
     let url = new URL("submit", BASE_URL);
     const { data: html } = await this.client.get(url.toString());

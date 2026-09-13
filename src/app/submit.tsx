@@ -5,6 +5,7 @@ import { usePreventRemove } from "@react-navigation/native";
 import { ChevronDownIcon, LinkIcon } from "lucide-react-native";
 
 import { useSubmitMutation } from "~/client/hooks";
+import type { StorySubmission } from "~/client/models";
 import { IconActionButton, Spinner, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
 import { useColorVariables, useIsKeyboardVisible, useOpenLink } from "~/utils";
@@ -21,11 +22,12 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
   const { mutate: submit, isPending: submitting } = useSubmitMutation();
 
   const submission = useMemo(
-    () => ({
-      title: title.trim(),
-      url: link.trim(),
-      text: text.trim(),
-    }),
+    () =>
+      ({
+        title: title.trim(),
+        url: link.trim(),
+        text: text.trim(),
+      }) satisfies StorySubmission,
     [title, link, text],
   );
   const submittable = !!submission.title && !submitting;

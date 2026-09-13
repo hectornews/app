@@ -30,11 +30,12 @@ import $worker from "./$worker";
 import {
   ProfileList,
   Tag,
+  type CommentSubmission,
   type Feed,
   type FeedItem,
   type Item,
   type Search,
-  type Submission,
+  type StorySubmission,
 } from "./models";
 import { $queryClient } from "./utils";
 
@@ -86,12 +87,12 @@ export const useInfiniteQuery = <
 export const useCommentMutation = () => {
   const user = useUser();
   return useMutation({
-    mutationFn: async ({ id, text }: { id: number; text: string }) => {
+    mutationFn: async (sub: CommentSubmission) => {
       if (__DEV__) {
         await new Promise((resolve) => setTimeout(resolve, 2000));
-        return console.debug("[client] submit:", { id, text });
+        return console.debug("[client] submit:", sub);
       }
-      await $client.comment(id, text);
+      await $client.comment(sub);
     },
     onSettled: (_data, _error, { id }) => {
       $queryClient.invalidateQueries({ queryKey: ["item", id] });
@@ -105,7 +106,7 @@ export const useCommentMutation = () => {
 export const useSubmitMutation = () => {
   const user = useUser();
   return useMutation({
-    mutationFn: async (sub: Submission) => {
+    mutationFn: async (sub: StorySubmission) => {
       if (__DEV__) {
         await new Promise((resolve) => setTimeout(resolve, 2000));
         return console.debug("[client] submit:", sub);

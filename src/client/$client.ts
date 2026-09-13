@@ -3,7 +3,14 @@ import type * as z from "zod";
 
 import * as Algolia from "./algolia";
 import * as Firebase from "./firebase";
-import type { Feed, Profile, ProfileList, Submission, Vote } from "./models";
+import type {
+  CommentSubmission,
+  Feed,
+  Profile,
+  ProfileList,
+  StorySubmission,
+  Vote,
+} from "./models";
 import { Comment, FeedItem, Item, Search, Story, Tag } from "./models";
 import { flattenChildren } from "./utils";
 import * as Web from "./web";
@@ -21,11 +28,11 @@ export class Client {
     return await Client.web.vote(id, how);
   }
 
-  public async comment(id: number, text: string): Promise<void> {
-    return await Client.web.comment(id, text);
+  public async comment(sub: CommentSubmission): Promise<void> {
+    return await Client.web.comment(sub);
   }
 
-  public async submit(sub: Submission): Promise<void> {
+  public async submit(sub: StorySubmission): Promise<void> {
     return await Client.web.submit(sub);
   }
 
