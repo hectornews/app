@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Alert, Keyboard, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Alert, Keyboard, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, usePreventRemove } from "@react-navigation/native";
 import { ChevronDownIcon, LinkIcon } from "lucide-react-native";
@@ -11,7 +11,7 @@ import { useColorVariables, useIsKeyboardVisible, useOpenLink } from "~/utils";
 
 const HN_GUIDELINES_URL = new URL("https://news.ycombinator.com/newsguidelines.html");
 
-export default function SubmitScreen() {
+export default function SubmitSheet() {
   const openLink = useOpenLink();
   const navigation = useNavigation<RootStackScreenProps<"Submit">["navigation"]>();
 
@@ -40,7 +40,6 @@ export default function SubmitScreen() {
         return Alert.alert("Invalid Link", "Please enter a valid URL for the link.");
       }
     }
-    if (!submittable) return;
 
     const sub = {
       title: submission.title,
@@ -48,7 +47,7 @@ export default function SubmitScreen() {
       text: submission.text,
     };
 
-    if (__DEV__) return console.debug("Submit:", sub); // DEBUG
+    if (__DEV__) return console.debug("[dev] submit:", sub);
 
     submit(sub, {
       onSuccess: () => {
@@ -76,14 +75,14 @@ export default function SubmitScreen() {
 
   const colors = useColorVariables();
   const insets = useSafeAreaInsets();
-  const dimensions = useWindowDimensions();
   const isKeyboardVisible = useIsKeyboardVisible();
+  const [footerHeight, setFooterHeight] = useState(0);
 
   return (
     <View
-      className="pb-safe-or-3 relative flex-1 px-6 pt-8"
-      style={{ height: dimensions.height / 2 }}>
-      <View className={cn("grow gap-2.5", !isKeyboardVisible && "pb-8")}>
+      className="relative flex-1 px-6 pt-8"
+      style={{ paddingBottom: isKeyboardVisible ? -insets.bottom + footerHeight : footerHeight }}>
+      <View className="grow gap-2.5 pb-4">
         <TextInput
           autoFocus={true}
           autoComplete="off"
@@ -139,26 +138,27 @@ export default function SubmitScreen() {
           placeholder="Text — optional for AskHN & ShowHN"
           selectionColor={colors.accent}
           placeholderTextColor={colors.ghostOnSurface}
-          className="text-on-surface-primary bg-surface-secondary grow rounded-xl p-2.5 text-base/0"
+          className={cn(
+            "text-on-surface-primary bg-surface-secondary rounded-xl p-2.5 text-base/0",
+            "max-h-64 min-h-24",
+          )}
           value={text}
           onChangeText={setText}
         />
       </View>
       <View
-        className={cn(
-          "border-t-outline absolute right-0 left-0 border-t",
-          !isKeyboardVisible && "pb-safe-or-3",
-        )}
-        style={{ bottom: -insets.bottom }}>
-        <View className="h-14 grow flex-row items-center justify-between gap-4 px-6 py-2">
+        className="border-t-outline border-t-hairline absolute inset-x-0"
+        style={{ bottom: isKeyboardVisible ? -insets.bottom : 0 }}
+        onLayout={({ nativeEvent: { layout } }) => setFooterHeight(layout.height)}>
+        <View className="grow flex-row items-center justify-between gap-4 px-6 py-2">
           <Text className="text-on-surface-ghost shrink text-xs font-medium">
             {"By submitting, you agree to the "}
-            <Text onPress={() => openLink(HN_GUIDELINES_URL)} className="text-xs text-blue-500">
+            <Text onPress={() => openLink(HN_GUIDELINES_URL)} className="text-blue-500">
               Hacker News Guidelines
             </Text>
             {"."}
           </Text>
-          <View className={cn("w-22", isKeyboardVisible && "items-end")}>
+          <View className="h-10 w-22 items-end justify-center">
             {isKeyboardVisible ? (
               <IconActionButton
                 Icon={ChevronDownIcon}
