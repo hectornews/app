@@ -264,7 +264,7 @@ export default function ThreadList({
           exiting={SlideOutRight.duration(500)}
           className={cn(
             "absolute right-4 z-10",
-            commentable ? "bottom-safe-offset-16" : "bottom-safe-offset-2",
+            commentable ? "bottom-safe-offset-16" : "bottom-safe-offset-4",
           )}>
           <CommentJumper
             onPress={() => !jumping && jumpTopLevelComment("down")}

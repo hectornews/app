@@ -8,7 +8,7 @@ import { useSubmitMutation } from "~/client/hooks";
 import type { StorySubmission } from "~/client/models";
 import { IconActionButton, Spinner, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
-import { useColorVariables, useIsKeyboardVisible, useOpenLink } from "~/utils";
+import { isIOS26Above, useColorVariables, useIsKeyboardVisible, useOpenLink } from "~/utils";
 
 const HN_GUIDELINES_URL = new URL("https://news.ycombinator.com/newsguidelines.html");
 
@@ -78,9 +78,9 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
 
   return (
     <View
-      className="relative flex-1 px-6 pt-8"
+      className={cn("relative flex-1", isIOS26Above() ? "px-6 pt-8" : "px-4 pt-6")}
       style={{ paddingBottom: isKeyboardVisible ? -insets.bottom + footerHeight : footerHeight }}>
-      <View className="grow gap-2.5 pb-4">
+      <View className={cn("grow gap-2.5", isIOS26Above() ? "pb-4" : "pb-2")}>
         <TextInput
           autoFocus={true}
           autoComplete="off"
@@ -148,7 +148,11 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
         className="border-t-outline border-t-hairline absolute inset-x-0"
         style={{ bottom: isKeyboardVisible ? -insets.bottom : 0 }}
         onLayout={({ nativeEvent: { layout } }) => setFooterHeight(layout.height)}>
-        <View className="grow flex-row items-center justify-between gap-4 px-6 py-2">
+        <View
+          className={cn(
+            "grow flex-row items-center justify-between gap-4 py-2",
+            isIOS26Above() ? "px-6" : "px-4",
+          )}>
           <Text className="text-on-surface-ghost shrink text-xs font-medium">
             {"By submitting, you agree to the "}
             <Text onPress={() => openLink(HN_GUIDELINES_URL)} className="text-blue-500">

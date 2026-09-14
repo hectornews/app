@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { PressableProps, ViewProps, ViewStyle } from "react-native";
-import { Modal, Text, useWindowDimensions, View } from "react-native";
-import { Pressable, type TouchableProps } from "react-native-gesture-handler";
+import { Modal, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { type TouchableProps } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
@@ -20,7 +20,7 @@ import { useColorVariables } from "~/utils";
 
 import Touchable from "./Touchable";
 
-const MENU_MIN_WIDTH = 160;
+const MENU_MIN_WIDTH = 140;
 const MENU_TRIGGER_GAP = -4;
 const SCREEN_PADDING = 8;
 const ANIMATION_DURATION = 150;

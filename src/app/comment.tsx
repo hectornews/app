@@ -123,7 +123,7 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
         className="border-t-outline border-t-hairline absolute inset-x-0"
         style={{ bottom: isKeyboardVisible ? -insets.bottom : 0 }}
         onLayout={({ nativeEvent: { layout } }) => setFooterHeight(layout.height)}>
-        <View className="grow flex-row items-center justify-between gap-4 px-6 py-2">
+        <View className="grow flex-row items-center justify-between gap-4 px-4 py-2">
           <Text className="text-on-surface-ghost shrink text-xs font-medium">
             {"Support simple "}
             <Text onPress={() => openLink(HN_FORMATDOC_URL)} className="text-blue-500">

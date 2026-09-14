@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { fetch } from "react-native-nitro-fetch";
 import * as cheerio from "cheerio/slim";
 
@@ -10,6 +11,11 @@ export const PRIVACY_POLICY_URL = new URL(
 export const shallowCompare = (obj1: any, obj2: any) =>
   Object.keys(obj1).length === Object.keys(obj2).length &&
   Object.keys(obj1).every((key) => obj1[key] === obj2[key]);
+
+export const isIOS26Above = () => {
+  if (Platform.OS !== "ios") return false;
+  return parseInt(Platform.Version, 10) >= 26;
+};
 
 export function isInternalLink(url: URL): boolean {
   return url.hostname === BASE_URL.hostname && url.pathname === "/item";

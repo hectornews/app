@@ -67,16 +67,13 @@ export default function TabsLayout() {
   );
 }
 
-TabBar.HEIGHT = 78;
-
 function TabBar({ tabs, state, navigation }: { tabs: TabConfig[] } & BottomTabBarProps) {
   const user = useUser();
   const theme = useTheme();
   return (
     <View
-      className="border-t-hairline pb-safe flex-row pt-2"
+      className="border-t-hairline pb-safe-offset-3 flex-row pt-3"
       style={{
-        height: TabBar.HEIGHT,
         borderColor: theme.colors.border,
         backgroundColor: theme.colors.card,
       }}>
