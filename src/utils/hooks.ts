@@ -4,7 +4,6 @@ import {
   DarkTheme as NavigationDarkTheme,
   DefaultTheme as NavigationDefaultTheme,
   useFocusEffect,
-  useIsFocused,
   useNavigation,
   useNavigationState,
   useRoute,
@@ -19,8 +18,8 @@ import Fuse from "fuse.js";
 import { atom, useAtomValue, type Atom } from "jotai";
 import { Uniwind, useCSSVariable } from "uniwind";
 
-import type { Feed } from "~/client/models";
 import { Emitter, EventType } from "~/event";
+import type { RootStackParamList, RootStackScreenProps } from "~/navigation";
 import { SettingsKey, useSetting } from "~/store/settings";
 
 import { fetchLinkThumbnail } from "./utils";
@@ -197,17 +196,21 @@ export const useLinkThumbnail = (url?: URL): URL | undefined => {
   return thumbnail?.protocol === "https:" ? thumbnail : undefined;
 };
 
-export const usePushItem = (): ((params: { id: number; feed?: Feed; index?: number }) => void) => {
-  const navigation = useNavigation<any>();
-  const isFocused = useIsFocused();
-  return (params: { id: number; feed?: Feed; index?: number }) =>
-    isFocused && navigation.push("Item", params);
+export const useOpenItem = (): ((params: RootStackParamList["Item"]) => void) => {
+  const route = useCurrentRoute();
+  const navigation = useNavigation<RootStackScreenProps<any>["navigation"]>();
+  return (params: RootStackParamList["Item"]) => {
+    if (route.name === "Item") {
+      const { id } = route.params as RootStackParamList["Item"];
+      if (id === params.id) return navigation.replaceParams(params);
+    }
+    navigation.push("Item", params);
+  };
 };
 
-export const usePushProfile = (): ((username: string) => void) => {
+export const usePushProfile = (): ((params: RootStackParamList["Profile"]) => void) => {
   const navigation = useNavigation<any>();
-  const isFocused = useIsFocused();
-  return (username: string) => isFocused && navigation.push("Profile", { username });
+  return (params: RootStackParamList["Profile"]) => navigation.push("Profile", params);
 };
 
 export const useFuseSearch = <T extends { title: string }>(allItems: T[], search: string) => {

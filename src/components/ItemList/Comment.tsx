@@ -10,7 +10,7 @@ import {
   isInternalLink,
   useColorVariables,
   useLinkThumbnail,
-  usePushItem,
+  useOpenItem,
   usePushProfile,
 } from "~/utils";
 
@@ -27,7 +27,7 @@ const ItemListComment = React.memo(function ItemListComment({
   comment,
   hideLink = false,
 }: ItemListCommentProps) {
-  const pushItem = usePushItem();
+  const openItem = useOpenItem();
   const pushProfile = usePushProfile();
 
   const url = comment.story_url ? new URL(comment.story_url) : undefined;
@@ -46,7 +46,7 @@ const ItemListComment = React.memo(function ItemListComment({
       activeUnderlayOpacity={1}
       underlayColor={colors.secondarySurface}
       animationDuration={{ in: 0, out: 250 }}
-      onPress={() => pushItem({ id: comment.id })}>
+      onPress={() => openItem({ id: comment.id })}>
       <View className="gap-2.5">
         <View className="flex-row items-center gap-2.5">
           <Touchable
@@ -57,7 +57,7 @@ const ItemListComment = React.memo(function ItemListComment({
               right: 10,
             }}
             activeOpacity={0.75}
-            onPress={() => pushProfile(comment.author)}>
+            onPress={() => pushProfile({ username: comment.author })}>
             <Text className="text-on-surface-primary text-base font-medium">{comment.author}</Text>
           </Touchable>
           <Text className="text-on-surface-ghost text-sm font-medium">
@@ -72,7 +72,7 @@ const ItemListComment = React.memo(function ItemListComment({
           defaultUnderlayOpacity={0}
           activeUnderlayOpacity={1}
           underlayColor={colors.secondarySurface}
-          onPress={() => pushItem({ id: comment.story_id })}>
+          onPress={() => openItem({ id: comment.story_id })}>
           <View className="shrink gap-1 px-4 py-2">
             {!hideLink && (
               <Text className="text-on-surface-ghost text-xs font-medium" numberOfLines={1}>
@@ -81,7 +81,7 @@ const ItemListComment = React.memo(function ItemListComment({
             )}
             <Text
               numberOfLines={2}
-              onPress={() => pushItem({ id: comment.story_id })}
+              onPress={() => openItem({ id: comment.story_id })}
               className="text-on-surface-primary font-display text-base font-medium">
               {comment.story_title ?? ""}
             </Text>

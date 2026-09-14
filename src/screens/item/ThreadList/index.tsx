@@ -1,29 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Text, useColorScheme, View } from "react-native";
-import Animated, {
-  SlideInDown,
-  SlideInRight,
-  SlideOutDown,
-  SlideOutRight,
-} from "react-native-reanimated";
+import { Text, useWindowDimensions, View } from "react-native";
+import Animated, { SlideInRight, SlideOutRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { FlashList, type FlashListRef, type ListRenderItemInfo } from "@shopify/flash-list";
-import { ChevronDownIcon, CornerLeftUpIcon } from "lucide-react-native";
+import { ChevronDownIcon } from "lucide-react-native";
 
 import { useCommentsQuery } from "~/client/hooks";
 import type { Comment, Story } from "~/client/models";
 import { QueryState, Touchable } from "~/components";
+import type { RootStackScreenProps } from "~/navigation";
 import { SettingsKey, useSetting } from "~/store/settings";
 import { useColorVariables } from "~/utils";
 
 import Header, { type HeaderHandle } from "../Header";
+import { type Scope } from "../scope";
 import ThreadListItem from "./Item";
 
 const TRUNCATE_THRESHOLD = 10;
-
-type ViewMode = "comment thread" | "parent context";
 
 export type ThreadListRef = FlashListRef<Comment>;
 
@@ -31,19 +27,23 @@ export default function ThreadList({
   ref,
   $header,
   story,
-  comment,
+  scope,
+  referer,
   commentable,
   Header: ListHeader,
 }: {
   ref: React.RefObject<ThreadListRef | null>;
   $header: React.RefObject<HeaderHandle | null>;
   story: Exclude<Story, { type: "job" }>;
-  comment?: Comment;
+  scope?: Scope;
+  referer?: number;
   commentable: boolean;
   Header: React.ComponentType<{ story: Exclude<Story, { type: "job" }>; commentable: boolean }>;
 }) {
   const client = useQueryClient();
   const insets = useSafeAreaInsets();
+  const dimensions = useWindowDimensions();
+  const navigation = useNavigation<RootStackScreenProps<"Item">["navigation"]>();
 
   const [enabledShowJumper] = useSetting(SettingsKey.CommentShowJumper);
   const [enabledShowBanner] = useSetting(SettingsKey.StoryShowBanner);
@@ -53,22 +53,16 @@ export default function ThreadList({
   const [jumping, setJumping] = useState(false);
   const [shouldShowJumper, setShouldShowJumper] = useState(true);
 
-  const [root, setRoot] = useState(comment);
-  const [viewmode, setViewMode] = useState<undefined | ViewMode>(
-    // defaults to "comment thread" if a root comment is provided
-    // e.g., when navigating to a comment item form search results
-    root ? "comment thread" : undefined,
-  );
   const [collapsed, setCollapsed] = useState(new Set<number>());
 
   const query = useCommentsQuery(story);
   const { data: comments = [] } = query;
 
   const filteredComments = useMemo(() => {
-    if (!root) return comments;
+    if (!scope) return comments;
     let results = [...comments];
-    if (viewmode === "parent context") {
-      const target = results.findIndex((c) => c.id === root.id);
+    if (scope.viewmode === "parent context") {
+      const target = results.findIndex((c) => c.id === scope.root.id);
       if (target >= 0) {
         const ancestors: Comment[] = [];
         let depth = results[target].depth;
@@ -78,10 +72,10 @@ export default function ThreadList({
             depth = results[i].depth;
           }
         }
-        results = [...ancestors, root];
+        results = [...ancestors, scope.root];
       }
-    } else if (viewmode === "comment thread") {
-      const start = results.findIndex((c) => c.id === root.id);
+    } else if (scope.viewmode === "comment thread") {
+      const start = results.findIndex((c) => c.id === scope.root.id);
       if (start < 0) return [];
       const depth = results[start].depth;
       results = results.slice(start);
@@ -90,7 +84,7 @@ export default function ThreadList({
       results = results.map((c) => ({ ...c, depth: c.depth - depth }));
     }
     return results;
-  }, [root, viewmode, comments]);
+  }, [scope, comments]);
 
   const visibleComments = useMemo(() => {
     const results = [];
@@ -106,18 +100,8 @@ export default function ThreadList({
   }, [collapsed, filteredComments]);
 
   const $anchor = useRef(-1);
-  const $returner = useRef(-1);
 
-  useEffect(() => {
-    // TODO: rely on navigation params instead of local states to restore position?
-    // handle the case when navigating to a comment item form search results:
-    // wait until comments are loaded to find the index of the root comment to
-    // return to when the root is reset
-    if (root && $returner.current < 0 && comments.length > 0) {
-      $returner.current = comments.findIndex((c) => c.id === root.id);
-    }
-  }, [root, comments]);
-
+  // scroll to index with header banner aware offset
   const scrollToIndex = useCallback(
     (index: number, animated?: boolean) => {
       const viewOffset = enabledShowBanner && index > 0 ? -(Header.Banner.HEIGHT + 5) : -5;
@@ -131,20 +115,21 @@ export default function ThreadList({
   );
 
   useEffect(() => {
-    // scroll to root when start viewing a comment thread / parent context
-    if (root) {
-      if (viewmode === "comment thread") {
-        setTimeout(() => ref.current?.scrollToTop({ animated: false }), 100);
-      } else if (viewmode === "parent context") {
-        setTimeout(() => ref.current?.scrollToEnd({ animated: false }), 100);
-      }
+    if (referer) {
+      const target = visibleComments.findIndex((c) => c.id === referer);
+      if (target > -1) setTimeout(() => scrollToIndex(target, true), 100);
+      navigation.setParams({ referer: undefined }); // clear referer param after jump
     }
-    // scroll back to context when root is reset
-    else if ($returner.current >= 0) {
-      scrollToIndex($returner.current, false);
-      $returner.current = -1;
+  }, [navigation, referer, visibleComments, scrollToIndex]);
+
+  useEffect(() => {
+    if (scope?.viewmode === "comment thread") {
+      setTimeout(() => scrollToIndex(0, true), 100);
     }
-  }, [ref, root, viewmode, scrollToIndex]);
+    if (scope?.viewmode === "parent context") {
+      setTimeout(() => scrollToIndex(visibleComments.length - 1, true), 100);
+    }
+  }, [ref, scope, visibleComments.length, scrollToIndex]);
 
   const jumpComment = useCallback(
     (index: number) => {
@@ -204,29 +189,19 @@ export default function ThreadList({
         <ThreadListItem
           story={story}
           comment={item}
-          root={root}
+          root={scope?.root}
           collapsed={collapsed.has(item.id)}
           truncated={item.depth >= TRUNCATE_THRESHOLD}
           commentable={commentable}
           onPress={() => handleToggleCollapse(item)}
           onLongPress={() => {}}
-          onViewThread={() => {
-            setRoot(item);
-            setViewMode("comment thread");
-            if (!root) $returner.current = index;
-          }}
-          onViewContext={() => {
-            setRoot(item);
-            setViewMode("parent context");
-            if (!root) $returner.current = index;
-          }}
         />
         {(!visibleComments[index + 1] || visibleComments[index + 1].depth === 0) && (
           <View className="bg-outline h-px" />
         )}
       </>
     ),
-    [story, commentable, root, collapsed, visibleComments, handleToggleCollapse],
+    [story, scope, commentable, collapsed, visibleComments, handleToggleCollapse],
   );
 
   return (
@@ -240,6 +215,7 @@ export default function ThreadList({
           renderItem={renderItem}
           refreshing={query.isRefetching}
           onRefresh={() => client.invalidateQueries({ queryKey: ["item", story.id] })}
+          contentContainerStyle={{ paddingBottom: insets.bottom + dimensions.height * 0.1 }}
           scrollIndicatorInsets={{ bottom: insets.bottom }}
           automaticallyAdjustsScrollIndicatorInsets={false}
           onScroll={({ nativeEvent }) => {
@@ -257,22 +233,32 @@ export default function ThreadList({
             <View onLayout={({ nativeEvent }) => setCardHeight(nativeEvent.layout.height)}>
               <ListHeader story={story} commentable={commentable} />
               <View className="bg-outline h-1" />
+              {scope?.viewmode === "comment thread" && (
+                <>
+                  <ScopeHint story={story} scope={scope} />
+                  <View className="bg-outline h-1" />
+                </>
+              )}
             </View>
           }
           ListFooterComponent={
             visibleComments.length > 0 ? (
-              <View className="h-18 items-center justify-center">
-                <Text className="text-on-surface-ghost text-center text-sm font-medium">
-                  – END –
-                </Text>
-              </View>
+              !scope ? (
+                <View className="items-center justify-center py-6">
+                  <Text className="text-on-surface-ghost text-center text-sm font-medium">
+                    – END –
+                  </Text>
+                </View>
+              ) : scope.viewmode === "parent context" ? (
+                <ScopeHint story={story} scope={scope} />
+              ) : null
             ) : null
           }
           ListEmptyComponent={<QueryState query={query} emptyText="No Comments" />}
           contentContainerClassName="pb-safe-offset-2"
         />
       </View>
-      {!root && visibleComments.length > 0 && shouldShowJumper && enabledShowJumper && (
+      {!scope && visibleComments.length > 0 && shouldShowJumper && enabledShowJumper && (
         <Animated.View
           entering={SlideInRight.duration(500)}
           exiting={SlideOutRight.duration(500)}
@@ -286,40 +272,22 @@ export default function ThreadList({
           />
         </Animated.View>
       )}
-      {root && viewmode && (
-        <Animated.View
-          entering={SlideInDown.duration(500)}
-          exiting={SlideOutDown.duration(500)}
-          className="bottom-safe-offset-2 absolute inset-x-0 z-10 mx-4">
-          <ContextReturner
-            viewmode={viewmode}
-            onPress={() => {
-              setRoot(undefined);
-              setViewMode(undefined);
-            }}
-          />
-        </Animated.View>
-      )}
     </>
   );
 }
 
-const ContextReturner = ({ viewmode, onPress }: { viewmode?: ViewMode; onPress: () => void }) => {
-  const scheme = useColorScheme();
+const ScopeHint = ({ story, scope }: { story: Story; scope: Scope }) => {
+  const navigation = useNavigation<RootStackScreenProps<"Item">["navigation"]>();
   return (
     <Touchable
-      activeScale={0.95}
-      onPress={onPress}
-      className="light:bg-black/90 h-14 flex-row items-center gap-2 rounded-full px-4 dark:bg-white/90">
-      <CornerLeftUpIcon size={24} color={scheme === "dark" ? "black" : "white"} />
-      <View className="flex-1 gap-0.5">
-        <Text className="light:text-white text-xs font-medium dark:text-black">
-          You are viewing a {viewmode}.
-        </Text>
-        <Text className="light:text-white text-sm font-medium dark:text-black">
-          Return to All Comments
-        </Text>
-      </View>
+      activeOpacity={0.75}
+      defaultOpacity={1}
+      className="bg-surface-primary p-4"
+      onPress={() => navigation.replaceParams({ id: story.id, referer: scope.root.id })}>
+      <Text className="text-on-surface-ghost text-center text-sm font-medium">
+        You are viewing a {scope.viewmode}.{"\n"}
+        <Text className="text-accent">click to see full discussion</Text>
+      </Text>
     </Touchable>
   );
 };

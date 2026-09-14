@@ -3,16 +3,28 @@ import type { CompositeScreenProps, NavigatorScreenParams } from "@react-navigat
 import { type NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import type { Comment, Story } from "~/client/models";
+import { type Scope as ItemScope } from "~/screens/item/scope";
 import { type Tab as ListTab } from "~/screens/list/tab";
 import type { Feed } from "~/utils/feeds";
 
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList>;
-  Item: { id: number; feed?: Feed; index?: number };
-  Profile: { username: string };
+  Item: {
+    id: number;
+    feed?: Feed;
+    index?: number;
+    scope?: ItemScope;
+    referer?: number;
+  };
+  Profile: {
+    username: string;
+  };
   Settings: undefined;
   Submit: undefined;
-  Comment: { story: Story; reply?: Comment };
+  Comment: {
+    story: Story;
+    reply?: Comment;
+  };
   Login: undefined;
 };
 export type RootStackScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<

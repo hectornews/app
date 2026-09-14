@@ -29,6 +29,7 @@ import { useUser } from "~/store/auth";
 import {
   getItemInternalLink,
   useColorVariables,
+  useOpenItem,
   useOpenLink,
   usePushProfile,
   useShareLink,
@@ -53,8 +54,6 @@ const ThreadListItem = React.memo(function ThreadListItem({
   commentable,
   onPress,
   onLongPress,
-  onViewThread,
-  onViewContext,
 }: {
   story: Exclude<Story, { type: "job" }>;
   comment: Comment;
@@ -64,15 +63,32 @@ const ThreadListItem = React.memo(function ThreadListItem({
   commentable: boolean;
   onPress: () => void;
   onLongPress: () => void;
-  onViewThread: () => void;
-  onViewContext: () => void;
 }) {
   const navigation = useNavigation<RootStackScreenProps<"Item">["navigation"]>();
 
   const user = useUser();
   const openLink = useOpenLink();
   const shareLink = useShareLink();
+  const openItem = useOpenItem();
   const pushProfile = usePushProfile();
+
+  const handleViewThread = () =>
+    openItem({
+      id: story.id,
+      scope: {
+        root: comment,
+        viewmode: "comment thread",
+      },
+    });
+
+  const handleViewContext = () =>
+    openItem({
+      id: story.id,
+      scope: {
+        root: comment,
+        viewmode: "parent context",
+      },
+    });
 
   const colors = useColorVariables();
 
@@ -111,7 +127,7 @@ const ThreadListItem = React.memo(function ThreadListItem({
             return (
               <Touchable
                 activeOpacity={0.75}
-                onPress={() => onViewThread()}
+                onPress={handleViewThread}
                 className="flex-row items-center gap-2"
                 style={{ paddingRight: 16 }}>
                 <Text className="text-on-surface-ghost text-sm font-medium">
@@ -136,7 +152,7 @@ const ThreadListItem = React.memo(function ThreadListItem({
                     right: 10,
                   }}
                   activeOpacity={0.75}
-                  onPress={() => pushProfile(comment.author)}>
+                  onPress={() => pushProfile({ username: comment.author })}>
                   <Text className="text-on-surface-primary text-base font-medium">
                     {comment.author}
                   </Text>
@@ -205,14 +221,14 @@ const ThreadListItem = React.memo(function ThreadListItem({
                         <Menu.Item
                           Icon={MessagesSquareIcon}
                           label="View Thread"
-                          onPress={onViewThread}
+                          onPress={handleViewThread}
                         />
                       )}
                       {comment.id !== root?.id && comment.depth > 0 && (
                         <Menu.Item
                           Icon={MessageSquareReplyIcon}
                           label="View Context"
-                          onPress={onViewContext}
+                          onPress={handleViewContext}
                         />
                       )}
                       <Menu.Item

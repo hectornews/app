@@ -3,12 +3,14 @@ import { Text, View, type TextProps, type ViewProps } from "react-native";
 import { useNavigation, useTheme } from "@react-navigation/native";
 import { ArrowLeftIcon, XIcon } from "lucide-react-native";
 
+import type { RootStackScreenProps } from "~/navigation";
+
 import { IconActionButton } from "./primitives";
 
 StackHeader.HEIGHT = 52;
 
 StackHeader.BackButton = function StackHeaderBackButton({ pop = false }: { pop?: boolean }) {
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<RootStackScreenProps<any>["navigation"]>();
   return (
     <IconActionButton
       hitSlop={{

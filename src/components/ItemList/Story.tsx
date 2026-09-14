@@ -27,8 +27,8 @@ import {
   isInternalLink,
   useColorVariables,
   useLinkThumbnail,
+  useOpenItem,
   useOpenLink,
-  usePushItem,
   usePushProfile,
   useShareLink,
 } from "~/utils";
@@ -56,7 +56,7 @@ const ItemListStory = React.memo(function ItemListStory({
 }: ItemListStoryProps) {
   const openLink = useOpenLink();
   const shareLink = useShareLink();
-  const pushItem = usePushItem();
+  const openItem = useOpenItem();
   const pushProfile = usePushProfile();
 
   const [enabledShowThumbnail] = useSetting(SettingsKey.StoryShowThumbnail);
@@ -74,7 +74,7 @@ const ItemListStory = React.memo(function ItemListStory({
 
   const handlePress = () => {
     if (story.type === "job") url && openLink(url);
-    else pushItem({ id: story.id, feed, index });
+    else openItem({ id: story.id, feed, index });
   };
 
   const colors = useColorVariables();
@@ -107,7 +107,7 @@ const ItemListStory = React.memo(function ItemListStory({
             <Text className="text-on-surface-secondary text-sm font-medium">
               {`${moment(story.created_at).fromNow()} • `}
             </Text>
-            <Touchable activeOpacity={0.75} onPress={() => pushProfile(story.author)}>
+            <Touchable activeOpacity={0.75} onPress={() => pushProfile({ username: story.author })}>
               <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
                 {story.author}
               </Text>
@@ -167,7 +167,9 @@ const ItemListStory = React.memo(function ItemListStory({
               <Text className="text-on-surface-secondary text-sm font-medium">
                 {`${moment(story.created_at).fromNow()} • `}
               </Text>
-              <Touchable activeOpacity={0.75} onPress={() => pushProfile(story.author)}>
+              <Touchable
+                activeOpacity={0.75}
+                onPress={() => pushProfile({ username: story.author })}>
                 <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
                   {story.author}
                 </Text>

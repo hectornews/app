@@ -4,7 +4,7 @@ import { parseDocument } from "htmlparser2";
 
 import { BASE_URL } from "~/client/utils";
 import { SettingsKey, useSettings } from "~/store/settings";
-import { isInternalLink, useOpenLink, usePushItem } from "~/utils";
+import { isInternalLink, useOpenItem, useOpenLink } from "~/utils";
 
 const PARAGRAPH_SPLIT_REGEXP = /\<p\>|\<\/pre\>/;
 const QUOTE_REGEXP = /(^|\>)&gt;(?:&gt;)? ?(?<x>.+?)($|\<)/gm;
@@ -27,7 +27,7 @@ export default function TextView({
   numberOfLines?: number;
   children: string;
 }) {
-  const pushItem = usePushItem();
+  const openItem = useOpenItem();
   const openLink = useOpenLink();
   const [settings] = useSettings();
 
@@ -36,7 +36,7 @@ export default function TextView({
   const handleLinkPress = (href: URL) => {
     if (isInternalLink(href)) {
       const id = href.searchParams.get("id");
-      if (id) return pushItem({ id: Number(id) });
+      if (id) return openItem({ id: Number(id) });
     }
     openLink(href);
   };

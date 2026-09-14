@@ -16,12 +16,12 @@ import { useColorVariables, useIsKeyboardVisible, useOpenLink } from "~/utils";
 const HN_FORMATDOC_URL = new URL("https://news.ycombinator.com/formatdoc");
 
 export default function CommentScreen({ route, navigation }: RootStackScreenProps<"Comment">) {
-  const { story, reply: _reply } = route.params;
+  const { story, reply } = route.params;
 
   const openLink = useOpenLink();
 
   const [comment, setComment] = useAtom($comment(story.id));
-  const $text = useRef(comment.text); // make a snapshot to use for the `useFocusEffect` below
+  const $edited = useRef(!!comment.text);
 
   const { mutate: submit, isPending: submitting } = useCommentMutation();
 
@@ -38,11 +38,11 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
   const handleSubmit = () => {
     submit(submission, {
       onSuccess: () => {
-        setTimeout(() => {
-          navigation.pop();
+        setTimeout(() => navigation.pop(), 250);
+        {
           setComment(RESET);
-          $text.current = "";
-        }, 250);
+          $edited.current = false;
+        }
         Alert.alert("Submit Success", "Your comment has been submitted successfully.");
       },
       onError: (error) => Alert.alert("Submit Failed", String(error)),
@@ -51,19 +51,19 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
 
   // sync comment text with snapshot
   useEffect(() => {
-    $text.current = comment.text;
+    $edited.current = !!comment.text.trim();
   }, [comment.text]);
 
   // remember reply target if that in route params changes
   useEffect(() => {
-    if (_reply) setComment((prev) => ({ ...prev, reply: _reply }));
-  }, [_reply, setComment]);
+    if (reply) setComment((prev) => ({ ...prev, reply }));
+  }, [reply, setComment]);
 
   // clear reply target when dismissing if not already edited
   useFocusEffect(
     useCallback(
       () => () => {
-        if (!$text.current.trim()) {
+        if (!$edited.current) {
           setComment((prev) => ({ ...prev, reply: undefined }));
         }
       },

@@ -105,7 +105,7 @@ export default function PostCard({
             <Text className="text-on-surface-ghost text-sm font-medium">
               {moment(story.created_at).fromNow()}
             </Text>
-            <Touchable activeOpacity={0.75} onPress={() => pushProfile(story.author)}>
+            <Touchable activeOpacity={0.75} onPress={() => pushProfile({ username: story.author })}>
               <Text className="text-on-surface-primary text-base font-medium">{story.author}</Text>
             </Touchable>
           </View>

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Alert, Text, TextInput } from "react-native";
 import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useFocusEffect, useNavigation, usePreventRemove } from "@react-navigation/native";
@@ -25,7 +25,8 @@ import ThreadList, { type ThreadListRef } from "./ThreadList";
 const COMMENTING_PERIOD = 1_209_600_000; // 2 weeks in milliseconds
 
 export default function ItemScreen({ route, navigation }: RootStackScreenProps<"Item">) {
-  const { id, feed, index } = route.params; // item `id` can be either of a story or a comment
+  const { id, feed, index, scope, referer } = route.params; // item `id` can be either of a story or a comment
+  if (scope && referer) throw new Error("cannot specify both scope and referer");
 
   const user = useUser();
   const now = useCurrentTime();
@@ -54,6 +55,19 @@ export default function ItemScreen({ route, navigation }: RootStackScreenProps<"
 
   const $header = useRef<HeaderHandle>(null);
   const $list = useRef<ThreadListRef>(null);
+
+  // enable scoped view if navigating to a comment item
+  useEffect(() => {
+    if (item && comment) {
+      navigation.setParams({
+        id: sid!,
+        scope: {
+          root: comment,
+          viewmode: "comment thread",
+        },
+      });
+    }
+  }, [navigation, item, comment, sid]);
 
   useFocusEffect(() => {
     if (queryStory.isSuccess) {
@@ -104,7 +118,8 @@ export default function ItemScreen({ route, navigation }: RootStackScreenProps<"
         ref={$list}
         $header={$header}
         story={story}
-        comment={comment}
+        scope={scope}
+        referer={referer}
         commentable={commentable}
         Header={PostCard}
       />
