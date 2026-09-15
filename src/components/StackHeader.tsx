@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { Text, View, type TextProps, type ViewProps } from "react-native";
-import { useNavigation, useTheme } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import { ArrowLeftIcon, XIcon } from "lucide-react-native";
 
 import type { RootStackScreenProps } from "~/navigation";
@@ -30,18 +30,13 @@ StackHeader.Title = function StackHeaderTitle({
   children,
   centered = false,
   className,
-  style,
   ...props
 }: {
   centered?: boolean;
 } & TextProps) {
-  const theme = useTheme();
   return (
     <View className={cn(centered && "absolute inset-0 flex items-center justify-center")}>
-      <Text
-        className={cn("text-xl font-medium", className)}
-        style={[{ color: theme.colors.text }, style]}
-        {...props}>
+      <Text className={cn("text-on-surface-primary text-xl font-medium", className)} {...props}>
         {children}
       </Text>
     </View>
@@ -66,18 +61,13 @@ StackHeader.RightActions = function StackHeaderRightActions({ children }: { chil
   return <View className="flex-row items-center gap-2.5">{children}</View>;
 };
 
-export default function StackHeader({ children, className, style, ...props }: ViewProps) {
-  const theme = useTheme();
+export default function StackHeader({ children, className, ...props }: ViewProps) {
   return (
     <View
-      className={cn("pt-safe border-b-hairline z-50 w-full", className)}
-      style={[
-        {
-          borderColor: theme.colors.border,
-          backgroundColor: theme.colors.card,
-        },
-        style,
-      ]}
+      className={cn(
+        "pt-safe border-b-hairline bg-surface-primary border-b-outline z-50 w-full",
+        className,
+      )}
       {...props}>
       {typeof children === "string" ? (
         <StackHeader.Content>

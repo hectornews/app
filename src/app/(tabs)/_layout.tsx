@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { View } from "react-native";
 import { createBottomTabNavigator, type BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { useTheme } from "@react-navigation/native";
 import {
   BookmarkIcon,
   HistoryIcon,
@@ -17,6 +16,7 @@ import { Emitter, EventType } from "~/event";
 import type { TabParamList } from "~/navigation";
 import { useUser } from "~/store/auth";
 import { PreferencesKey, usePreferences, type Preferences } from "~/store/preferences";
+import { useColorVariables } from "~/utils";
 
 import CatalogScreen from "./catalog";
 import HomeScreen from "./index";
@@ -69,14 +69,8 @@ export default function TabsLayout() {
 
 function TabBar({ tabs, state, navigation }: { tabs: TabConfig[] } & BottomTabBarProps) {
   const user = useUser();
-  const theme = useTheme();
   return (
-    <View
-      className="border-t-hairline pb-safe-offset-3 flex-row pt-3"
-      style={{
-        borderColor: theme.colors.border,
-        backgroundColor: theme.colors.card,
-      }}>
+    <View className="border-t-hairline pb-safe-offset-3 border-t-outline bg-surface-primary flex-row pt-3">
       {state.routes.flatMap((route, index) => {
         const focused = state.index === index;
         const Button = (
@@ -131,7 +125,7 @@ const TabButton = ({
   onPress: () => void;
   onLongPress?: () => void;
 }) => {
-  const theme = useTheme();
+  const colors = useColorVariables();
   return (
     <Touchable
       activeScale={0.9}
@@ -141,7 +135,7 @@ const TabButton = ({
       <Icon
         size={26}
         strokeWidth={2.25}
-        color={focused ? theme.colors.primary : theme.colors.text}
+        color={focused ? colors.accent : colors.secondaryOnSurface}
       />
     </Touchable>
   );

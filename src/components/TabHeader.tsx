@@ -1,6 +1,5 @@
 import { type ReactNode } from "react";
 import { Text, View, type TextProps, type ViewProps } from "react-native";
-import { useTheme } from "@react-navigation/native";
 import { MenuIcon } from "lucide-react-native";
 
 import { useDrawer } from "./Drawer";
@@ -17,18 +16,13 @@ TabHeader.Title = function TabHeaderTitle({
   children,
   centered = false,
   className,
-  style,
   ...props
 }: {
   centered?: boolean;
 } & TextProps) {
-  const theme = useTheme();
   return (
     <View className={cn(centered && "absolute inset-0 flex items-center justify-center")}>
-      <Text
-        className={cn("text-2xl font-bold", className)}
-        style={[{ color: theme.colors.text }, style]}
-        {...props}>
+      <Text className={cn("text-on-surface-primary text-2xl font-bold", className)} {...props}>
         {children}
       </Text>
     </View>
@@ -43,18 +37,13 @@ TabHeader.Content = function TabHeaderContent({ children }: { children: ReactNod
   );
 };
 
-export default function TabHeader({ children, className, style, ...props }: ViewProps) {
-  const theme = useTheme();
+export default function TabHeader({ children, className, ...props }: ViewProps) {
   return (
     <View
-      className={cn("pt-safe border-b-hairline z-50 w-full", className)}
-      style={[
-        {
-          borderColor: theme.colors.border,
-          backgroundColor: theme.colors.card,
-        },
-        style,
-      ]}
+      className={cn(
+        "pt-safe border-b-hairline border-b-outline bg-surface-primary z-50 w-full",
+        className,
+      )}
       {...props}>
       {typeof children === "string" ? (
         <TabHeader.Content>

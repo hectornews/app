@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, Linking, Platform, Share, useColorScheme } from "react-native";
+import { Keyboard, Linking, Platform, Share } from "react-native";
 import {
   DarkTheme as NavigationDarkTheme,
   DefaultTheme as NavigationDefaultTheme,
@@ -16,7 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import Fuse from "fuse.js";
 import { atom, useAtomValue, type Atom } from "jotai";
-import { Uniwind, useCSSVariable } from "uniwind";
+import { useCSSVariable, useUniwind } from "uniwind";
 
 import { Emitter, EventType } from "~/event";
 import type { RootStackParamList, RootStackScreenProps } from "~/navigation";
@@ -67,10 +67,14 @@ export const useCSSVariables = <
 ): R => {
   const keys = Object.keys(variables) as (keyof T)[];
   const values = useCSSVariable(keys.map((key) => variables[key]));
-  return keys.reduce((result, key, index) => {
-    result[key] = values[index]! as R[keyof T];
-    return result;
-  }, {} as R);
+  return useMemo(
+    () =>
+      keys.reduce((result, key, index) => {
+        result[key] = values[index]! as R[keyof T];
+        return result;
+      }, {} as R),
+    [keys, values],
+  );
 };
 
 export const useColorVariables = <T extends Record<string, string>>(extend?: T) => {
@@ -98,21 +102,23 @@ export const useColorVariables = <T extends Record<string, string>>(extend?: T) 
 };
 
 export const useNavigationTheme = () => {
-  const scheme = useColorScheme();
+  const { theme } = useUniwind();
   const colors = useColorVariables();
-  return useMemo(() => {
-    return {
-      ...(scheme === "dark" ? NavigationDarkTheme : NavigationDefaultTheme),
-      colors: {
-        primary: colors.accent,
-        background: colors.primarySurface,
-        card: colors.primarySurface,
-        text: colors.primaryOnSurface,
-        border: colors.outline,
-        notification: Uniwind.getCSSVariable("--color-red-500")! as string,
-      },
-    } as Theme;
-  }, [scheme, colors]);
+  return useMemo(
+    () =>
+      ({
+        ...(theme === "dark" ? NavigationDarkTheme : NavigationDefaultTheme),
+        colors: {
+          primary: colors.accent,
+          background: colors.primarySurface,
+          card: colors.primarySurface,
+          text: colors.primaryOnSurface,
+          border: colors.outline,
+          // notification: "",
+        },
+      }) as Theme,
+    [theme, colors],
+  );
 };
 
 export const useTabPressEffect = (callback: () => void) => {

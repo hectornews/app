@@ -1,7 +1,7 @@
 import "#/global.css";
 import "~/global";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaListener } from "react-native-safe-area-context";
 import { NavigationContainer } from "@react-navigation/native";
@@ -15,6 +15,7 @@ import { $queryClient } from "~/client/utils";
 import Drawer from "~/components/Drawer";
 import type { RootStackParamList } from "~/navigation";
 import { useSyncProfileListsEffect } from "~/store/repository";
+import { SettingsKey, useSetting } from "~/store/settings";
 import { DATABASE_NAME, migrateDatabase } from "~/store/storage/database";
 import { useNavigationTheme } from "~/utils";
 
@@ -32,22 +33,25 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const theme = useNavigationTheme();
+  const [appearance] = useSetting(SettingsKey.InterfaceAppearance);
+
+  useLayoutEffect(() => {
+    Uniwind.setTheme(appearance);
+  }, [appearance]);
 
   const synced = useSyncProfileListsEffect();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (synced) SplashScreen.hideAsync();
   }, [synced]);
 
   return (
-    <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDatabase}>
-      <QueryClientProvider client={$queryClient}>
-        <NavigationContainer theme={theme}>
+    <NavigationContainer theme={theme}>
+      <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrateDatabase}>
+        <QueryClientProvider client={$queryClient}>
           <GestureHandlerRootView>
             <SafeAreaListener onChange={({ insets }) => Uniwind.updateInsets(insets)}>
-              <RootStack.Navigator
-                initialRouteName="Tabs"
-                layout={({ children }) => <Drawer>{children}</Drawer>}>
+              <RootStack.Navigator initialRouteName="Tabs" layout={Drawer}>
                 <RootStack.Screen
                   name="Tabs"
                   component={TabsLayout}
@@ -87,8 +91,8 @@ export default function RootLayout() {
               </RootStack.Navigator>
             </SafeAreaListener>
           </GestureHandlerRootView>
-        </NavigationContainer>
-      </QueryClientProvider>
-    </SQLiteProvider>
+        </QueryClientProvider>
+      </SQLiteProvider>
+    </NavigationContainer>
   );
 }

@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { ScrollView, Switch, Text, View } from "react-native";
 import Slider from "@react-native-community/slider";
-import { ChevronsUpDownIcon } from "lucide-react-native";
+import { ChevronDownIcon } from "lucide-react-native";
 import * as z from "zod";
 
 import { Menu, StackHeader, TextView } from "~/components";
@@ -135,7 +135,7 @@ export default function SettingsScreen() {
                             <Text className="text-accent text-base font-medium">
                               {String(settings[entry.key]).toTitleCase()}
                             </Text>
-                            <ChevronsUpDownIcon size={16} color={colors.secondaryOnSurface} />
+                            <ChevronDownIcon size={16} color={colors.ghostOnSurface} />
                           </Menu.Button>
                           <Menu.Modal>
                             {Object.entries(schema.enum).map(([key, value]) => (

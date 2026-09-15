@@ -9,7 +9,6 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
-import { useTheme } from "@react-navigation/native";
 
 import { FilterMenu, TabHeader } from "~/components";
 import Pager, { type PagerHandle } from "~/components/Pager";
@@ -44,8 +43,6 @@ export default function Header({
   onFilterChange: (filter: Filter) => void;
 }) {
   const HEIGHT = Header.HEIGHT; // captured to be used in callback worklets
-
-  const theme = useTheme();
 
   const pager = $pager.current;
   const list = $lists.current[feed];
@@ -99,16 +96,10 @@ export default function Header({
   }));
 
   return (
-    <View className="pt-safe z-50 w-full" style={{ backgroundColor: theme.colors.card }}>
+    <View className="pt-safe bg-surface-primary z-50 w-full">
       <Animated.View
-        className="border-b-hairline top-safe absolute w-full px-4"
-        style={[
-          {
-            borderColor: theme.colors.border,
-            backgroundColor: theme.colors.card,
-          },
-          headerStyle,
-        ]}>
+        className="border-b-hairline top-safe bg-surface-primary border-b-outline absolute w-full px-4"
+        style={headerStyle}>
         <View style={{ height: TabHeader.HEIGHT }}>
           <View className="grow flex-row items-center justify-between">
             <TabHeader.DrawerButton />
