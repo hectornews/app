@@ -1,7 +1,7 @@
 /* eslint no-extend-native: ["warn", { "exceptions": ["Number", "String"] }] */
 
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
 
 Number.prototype.humanize = function () {
   const n = this.valueOf();
@@ -22,6 +22,17 @@ String.prototype.toCamelCase = function () {
   }).replace(/\s+/g, "");
 };
 
-(globalThis as any).cn = function (...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-};
+{
+  const twMergeExtended = extendTailwindMerge({
+    extend: {
+      classGroups: {
+        h: ["h-hairline"],
+        "border-w-t": ["border-t-hairline"],
+        "border-w-b": ["border-b-hairline"],
+      },
+    },
+  });
+  (globalThis as any).cn = function (...inputs: ClassValue[]) {
+    return twMergeExtended(clsx(inputs));
+  };
+}
