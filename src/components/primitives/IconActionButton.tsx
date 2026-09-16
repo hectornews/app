@@ -12,7 +12,7 @@ export default function IconActionButton({
   Icon,
   size = 20,
   color,
-  haptics,
+  ios_haptics,
   disabled,
   disabledWhenScreenNotFocused = true,
   ...props
@@ -20,7 +20,7 @@ export default function IconActionButton({
   Icon: LucideIcon;
   size?: number;
   color?: ColorValue;
-  haptics?: ImpactFeedbackStyle;
+  ios_haptics?: ImpactFeedbackStyle;
   disabledWhenScreenNotFocused?: boolean;
 } & Omit<TouchableProps, "children">) {
   const isFocused = useIsFocused();
@@ -28,7 +28,7 @@ export default function IconActionButton({
   return (
     <Touchable
       activeScale={0.8}
-      haptics={haptics}
+      ios_haptics={ios_haptics}
       disabled={disabledWhenScreenNotFocused ? !isFocused || disabled : disabled}
       {...props}>
       <Icon size={size} color={color ?? colors.secondaryOnSurface} />

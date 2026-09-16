@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
 import { WebView, type WebViewNavigation } from "react-native-webview";
 
 import { BASE_URL } from "~/client/utils";
@@ -21,7 +21,7 @@ export default function LoginScreen({ navigation }: RootStackScreenProps<"Login"
     // won't work in stack modal screens for some reason
     navigation.setOptions({
       header: () => (
-        <StackHeader className="border-b-accent border-b-4 pt-2">
+        <StackHeader className="border-b-accent ios:pt-2 android:pt-safe-offset-2 border-b-4">
           <StackHeader.Content>
             <StackHeader.LeftGroup>
               <StackHeader.BackButton pop={true} />
@@ -36,7 +36,11 @@ export default function LoginScreen({ navigation }: RootStackScreenProps<"Login"
   }, [navigation, title]);
 
   const handleNavigationStateChange = async (event: WebViewNavigation) => {
-    if (["formsubmit", "formresubmit"].includes(event.navigationType)) {
+    console.debug("[login]", event);
+    if (
+      Platform.OS === "android" || // android: does not support `event.navigationType`
+      ["formsubmit", "formresubmit"].includes(event.navigationType)
+    ) {
       if (event.url === BASE_URL.toString()) {
         login().then(() => navigation.goBack());
         return $webview.current?.stopLoading();
@@ -61,6 +65,7 @@ export default function LoginScreen({ navigation }: RootStackScreenProps<"Login"
       sharedCookiesEnabled={false}
       source={{ uri: LOGIN_URL.toString() }}
       onNavigationStateChange={handleNavigationStateChange}
+      // onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
       onHttpError={() => Alert.alert("HTTP Error", "An error occurred while loading the page.")}
     />
   );

@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { Platform } from "react-native";
 import NitroCookies, { type Cookie } from "react-native-nitro-cookies";
 import { atom, useAtomValue, useSetAtom } from "jotai";
 import { withAtomEffect } from "jotai-effect";
@@ -54,7 +55,7 @@ export const useAuthActions = () => {
   const setCookie = useSetAtom($cookie);
 
   const login = useCallback(async () => {
-    const cookies = await NitroCookies.get(BASE_URL.toString(), true);
+    const cookies = await NitroCookies.get(BASE_URL.toString(), Platform.OS === "ios");
     setCookie(cookies["user"] ?? null);
   }, [setCookie]);
 

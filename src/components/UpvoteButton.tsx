@@ -60,7 +60,7 @@ function UpvoteButton({
       activeOpacity={0.75}
       disabled={!votable}
       onPress={handleVote}
-      haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}
+      ios_haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}
       className={cn("flex-row items-center", compact ? "gap-1" : "gap-1.5")}>
       <ArrowUpIcon
         size={size}

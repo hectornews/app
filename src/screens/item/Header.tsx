@@ -116,7 +116,7 @@ const HeaderActions = ({ story }: { story: Exclude<Story, { type: "job" }> }) =>
           }}
           color={colors.iconBookmark}
           active={!!bookmarked}
-          activeHaptics={Haptics.ImpactFeedbackStyle.Light}
+          ios_activeHaptics={Haptics.ImpactFeedbackStyle.Light}
           onPress={() => toggleBookmark(!bookmarked)}
         />
       </View>

@@ -15,7 +15,7 @@ export default function QueryState({
   emptyText?: string;
 }) {
   return (
-    <View className="min-h-40 flex-1 items-center justify-center">
+    <View className="min-h-40 items-center justify-center">
       {query.isError && (
         <View className="items-center gap-5 py-6">
           <View className="items-center gap-2">

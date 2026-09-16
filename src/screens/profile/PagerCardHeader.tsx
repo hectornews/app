@@ -7,7 +7,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { atom, useAtom, type Atom } from "jotai";
-import { BookOpenTextIcon, ChevronDownIcon, MessageSquareTextIcon } from "lucide-react-native";
+import { ChevronDownIcon } from "lucide-react-native";
 
 import { Tag, type Profile } from "~/client/models";
 import { Menu } from "~/components";
@@ -50,7 +50,6 @@ export default function PagerCardHeader({
 
   const $cardHeight = useMemo(() => atom(0), []);
   const [cardHeight, setCardHeight] = useAtom($cardHeight);
-  const height = cardHeight + Pager.Header.HEIGHT;
 
   const list = $lists.current[tablist];
 
@@ -66,7 +65,7 @@ export default function PagerCardHeader({
     (current, previous) => {
       if (previous?.tablist !== current.tablist) return;
       const diff = current.offsetY - previous.offsetY; // diff > 0 means scrolling down
-      if (diff > 0 || current.offsetY + height < cardHeight) {
+      if (diff > 0 || current.offsetY < cardHeight) {
         deltaY.set(clamp(deltaY.get() + diff, 0, cardHeight));
       }
     },
@@ -108,14 +107,12 @@ export default function PagerCardHeader({
           <Menu.Modal>
             <Menu.Item
               key={Tag.Stories}
-              Icon={BookOpenTextIcon}
               label="Stories"
               checked={tag === Tag.Stories}
               onPress={() => onTagChange(Tag.Stories)}
             />
             <Menu.Item
               key={Tag.Comments}
-              Icon={MessageSquareTextIcon}
               label="Comments"
               checked={tag === Tag.Comments}
               onPress={() => onTagChange(Tag.Comments)}

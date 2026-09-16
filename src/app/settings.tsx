@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { ScrollView, Switch, Text, View } from "react-native";
+import { Platform, ScrollView, Switch, Text, View } from "react-native";
 import Slider from "@react-native-community/slider";
 import { ChevronDownIcon } from "lucide-react-native";
 import * as z from "zod";
@@ -124,7 +124,13 @@ export default function SettingsScreen() {
                       {schema instanceof z.ZodBoolean && (
                         <Switch
                           style={{ transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] }}
-                          trackColor={{ true: colors.accent }}
+                          trackColorOnClassName={Platform.select({
+                            ios: "accent-accent",
+                            android: "accent-accent/50",
+                          })}
+                          thumbColorClassName={Platform.select({
+                            android: "accent-accent",
+                          })}
                           value={settings[entry.key] as boolean}
                           onValueChange={(value) => updateSettings({ [entry.key]: value })}
                         />
@@ -162,6 +168,7 @@ export default function SettingsScreen() {
                         maximumValue={schema.maxValue ?? undefined}
                         minimumTrackTintColor={colors.accent}
                         thumbSize={18}
+                        thumbTintColor={colors.accent}
                         value={settings[entry.key] as number}
                         onValueChange={(value) => updateSettings({ [entry.key]: value })}
                       />

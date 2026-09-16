@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { PressableProps, ViewProps, ViewStyle } from "react-native";
-import { Modal, Pressable, Text, useWindowDimensions, View } from "react-native";
-import { type TouchableProps } from "react-native-gesture-handler";
+import { Modal, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { GestureHandlerRootView, type TouchableProps } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
@@ -69,7 +69,9 @@ Menu.Trigger = function MenuTrigger({
         trigger.setLayout({ x, y, width, height });
         open();
       });
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+      if (Platform.OS === "ios") {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+      }
     }
   }, [disabled, isFocused, trigger, open]);
 
@@ -100,10 +102,18 @@ Menu.Button = function MenuButton({ className, children, ...props }: TouchablePr
   return (
     <Menu.Trigger>
       <Touchable
-        defaultUnderlayOpacity={opened ? 1 : 0}
-        activeUnderlayOpacity={1}
-        underlayColor={colors.secondarySurface}
         className={cn("items-center justify-center", className)}
+        {...Platform.select({
+          ios: {
+            defaultUnderlayOpacity: opened ? 1 : 0,
+            activeUnderlayOpacity: 1,
+            underlayColor: colors.secondarySurface,
+          },
+          android: {
+            defaultOpacity: 1,
+            activeOpacity: 0.75,
+          },
+        })}
         {...props}>
         {children}
       </Touchable>
@@ -185,23 +195,25 @@ Menu.Modal = function MenuModal({ children }: { children: ReactNode }) {
       transparent={true}
       statusBarTranslucent={true}
       onRequestClose={handleClose}>
-      <Pressable style={{ flex: 1 }} onPress={handleClose} />
-      <Animated.View
-        style={[style, { position: "absolute", minWidth: MENU_MIN_WIDTH, ...positions }]}
-        onLayout={(e) => setLayout(e.nativeEvent.layout)}>
-        {isGlassEffectAPIAvailable() ? (
-          <AnimatedStyledGlassView
-            isInteractive={false}
-            animatedProps={props as ViewStyle}
-            className="rounded-2xl p-2.5">
-            {children}
-          </AnimatedStyledGlassView>
-        ) : (
-          <View className="bg-surface-primary border-outline rounded-2xl border p-2.5">
-            {children}
-          </View>
-        )}
-      </Animated.View>
+      <GestureHandlerRootView>
+        <Pressable style={{ flex: 1 }} onPress={handleClose} />
+        <Animated.View
+          style={[style, { position: "absolute", minWidth: MENU_MIN_WIDTH, ...positions }]}
+          onLayout={(e) => setLayout(e.nativeEvent.layout)}>
+          {isGlassEffectAPIAvailable() ? (
+            <AnimatedStyledGlassView
+              isInteractive={false}
+              animatedProps={props as ViewStyle}
+              className="rounded-2xl p-2.5">
+              {children}
+            </AnimatedStyledGlassView>
+          ) : (
+            <View className="bg-surface-primary border-outline android:rounded-lg ios:rounded-2xl border p-2.5 shadow-lg">
+              {children}
+            </View>
+          )}
+        </Animated.View>
+      </GestureHandlerRootView>
     </Modal>
   );
 };
@@ -250,8 +262,6 @@ Menu.Item = function MenuItem({
       activeOpacity={0.5}
       onPress={handlePress}
       disabled={disabled}
-      accessibilityRole="menuitem"
-      accessibilityState={{ disabled }}
       animationDuration={{ in: 200, out: 250 }}
       className="flex-row items-center gap-4 rounded-lg p-2.5">
       <View className="flex-row items-center gap-2.5">

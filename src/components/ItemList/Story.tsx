@@ -1,6 +1,5 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { Images, useImageLoader } from "react-native-nitro-image";
 import * as Haptics from "expo-haptics";
 import {
   BookmarkIcon,
@@ -34,10 +33,8 @@ import {
 } from "~/utils";
 import { type Feed } from "~/utils/feeds";
 
-import { IconToggleButton, Menu, NitroImage, Pressable, Touchable } from "../primitives";
+import { IconToggleButton, Image, Menu, Pressable, Touchable } from "../primitives";
 import UpvoteButton from "../UpvoteButton";
-
-const placeholder = Images.createBlankImage(265, 265, false);
 
 export type ItemListStoryProps = {
   story: Story;
@@ -63,8 +60,6 @@ const ItemListStory = React.memo(function ItemListStory({
 
   const url = story.url ? new URL(story.url) : undefined;
   const thumbnail = useLinkThumbnail(enabledShowThumbnail ? url : undefined);
-
-  const thumbloader = useImageLoader(thumbnail ? { url: thumbnail.toString() } : placeholder);
 
   const { data: read = null } = useGetReadsQuery(story.id);
   const { mutate: toggleRead } = useToggleReadMutation(story.id);
@@ -132,7 +127,7 @@ const ItemListStory = React.memo(function ItemListStory({
                     hitSlop={8}
                     color={colors.iconBookmark}
                     active={!!bookmarked}
-                    activeHaptics={Haptics.ImpactFeedbackStyle.Light}
+                    ios_activeHaptics={Haptics.ImpactFeedbackStyle.Light}
                     onPress={() => toggleBookmark(!bookmarked)}
                   />
                 )}
@@ -181,10 +176,11 @@ const ItemListStory = React.memo(function ItemListStory({
       {url && !isInternalLink(url) && enabledShowThumbnail && (
         <Pressable disabled={!url} onPress={() => openLink(url)} className="aspect-square w-1/4">
           {thumbnail && (
-            <NitroImage
-              image={thumbloader!}
+            <Image
+              source={{ uri: thumbnail.toString() }}
               recyclingKey={story.id.toString()}
-              className="aspect-square h-full bg-cover"
+              contentFit="cover"
+              className="size-full"
             />
           )}
         </Pressable>

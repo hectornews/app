@@ -2,6 +2,7 @@ import "#/global.css";
 import "~/global";
 
 import { useLayoutEffect } from "react";
+import { Platform, StatusBar, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaListener } from "react-native-safe-area-context";
 import { NavigationContainer } from "@react-navigation/native";
@@ -32,12 +33,20 @@ const RootStack = createNativeStackNavigator<RootStackParamList>();
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const scheme = useColorScheme();
   const theme = useNavigationTheme();
   const [appearance] = useSetting(SettingsKey.InterfaceAppearance);
 
   useLayoutEffect(() => {
     Uniwind.setTheme(appearance);
   }, [appearance]);
+
+  useLayoutEffect(() => {
+    if (Platform.OS === "android") {
+      const style = scheme === "dark" ? "light-content" : "dark-content";
+      StatusBar.setBarStyle(style);
+    }
+  }, [scheme]);
 
   const synced = useSyncProfileListsEffect();
 

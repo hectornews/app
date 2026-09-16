@@ -1,6 +1,5 @@
 import React from "react";
 import { Text, View } from "react-native";
-import { Images, useImageLoader } from "react-native-nitro-image";
 import moment from "moment";
 
 import type { Comment } from "~/client/models";
@@ -14,9 +13,7 @@ import {
   usePushProfile,
 } from "~/utils";
 
-import { NitroImage, TextView, Touchable } from "../primitives";
-
-const placeholder = Images.createBlankImage(265, 265, false);
+import { Image, TextView, Touchable } from "../primitives";
 
 export type ItemListCommentProps = {
   comment: Comment;
@@ -34,7 +31,6 @@ const ItemListComment = React.memo(function ItemListComment({
 
   const [enabledShowThumbnail] = useSetting(SettingsKey.StoryShowThumbnail);
   const thumbnail = useLinkThumbnail(enabledShowThumbnail ? url : undefined);
-  const thumbloader = useImageLoader(thumbnail ? { url: thumbnail.toString() } : placeholder);
   const showThumbnail = enabledShowThumbnail && thumbnail && url && !isInternalLink(url);
 
   const colors = useColorVariables();
@@ -87,10 +83,11 @@ const ItemListComment = React.memo(function ItemListComment({
             </Text>
           </View>
           {showThumbnail && (
-            <NitroImage
-              image={thumbloader!}
+            <Image
+              source={{ uri: thumbnail.toString() }}
               recyclingKey={comment.story_id.toString()}
-              className="aspect-square w-1/4 bg-cover"
+              contentFit="cover"
+              className="aspect-square w-1/4"
             />
           )}
         </Touchable>

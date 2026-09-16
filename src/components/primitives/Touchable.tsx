@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { Touchable, type TouchableProps } from "react-native-gesture-handler";
 import * as Haptics from "expo-haptics";
 import { withUniwind } from "uniwind";
@@ -7,13 +8,13 @@ import { useMergedProps } from "~/utils";
 const StyledTouchable = withUniwind(Touchable);
 
 export default function StyledTouchableHaptics({
-  haptics,
+  ios_haptics,
   ...props
-}: TouchableProps & { haptics?: Haptics.ImpactFeedbackStyle }) {
+}: TouchableProps & { ios_haptics?: Haptics.ImpactFeedbackStyle }) {
   props = useMergedProps(props, {
     onPress: () => {
-      if (haptics !== undefined) {
-        Haptics.impactAsync(haptics);
+      if (ios_haptics !== undefined && Platform.OS === "ios") {
+        Haptics.impactAsync(ios_haptics);
       }
     },
   });

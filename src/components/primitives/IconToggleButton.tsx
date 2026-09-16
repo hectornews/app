@@ -11,18 +11,21 @@ export default function IconToggleButton({
   size = 20,
   color,
   active,
-  activeHaptics,
+  ios_activeHaptics,
   ...props
 }: {
   Icon: LucideIcon;
   size?: number;
   color: string;
   active: boolean;
-  activeHaptics?: ImpactFeedbackStyle;
+  ios_activeHaptics?: ImpactFeedbackStyle;
 } & Omit<TouchableProps, "children">) {
   const colors = useColorVariables();
   return (
-    <Touchable activeOpacity={0.75} haptics={!active ? activeHaptics : undefined} {...props}>
+    <Touchable
+      activeOpacity={0.75}
+      ios_haptics={!active ? ios_activeHaptics : undefined}
+      {...props}>
       <Icon
         size={size}
         color={active ? color : colors.secondaryOnSurface}

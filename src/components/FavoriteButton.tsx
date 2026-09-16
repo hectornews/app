@@ -41,7 +41,7 @@ export default function FavoriteButton({
       color={colors.iconFavorite}
       disabled={!favoritable}
       active={!!favorited}
-      activeHaptics={Haptics.ImpactFeedbackStyle.Medium}
+      ios_activeHaptics={Haptics.ImpactFeedbackStyle.Medium}
       onPress={handleFavorite}
     />
   );

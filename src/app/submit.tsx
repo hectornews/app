@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Alert, Keyboard, Text, TextInput, View } from "react-native";
+import { Alert, Keyboard, Platform, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePreventRemove } from "@react-navigation/native";
 import { ChevronDownIcon, LinkIcon } from "lucide-react-native";
@@ -78,8 +78,11 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
 
   return (
     <View
-      className={cn("relative flex-1", isIOS26Above() ? "px-6 pt-8" : "px-4 pt-6")}
-      style={{ paddingBottom: isKeyboardVisible ? -insets.bottom + footerHeight : footerHeight }}>
+      className={cn("relative flex-1", isIOS26Above() ? "px-6 pt-8" : "ios:pt-6 android:pt-4 px-4")}
+      style={{
+        paddingBottom:
+          Platform.OS === "ios" && isKeyboardVisible ? -insets.bottom + footerHeight : footerHeight,
+      }}>
       <View className={cn("grow gap-2.5", isIOS26Above() ? "pb-4" : "pb-2")}>
         <TextInput
           autoFocus={true}
@@ -97,7 +100,7 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
           placeholderTextColor={colors.ghostOnSurface}
           lineBreakModeIOS="char"
           lineBreakStrategyIOS="none"
-          className="text-on-surface-primary font-display w-full text-2xl/0"
+          className="text-on-surface-primary font-display ios:text-2xl/0 android:text-2xl w-full"
           value={title}
           onChangeText={setTitle}
         />
@@ -118,7 +121,7 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
             selectTextOnFocus={true}
             selectionColor={colors.accent}
             placeholderTextColor={colors.ghostOnSurface}
-            className="text-on-surface-primary bg-surface-secondary w-full rounded-lg py-1.5 pl-8 text-base/0"
+            className="text-on-surface-primary bg-surface-secondary ios:text-base/0 android:text-sm ios:rounded-lg android:rounded-md w-full py-1.5 pl-8"
             value={link}
             onChangeText={setLink}
           />
@@ -133,11 +136,12 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
           inputMode="text"
           keyboardType="default"
           clearButtonMode="never"
+          textAlignVertical="top" // android only
           placeholder="Text — optional for AskHN & ShowHN"
           selectionColor={colors.accent}
           placeholderTextColor={colors.ghostOnSurface}
           className={cn(
-            "text-on-surface-primary bg-surface-secondary rounded-xl p-2.5 text-base/0",
+            "text-on-surface-primary bg-surface-secondary ios:text-base/0 android:text-base ios:rounded-xl android:rounded-lg p-2.5",
             "max-h-64 min-h-24",
           )}
           value={text}
@@ -145,8 +149,11 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
         />
       </View>
       <View
-        className="border-t-outline border-t-hairline absolute inset-x-0"
-        style={{ bottom: isKeyboardVisible ? -insets.bottom : 0 }}
+        className={cn(
+          "border-t-outline border-t-hairline absolute inset-x-0",
+          Platform.OS === "android" && !isKeyboardVisible && "pb-safe",
+        )}
+        style={{ bottom: Platform.OS === "ios" && isKeyboardVisible ? -insets.bottom : 0 }}
         onLayout={({ nativeEvent: { layout } }) => setFooterHeight(layout.height)}>
         <View
           className={cn(

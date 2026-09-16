@@ -1,4 +1,5 @@
 import React, { useCallback, useImperativeHandle, useMemo, useRef } from "react";
+import { Platform } from "react-native";
 import Animated, {
   useAnimatedScrollHandler,
   useSharedValue,
@@ -70,7 +71,9 @@ const List = React.memo(function List({
   const handleAnimatedListScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       if (query.isPending) return;
-      offsetY.set(event.contentOffset.y + HEIGHT);
+      const value = event.contentOffset.y;
+      if (Platform.OS === "android") offsetY.set(value);
+      if (Platform.OS === "ios") offsetY.set(value + HEIGHT);
     },
     onEndDrag: () => {
       if (query.isPending) return;
@@ -85,8 +88,12 @@ const List = React.memo(function List({
       items={filteredItems}
       extraItemProps={getExtraItemProps}
       onScroll={handleAnimatedListScroll}
-      contentInset={{ top: Header.HEIGHT }}
       initialScrollIndexParams={{ viewOffset: -Header.HEIGHT }} // ensure scroll position starts below header
+      progressViewOffset={Header.HEIGHT} // android only
+      {...Platform.select({
+        ios: { contentInset: { top: Header.HEIGHT } },
+        android: { contentContainerStyle: { paddingTop: Header.HEIGHT } },
+      })}
     />
   );
 });

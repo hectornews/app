@@ -57,7 +57,7 @@ export default function SearchInput({
         placeholderTextColor={colors.ghostOnSurface}
         value={text}
         onChangeText={handleChangeText}
-        className="text-on-surface-primary bg-surface-secondary w-full rounded-lg py-1.5 pl-8 text-lg/0"
+        className="text-on-surface-primary bg-surface-secondary android:text-base ios:text-lg/0 android:py-1 ios:py-1.5 android:rounded-md ios:rounded-lg w-full pl-8"
         {...props}
       />
     </View>

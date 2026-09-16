@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Alert, Text, TextInput } from "react-native";
+import { Alert, Platform, Pressable, Text, TextInput } from "react-native";
 import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useFocusEffect, useNavigation, usePreventRemove } from "@react-navigation/native";
 import { useAtomValue } from "jotai";
@@ -125,8 +125,13 @@ export default function ItemScreen({ route, navigation }: RootStackScreenProps<"
       />
       {commentable && (
         <Animated.View
-          entering={SlideInDown.duration(500)}
-          exiting={SlideOutDown.duration(500)}
+          {...Platform.select({
+            ios: {
+              entering: SlideInDown.duration(500),
+              exiting: SlideOutDown.duration(500),
+            },
+            // android: these animations cause weird offset positioning issues
+          })}
           className={cn(
             "absolute inset-x-0 bottom-0",
             "pb-safe-offset-3 bg-surface-primary px-4 pt-3",
@@ -142,23 +147,32 @@ const CommentSheetTrigger = ({ story }: { story: Story }) => {
   const navigation = useNavigation<RootStackScreenProps<"Item">["navigation"]>();
   const { text } = useAtomValue($comment(story.id));
   const colors = useColorVariables();
-  return (
-    <Touchable
-      activeScale={0.95}
-      defaultScale={1}
-      onPress={() => navigation.navigate("Comment", { story })}>
-      <TextInput
-        readOnly={true}
-        editable={false}
-        numberOfLines={1}
-        lineBreakModeIOS="char"
-        lineBreakStrategyIOS="none"
-        placeholder="Add a comment..."
-        placeholderTextColor={colors.ghostOnSurface}
-        className="text-on-surface-primary bg-surface-secondary h-8 rounded-lg px-2.5 text-base/0">
-        {text && <Text className="text-accent/90 font-medium">Draft: </Text>}
-        {text}
-      </TextInput>
-    </Touchable>
+
+  const handlePress = () => navigation.navigate("Comment", { story });
+
+  const Inner = (
+    <TextInput
+      readOnly={true}
+      editable={false}
+      numberOfLines={1}
+      lineBreakModeIOS="char"
+      lineBreakStrategyIOS="none"
+      placeholder="Add a comment..."
+      placeholderTextColor={colors.ghostOnSurface}
+      className={cn(
+        "text-on-surface-primary bg-surface-secondary android:text-sm ios:text-base/0 android:rounded-md ios:rounded-lg h-8 px-2.5",
+        "android:pt-0 android:pb-0", // android: `py-0` would not work removing the default padding for some reason
+      )}>
+      {text && <Text className="text-accent/90 font-medium">Draft: </Text>}
+      {text}
+    </TextInput>
   );
+  return Platform.select({
+    ios: (
+      <Touchable activeScale={0.95} defaultScale={1} onPress={handlePress}>
+        {Inner}
+      </Touchable>
+    ),
+    android: <Pressable onPress={handlePress}>{Inner}</Pressable>,
+  });
 };

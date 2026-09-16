@@ -105,7 +105,7 @@ export default function Header({
             <TabHeader.DrawerButton />
             <View className="absolute inset-0 items-center justify-center">
               <Animated.Text
-                className="text-accent font-display text-2xl/0 tracking-tight"
+                className="text-accent font-display text-2xl tracking-tight"
                 style={brandStyle}>
                 Hacker News
               </Animated.Text>

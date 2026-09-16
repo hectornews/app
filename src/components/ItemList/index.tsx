@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Text, View } from "react-native";
+import { Platform, RefreshControl, Text, View } from "react-native";
 import {
   FlashList,
   type FlashListProps,
@@ -9,6 +9,7 @@ import {
 
 import { type ListQueryResult } from "~/client/hooks";
 import { isItemStory, type Item, type Story } from "~/client/models";
+import { useColorVariables } from "~/utils";
 
 import { Spinner } from "../primitives";
 import QueryState from "../QueryState";
@@ -33,6 +34,7 @@ export default function ItemList<T extends Item = Item>({
   query,
   items,
   extraItemProps,
+  progressViewOffset,
   contentContainerClassName,
   ...props
 }: ItemListProps<T>) {
@@ -55,6 +57,8 @@ export default function ItemList<T extends Item = Item>({
     [extraItemProps],
   );
 
+  const colors = useColorVariables();
+
   return (
     <View className="grow">
       <FlashList
@@ -68,18 +72,30 @@ export default function ItemList<T extends Item = Item>({
           }
         }}
         onEndReachedThreshold={0.5}
-        onRefresh={() => {
-          setRefreshing(true);
-          query.refetch().finally(() => setRefreshing(false));
-        }}
-        refreshing={refreshing}
-        scrollEnabled={items.length > 0}
+        scrollEnabled={query.isSuccess}
         initialScrollIndex={0}
         removeClippedSubviews={true}
         showsVerticalScrollIndicator={false}
         // disable this to make sure the list doesn't get stuck
         // when new items are added to the top of the list
         maintainVisibleContentPosition={{ disabled: true }}
+        refreshControl={
+          <RefreshControl
+            {...Platform.select({
+              android: {
+                progressViewOffset,
+                colors: [colors.accent],
+                progressBackgroundColor: colors.primarySurface,
+              },
+            })}
+            enabled={query.isSuccess}
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              query.refetch().finally(() => setRefreshing(false));
+            }}
+          />
+        }
         ListEmptyComponent={<QueryState query={query} emptyText="No Items" />}
         ListFooterComponent={
           query.isFetchingNextPage ? (
@@ -92,7 +108,7 @@ export default function ItemList<T extends Item = Item>({
             </View>
           ) : null
         }
-        contentContainerClassName={cn("pb-safe-offset-2", contentContainerClassName)}
+        contentContainerClassName={cn("grow pb-safe-offset-2", contentContainerClassName)}
         {...props}
       />
     </View>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Text, useWindowDimensions, View } from "react-native";
+import { Platform, RefreshControl, Text, useWindowDimensions, View } from "react-native";
 import Animated, { SlideInRight, SlideOutRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
@@ -44,7 +44,9 @@ export default function ThreadList({
   const insets = useSafeAreaInsets();
   const dimensions = useWindowDimensions();
   const navigation = useNavigation<RootStackScreenProps<"Item">["navigation"]>();
+  const colors = useColorVariables();
 
+  const $anchor = useRef(-1);
   const [enabledShowJumper] = useSetting(SettingsKey.CommentShowJumper);
   const [enabledShowBanner] = useSetting(SettingsKey.StoryShowBanner);
   const [enabledUseCollapseJump] = useSetting(SettingsKey.CommentUseCollapseJump);
@@ -99,8 +101,6 @@ export default function ThreadList({
     return results;
   }, [collapsed, filteredComments]);
 
-  const $anchor = useRef(-1);
-
   // scroll to index with header banner aware offset
   const scrollToIndex = useCallback(
     (index: number, animated?: boolean) => {
@@ -137,7 +137,7 @@ export default function ThreadList({
         setJumping(true);
         $anchor.current = index;
         scrollToIndex(index, true)?.finally(() => setJumping(false));
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+        if (Platform.OS === "ios") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
       }
     },
     [scrollToIndex],
@@ -213,11 +213,10 @@ export default function ThreadList({
           data={visibleComments}
           keyExtractor={(item) => item.id.toString()}
           renderItem={renderItem}
-          refreshing={query.isRefetching}
-          onRefresh={() => client.invalidateQueries({ queryKey: ["item", story.id] })}
           contentContainerStyle={{ paddingBottom: insets.bottom + dimensions.height * 0.1 }}
           scrollIndicatorInsets={{ bottom: insets.bottom }}
           automaticallyAdjustsScrollIndicatorInsets={false}
+          scrollEnabled={query.isSuccess}
           onScroll={({ nativeEvent }) => {
             const offset = nativeEvent.contentOffset.y;
             const past = offset > (cardHeight ?? Infinity);
@@ -229,6 +228,19 @@ export default function ThreadList({
             if (typeof index === "number") $anchor.current = index;
             setShouldShowJumper(viewableItems.length < visibleComments.length);
           }}
+          refreshControl={
+            <RefreshControl
+              {...Platform.select({
+                android: {
+                  colors: [colors.accent],
+                  progressBackgroundColor: colors.primarySurface,
+                },
+              })}
+              enabled={query.isSuccess}
+              refreshing={query.isRefetching}
+              onRefresh={() => client.invalidateQueries({ queryKey: ["item", story.id] })}
+            />
+          }
           ListHeaderComponent={
             <View onLayout={({ nativeEvent }) => setCardHeight(nativeEvent.layout.height)}>
               <ListHeader story={story} commentable={commentable} />
@@ -255,13 +267,18 @@ export default function ThreadList({
             ) : null
           }
           ListEmptyComponent={<QueryState query={query} emptyText="No Comments" />}
-          contentContainerClassName="pb-safe-offset-2"
+          contentContainerClassName="grow pb-safe-offset-2"
         />
       </View>
       {!scope && visibleComments.length > 0 && shouldShowJumper && enabledShowJumper && (
         <Animated.View
-          entering={SlideInRight.duration(500)}
-          exiting={SlideOutRight.duration(500)}
+          {...Platform.select({
+            ios: {
+              entering: SlideInRight.duration(500),
+              exiting: SlideOutRight.duration(500),
+            },
+            // android: these animations cause weird offset positioning issues
+          })}
           className={cn(
             "absolute right-4 z-10",
             commentable ? "bottom-safe-offset-16" : "bottom-safe-offset-4",
@@ -284,7 +301,7 @@ const ScopeHint = ({ story, scope }: { story: Story; scope: Scope }) => {
       defaultOpacity={1}
       className="bg-surface-primary p-4"
       onPress={() => navigation.replaceParams({ id: story.id, referer: scope.root.id })}>
-      <Text className="text-on-surface-ghost text-center text-sm font-medium">
+      <Text className="text-on-surface-secondary text-center text-sm font-medium">
         You are viewing a {scope.viewmode}.{"\n"}
         <Text className="text-accent">click to see full discussion</Text>
       </Text>

@@ -1,4 +1,5 @@
 import React, { useImperativeHandle, useRef } from "react";
+import { Platform } from "react-native";
 import Animated, {
   useAnimatedReaction,
   useAnimatedScrollHandler,
@@ -64,9 +65,11 @@ const List = React.memo(function List({
   }));
 
   const handleAnimatedScroll = useAnimatedScrollHandler({
-    onScroll: (event) =>
-      // ignore bounces on iOS
-      offsetY.set(Math.max(event.contentOffset.y, -headerHeight)),
+    onScroll: (event) => {
+      if (Platform.OS === "android") offsetY.set(event.contentOffset.y);
+      // iOS: max to ignore bounces
+      if (Platform.OS === "ios") offsetY.set(Math.max(event.contentOffset.y + headerHeight, 0));
+    },
   });
 
   const syncListScroll = (current: number) => {
@@ -91,9 +94,13 @@ const List = React.memo(function List({
       query={query}
       items={items}
       onScroll={handleAnimatedScroll}
-      contentInset={{ top: headerHeight }}
-      initialScrollIndexParams={{ viewOffset: -headerHeight }}
       extraItemProps={tag === Tag.Comments ? () => ({ hideLink: true }) : undefined}
+      initialScrollIndexParams={{ viewOffset: -headerHeight }}
+      progressViewOffset={headerHeight} // android only
+      {...Platform.select({
+        ios: { contentInset: { top: headerHeight } },
+        android: { contentContainerStyle: { paddingTop: headerHeight } },
+      })}
     />
   );
 });

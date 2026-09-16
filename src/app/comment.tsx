@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Keyboard, Text, TextInput, View } from "react-native";
+import { Alert, Keyboard, Platform, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, usePreventRemove } from "@react-navigation/native";
 import { useAtom } from "jotai";
@@ -80,8 +80,11 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
 
   return (
     <View
-      className="relative flex-1 gap-2.5 px-4 pt-6"
-      style={{ paddingBottom: isKeyboardVisible ? -insets.bottom + footerHeight : footerHeight }}>
+      className="ios:pt-6 android:pt-4 relative flex-1 gap-2.5 px-4"
+      style={{
+        paddingBottom:
+          Platform.OS === "ios" && isKeyboardVisible ? -insets.bottom + footerHeight : footerHeight,
+      }}>
       <View className="flex-row items-center gap-1">
         {comment.reply && (
           <IconActionButton
@@ -108,11 +111,12 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
           inputMode="text"
           keyboardType="default"
           clearButtonMode="never"
+          textAlignVertical="top" // android only
           placeholder="Write something..."
           selectionColor={colors.accent}
           placeholderTextColor={colors.ghostOnSurface}
           className={cn(
-            "text-on-surface-primary bg-surface-secondary grow rounded-xl p-2.5 text-base/0",
+            "text-on-surface-primary bg-surface-secondary android:rounded-lg ios:rounded-xl ios:text-base/0 android:text-base grow p-2.5",
             "max-h-64 min-h-24",
           )}
           value={comment.text}
@@ -120,8 +124,11 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
         />
       </View>
       <View
-        className="border-t-outline border-t-hairline absolute inset-x-0"
-        style={{ bottom: isKeyboardVisible ? -insets.bottom : 0 }}
+        className={cn(
+          "border-t-outline border-t-hairline absolute inset-x-0",
+          Platform.OS === "android" && !isKeyboardVisible && "pb-safe",
+        )}
+        style={{ bottom: Platform.OS === "ios" && isKeyboardVisible ? -insets.bottom : 0 }}
         onLayout={({ nativeEvent: { layout } }) => setFooterHeight(layout.height)}>
         <View className="grow flex-row items-center justify-between gap-4 px-4 py-2">
           <Text className="text-on-surface-ghost shrink text-xs font-medium">

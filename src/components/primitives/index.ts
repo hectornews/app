@@ -1,5 +1,5 @@
 import { Pressable } from "react-native-gesture-handler";
-import { NitroImage } from "react-native-nitro-image";
+import { Image } from "expo-image";
 import { withUniwind } from "uniwind";
 
 export { default as Menu } from "./Menu";
@@ -12,7 +12,6 @@ export { default as IconActionButton } from "./IconActionButton";
 
 const StyledPressable = withUniwind(Pressable);
 
-const StyledNitroImage = withUniwind(NitroImage);
-// StyledNitroImage.placeholder = Images.createBlankImage(256, 256, false);
+const StyledImage = withUniwind(Image);
 
-export { StyledPressable as Pressable, StyledNitroImage as NitroImage };
+export { StyledPressable as Pressable, StyledImage as Image };
