@@ -17,7 +17,7 @@ export default function QueryState({
   return (
     <View className="min-h-40 flex-1 items-center justify-center">
       {query.isError && (
-        <View className="items-center gap-5">
+        <View className="items-center gap-5 py-6">
           <View className="items-center gap-2">
             <Text className="text-accent text-xl font-bold">(X_X)</Text>
             <Text className="text-on-surface-ghost text-sm font-medium">something went wrong</Text>

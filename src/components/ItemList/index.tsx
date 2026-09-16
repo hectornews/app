@@ -56,43 +56,45 @@ export default function ItemList<T extends Item = Item>({
   );
 
   return (
-    <FlashList
-      ref={ref}
-      data={items}
-      keyExtractor={(item) => item.id.toString()}
-      renderItem={renderItem}
-      onEndReached={() => {
-        if (query.hasNextPage && !query.isFetchingNextPage) {
-          query.fetchNextPage();
+    <View className="grow">
+      <FlashList
+        ref={ref}
+        data={items}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={renderItem}
+        onEndReached={() => {
+          if (query.hasNextPage && !query.isFetchingNextPage) {
+            query.fetchNextPage();
+          }
+        }}
+        onEndReachedThreshold={0.5}
+        onRefresh={() => {
+          setRefreshing(true);
+          query.refetch().finally(() => setRefreshing(false));
+        }}
+        refreshing={refreshing}
+        scrollEnabled={items.length > 0}
+        initialScrollIndex={0}
+        removeClippedSubviews={true}
+        showsVerticalScrollIndicator={false}
+        // disable this to make sure the list doesn't get stuck
+        // when new items are added to the top of the list
+        maintainVisibleContentPosition={{ disabled: true }}
+        ListEmptyComponent={<QueryState query={query} emptyText="No Items" />}
+        ListFooterComponent={
+          query.isFetchingNextPage ? (
+            <View className="min-h-20 justify-center">
+              <Spinner />
+            </View>
+          ) : !query.hasNextPage && items.length > 0 ? (
+            <View className="items-center justify-center py-6">
+              <Text className="text-on-surface-ghost text-center text-sm font-medium">– END –</Text>
+            </View>
+          ) : null
         }
-      }}
-      onEndReachedThreshold={0.5}
-      onRefresh={() => {
-        setRefreshing(true);
-        query.refetch().finally(() => setRefreshing(false));
-      }}
-      refreshing={refreshing}
-      scrollEnabled={items.length > 0}
-      initialScrollIndex={0}
-      removeClippedSubviews={true}
-      showsVerticalScrollIndicator={false}
-      // disable this to make sure the list doesn't get stuck
-      // when new items are added to the top of the list
-      maintainVisibleContentPosition={{ disabled: true }}
-      contentContainerClassName={cn("grow", contentContainerClassName)}
-      ListEmptyComponent={<QueryState query={query} emptyText="No Items" />}
-      ListFooterComponent={
-        query.isFetchingNextPage ? (
-          <View className="min-h-20 justify-center">
-            <Spinner />
-          </View>
-        ) : !query.hasNextPage && items.length > 0 ? (
-          <Text className="text-on-surface-ghost my-5 text-center text-sm font-medium">
-            – END –
-          </Text>
-        ) : null
-      }
-      {...props}
-    />
+        contentContainerClassName={cn("pb-safe-offset-2", contentContainerClassName)}
+        {...props}
+      />
+    </View>
   );
 }
