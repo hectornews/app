@@ -25,6 +25,7 @@ export type RootStackParamList = {
     story: Story;
     reply?: Comment;
   };
+  Paywall: undefined;
   Login: undefined;
 };
 export type RootStackScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<

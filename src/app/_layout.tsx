@@ -25,6 +25,7 @@ import ItemScreen from "./[item]";
 import ProfileScreen from "./[profile]";
 import CommentSheet from "./comment";
 import LoginScreen from "./login";
+import PaywallScreen from "./paywall";
 import SettingsScreen from "./settings";
 import SubmitSheet from "./submit";
 
@@ -89,6 +90,17 @@ export default function RootLayout() {
                     sheetAllowedDetents: "fitToContents",
                     sheetLargestUndimmedDetentIndex: "last",
                     sheetGrabberVisible: true,
+                    sheetExpandsWhenScrolledToEdge: false,
+                  }}
+                />
+                <RootStack.Screen
+                  name="Paywall"
+                  component={PaywallScreen}
+                  options={{
+                    presentation: "formSheet",
+                    headerShown: false,
+                    sheetAllowedDetents: "fitToContents",
+                    sheetGrabberVisible: false,
                     sheetExpandsWhenScrolledToEdge: false,
                   }}
                 />

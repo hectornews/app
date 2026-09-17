@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
-import { Text, useWindowDimensions, View } from "react-native";
+import { Platform, Text, useWindowDimensions, View } from "react-native";
 import { Drawer as DrawerLayout } from "react-native-drawer-layout";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
@@ -9,6 +9,7 @@ import {
   BookmarkIcon,
   HistoryIcon,
   NewspaperIcon,
+  PlusIcon,
   SearchIcon,
   SettingsIcon,
   UserCircleIcon,
@@ -18,6 +19,7 @@ import {
 import { useProfileQuery } from "~/client/hooks";
 import { isScreenTab, type RootStackParamList, type TabParamList } from "~/navigation";
 import { useUser } from "~/store/auth";
+import { usePlus } from "~/store/plus";
 import {
   PRIVACY_POLICY_URL,
   shallowCompare,
@@ -119,6 +121,7 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
   const navigation = useNavigation<any>();
   const route = useCurrentRoute();
 
+  const plus = usePlus();
   const user = useUser();
   const openLink = useOpenLink();
 
@@ -130,6 +133,7 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
     <View className="pb-safe-offset-4 pt-safe bg-surface-primary flex-1">
       <View className="flex-row items-center justify-center" style={{ height: TabHeader.HEIGHT }}>
         <Image source={require("@/logo.png")} style={{ width: 28, height: 28 }} />
+        {plus && <PlusIcon size={12} color={colors.accent} strokeWidth={6} />}
       </View>
       <View className="h-hairline bg-outline mx-6 mb-2" />
       <View className="grow justify-between">
@@ -170,6 +174,7 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
               )
             );
           })}
+          {!plus && <PlusBanner />}
         </View>
         {user && (
           <Touchable
@@ -207,5 +212,43 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
         </View>
       </View>
     </View>
+  );
+};
+
+const PlusBanner = () => {
+  const drawer = useDrawer();
+  const navigation = useNavigation<any>();
+  const handlePress = () => {
+    drawer.close();
+    navigation.navigate("Paywall");
+  };
+  return (
+    <Touchable
+      activeOpacity={0.9}
+      defaultOpacity={1}
+      onPress={handlePress}
+      className={cn(
+        "mx-4 mt-4 flex-row items-center justify-between gap-2 rounded-2xl px-4 py-2.5",
+        Platform.OS === "ios" && "from-accent bg-linear-30 to-rose-500/75",
+        Platform.OS === "android" && "bg-amber-500/90",
+      )}>
+      <View>
+        <Text numberOfLines={1} className="text-lg font-bold text-white">
+          Upgrade to Plus
+        </Text>
+        <Text numberOfLines={1} className="text-sm font-medium text-white/90">
+          unlock more features
+        </Text>
+      </View>
+      <Touchable
+        activeScale={1.1}
+        defaultScale={1}
+        onPress={handlePress}
+        className="bg-accent/90 rounded-full px-2.5 py-1.5">
+        <Text numberOfLines={1} className="text-sm font-bold text-white">
+          Get Now
+        </Text>
+      </Touchable>
+    </Touchable>
   );
 };

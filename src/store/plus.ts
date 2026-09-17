@@ -5,12 +5,18 @@ import { atom, useAtomValue } from "jotai";
 const $_plus = atom(false);
 
 $_plus.onMount = (set) => {
-  if (process.env.EXPO_PUBLIC_REVCAT_IOS_API_KEY) {
+  if (
+    process.env.EXPO_PUBLIC_REVCAT_IOS_API_KEY ||
+    process.env.EXPO_PUBLIC_REVCAT_ANDROID_API_KEY
+  ) {
     Purchases.setLogLevel(Purchases.LOG_LEVEL.WARN);
-    if (Platform.OS === "ios") {
-      Purchases.configure({ apiKey: process.env.EXPO_PUBLIC_REVCAT_IOS_API_KEY });
-    }
-    Purchases.getAppUserID().then(console.log); // DEBUG
+    Purchases.configure({
+      apiKey: Platform.select({
+        ios: process.env.EXPO_PUBLIC_REVCAT_IOS_API_KEY,
+        android: process.env.EXPO_PUBLIC_REVCAT_ANDROID_API_KEY,
+      })!,
+    });
+    Purchases.getAppUserID().then((id) => console.log(`[plus] ${id}`));
 
     const _set = (info: CustomerInfo) => {
       set(info.entitlements.active["plus"] !== undefined);
