@@ -216,7 +216,8 @@ export default function ThreadList({
           contentContainerStyle={{ paddingBottom: insets.bottom + dimensions.height * 0.1 }}
           scrollIndicatorInsets={{ bottom: insets.bottom }}
           automaticallyAdjustsScrollIndicatorInsets={false}
-          scrollEnabled={query.isSuccess}
+          scrollEnabled={!query.isPending}
+          removeClippedSubviews={true}
           onScroll={({ nativeEvent }) => {
             const offset = nativeEvent.contentOffset.y;
             const past = offset > (cardHeight ?? Infinity);
@@ -267,7 +268,7 @@ export default function ThreadList({
             ) : null
           }
           ListEmptyComponent={<QueryState query={query} emptyText="No Comments" />}
-          contentContainerClassName="grow pb-safe-offset-2"
+          contentContainerClassName="grow pb-safe"
         />
       </View>
       {!scope && visibleComments.length > 0 && shouldShowJumper && enabledShowJumper && (

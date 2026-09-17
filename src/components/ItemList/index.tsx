@@ -96,7 +96,14 @@ export default function ItemList<T extends Item = Item>({
             }}
           />
         }
-        ListEmptyComponent={<QueryState query={query} emptyText="No Items" />}
+        ListEmptyComponent={Platform.select({
+          ios: (
+            <View style={{ top: props.contentInset?.top }}>
+              <QueryState query={query} emptyText="No Items" />
+            </View>
+          ),
+          android: <QueryState query={query} emptyText="No Items" />,
+        })}
         ListFooterComponent={
           query.isFetchingNextPage ? (
             <View className="min-h-20 justify-center">
@@ -108,7 +115,7 @@ export default function ItemList<T extends Item = Item>({
             </View>
           ) : null
         }
-        contentContainerClassName={cn("grow pb-safe-offset-2", contentContainerClassName)}
+        contentContainerClassName={cn("grow", contentContainerClassName)}
         {...props}
       />
     </View>
