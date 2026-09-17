@@ -1,19 +1,18 @@
 import * as cheerio from "cheerio/slim";
 
-import $store from "~/store";
-import { $user } from "~/store/auth";
+import { type User } from "~/store/auth";
 import { isInternalLink } from "~/utils";
 
 import { $axios, BASE_URL } from "../utils";
-import { Tag } from "./models";
-import type {
-  Comment,
-  CommentSubmission,
-  Page,
+import {
   ProfileList,
-  Story,
-  StorySubmission,
-  Vote,
+  Tag,
+  type Comment,
+  type CommentSubmission,
+  type Page,
+  type Story,
+  type StorySubmission,
+  type Vote,
 } from "./models";
 
 export * from "./models";
@@ -30,10 +29,10 @@ export default class Client {
   private favelinks = new Map<string, string>();
   private votelinks = new Map<string, string>();
 
-  public constructor() {
+  public constructor(private user: () => User | null) {
     // attach cookie to every request
     this.client.interceptors.request.use((config) => {
-      const user = $store.get($user);
+      const user = this.user();
       if (user !== null) {
         config.headers.set("Cookie", user.cookie);
       }
@@ -52,8 +51,8 @@ export default class Client {
     cache: Map<string, string>,
     find: ($: cheerio.CheerioAPI) => string | undefined,
   ): (id: number) => Promise<string | undefined> {
-    const user = $store.get($user);
-    if (!user) throw new Error("user not logged in");
+    const user = this.user();
+    if (!user) throw new Error("authenticated user required");
     return async (id: number) => {
       const key = `${user.cookie}:${id}`;
       const cached = cache.get(key);
@@ -99,6 +98,8 @@ export default class Client {
   }
 
   public async comment(sub: CommentSubmission): Promise<void> {
+    if (!this.user()) throw new Error("authenticated user required");
+
     const $ = await this.fetchItem(sub.id);
 
     const $form = $("form[action='comment']");
@@ -123,6 +124,7 @@ export default class Client {
     // if (sub.text && sub.url) {
     //   throw new Error("only one of text or url is allowed");
     // }
+    if (!this.user()) throw new Error("authenticated user required");
 
     let url = new URL("submit", BASE_URL);
     const { data: html } = await this.client.get(url.toString());
@@ -162,6 +164,11 @@ export default class Client {
     username: string,
   ): (page: number) => Promise<Page<Comment>>;
   public listProfileListItems(list: ProfileList, tag: Tag, username: string) {
+    const user = this.user();
+    if (list === ProfileList.Upvoted && !user) throw new Error("authenticated user required");
+    if (list === ProfileList.Upvoted && user!.username !== username) {
+      throw new Error("cannot view upvoted items of another user");
+    }
     const base = new URL(list, BASE_URL);
     base.searchParams.set("id", username);
     tag === Tag.Comments && base.searchParams.set("comments", "t");
@@ -173,10 +180,9 @@ export default class Client {
       const $ = cheerio.load(html);
       const morelink = $("a.morelink").attr("href");
       if (morelink) urls.set(page + 1, new URL(morelink, url));
-      let results: Story[] | Comment[];
+      let results: Story[] | Comment[] = [];
       if (tag === Tag.Stories) results = this.scrapeProfileListStories($);
-      else if (tag === Tag.Comments) results = this.scrapeProfileListComments($);
-      else throw new Error(`unreachable: invalid tag: ${tag}`);
+      if (tag === Tag.Comments) results = this.scrapeProfileListComments($);
       return { results, more: morelink !== undefined };
     };
   }

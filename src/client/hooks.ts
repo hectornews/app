@@ -27,16 +27,17 @@ import { useDebouncedCallback } from "~/utils";
 
 import $client from "./$client";
 import $worker from "./$worker";
-import {
+import type {
+  CommentSubmission,
+  Feed,
+  FeedItem,
+  Item,
   ProfileList,
-  Tag,
-  type CommentSubmission,
-  type Feed,
-  type FeedItem,
-  type Item,
-  type Search,
-  type StorySubmission,
+  Search,
+  Story,
+  StorySubmission,
 } from "./models";
+import { Tag } from "./models";
 import { $queryClient } from "./utils";
 
 const BATCH_SIZE = 10;
@@ -225,14 +226,10 @@ export const useProfileQuery = (username?: string) =>
     enabled: !!username,
   });
 
-export const useFeedItemsQuery = (feed?: Feed | "discover"): ListQueryResult<FeedItem[]> => {
+export const useFeedItemsQuery = (feed?: Feed): ListQueryResult<FeedItem[]> => {
   const queryFeed = useQuery({
     queryKey: ["feed", feed],
-    queryFn: async () => {
-      return feed === "discover"
-        ? await $worker.fetchDiscoverFeed()
-        : await $client.fetchFeed(feed!);
-    },
+    queryFn: async () => await $client.fetchFeed(feed!),
     enabled: feed !== undefined,
   });
   const { data: ids = [] } = queryFeed;
@@ -322,11 +319,11 @@ export const useCommentsQuery = (item?: Item) =>
     enabled: item !== undefined,
   });
 
-export const useStorySummaryQuery = (id?: number) =>
+export const useStorySummaryQuery = (story?: Story) =>
   useQuery({
-    queryKey: ["item", id, "summary"],
-    queryFn: async () => await $worker.fetchStorySummary(id!),
-    enabled: id !== undefined,
+    queryKey: ["item", story?.id, "summary"],
+    queryFn: async () => await $worker.fetchStorySummary(story!),
+    enabled: story !== undefined,
     staleTime: 0,
   });
 
@@ -338,12 +335,7 @@ export const useProfileListItemsQuery = (
   },
   enabled?: boolean,
 ) => {
-  const user = useUser();
-
   const { list, tag, username } = params;
-  if (list === ProfileList.Upvoted && user?.username !== username) {
-    throw new Error("cannot view upvoted list of other users");
-  }
 
   const next = useMemo(() => {
     const { list, tag, username } = params;

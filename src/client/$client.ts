@@ -1,6 +1,9 @@
 import { AxiosError } from "axios";
 import type * as z from "zod";
 
+import $store from "~/store";
+import { $user } from "~/store/auth";
+
 import * as Algolia from "./algolia";
 import * as Firebase from "./firebase";
 import type {
@@ -16,7 +19,9 @@ import { flattenChildren } from "./utils";
 import * as Web from "./web";
 
 export class Client {
-  private static web = new Web.default();
+  private static user = () => $store.get($user);
+
+  private static web = new Web.default(this.user);
   private static algolia = new Algolia.default();
   private static firebase = new Firebase.default();
 

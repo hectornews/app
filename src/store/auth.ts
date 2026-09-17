@@ -42,11 +42,13 @@ const $cookie = withAtomEffect(
   },
 );
 
-export const $user = atom((get) => {
+export type User = { username: string; cookie: string };
+
+export const $user = atom<User | null>((get) => {
   const cookie = get($cookie);
   if (!cookie) return null;
   const [username] = cookie.value.split("&");
-  return { username, cookie: `${cookie.name}=${cookie.value}` } as const;
+  return { username, cookie: `${cookie.name}=${cookie.value}` } satisfies User;
 });
 
 export const useUser = () => useAtomValue($user);
