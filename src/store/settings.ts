@@ -1,5 +1,7 @@
 import * as z from "zod";
 
+import $store from "./$store";
+import { $plus } from "./plus";
 import { createStoreAdapter } from "./storage";
 
 export const SettingsKey = {
@@ -24,7 +26,11 @@ export const Settings = z.object({
   [SettingsKey.LinkUseInAppBrowser]: z.boolean().catch(true),
   [SettingsKey.StoryShowThumbnail]: z.boolean().catch(true),
   [SettingsKey.StoryShowBanner]: z.boolean().catch(true),
-  [SettingsKey.StoryShowSummary]: z.boolean().catch(true),
+  [SettingsKey.StoryShowSummary]: z
+    .boolean()
+    .catch(true)
+    .transform((value) => $store.get($plus) && value)
+    .meta({ plus: true }),
   [SettingsKey.CommentShowJumper]: z.boolean().catch(true),
   [SettingsKey.CommentUseCollapseJump]: z.boolean().catch(true),
   [SettingsKey.CommentUseEnhancedRendering]: z.boolean().catch(true),

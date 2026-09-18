@@ -1,10 +1,11 @@
 import { Fragment } from "react";
 import { Platform, ScrollView, Switch, Text, View } from "react-native";
 import Slider from "@react-native-community/slider";
-import { ChevronDownIcon } from "lucide-react-native";
+import { ChevronDownIcon, PlusIcon } from "lucide-react-native";
 import * as z from "zod";
 
 import { Menu, StackHeader, TextView } from "~/components";
+import { usePlus } from "~/store/plus";
 import { Settings, SettingsKey, useSettings } from "~/store/settings";
 import { useColorVariables, useSetNavigationOptions } from "~/utils";
 
@@ -39,7 +40,6 @@ const SETTINGS = [
         key: SettingsKey.StoryShowSummary,
         label: "Show Summary",
         description: "Display an AI-generated summary of the story if available.",
-        plus: true,
       },
     ],
   },
@@ -86,6 +86,7 @@ Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu 
 `;
 
 export default function SettingsScreen() {
+  const plus = usePlus();
   const colors = useColorVariables();
   const [settings, updateSettings] = useSettings();
 
@@ -105,15 +106,21 @@ export default function SettingsScreen() {
             <Text className="text-on-surface-ghost text-sm font-bold">{title}</Text>
             <View>
               {entries.map((entry) => {
-                const schema = Settings.shape[entry.key].def.innerType; // unwrap default
+                const meta = Settings.shape[entry.key].meta();
+                const disabled = !!meta?.plus && !plus;
+                const def = Settings.shape[entry.key].def;
+                const schema = def.type === "pipe" ? def.in.def.innerType : def.innerType; // unwrap default
                 return (
-                  <Fragment key={entry.key}>
+                  <View key={entry.key} className={cn(disabled && "opacity-50")}>
                     <View className="flex-row items-center justify-between gap-20 pt-4">
                       <View className="shrink gap-1">
                         <View className="flex-row items-center gap-2">
                           <Text className="text-on-surface-primary text-base font-medium">
                             {entry.label}
                           </Text>
+                          {!!meta?.plus && (
+                            <PlusIcon size={12} color={colors.accent} strokeWidth={5} />
+                          )}
                         </View>
                         {entry.description && (
                           <Text className="text-on-surface-ghost text-sm leading-tight">
@@ -123,6 +130,7 @@ export default function SettingsScreen() {
                       </View>
                       {schema instanceof z.ZodBoolean && (
                         <Switch
+                          disabled={disabled}
                           style={{ transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] }}
                           trackColorOnClassName={Platform.select({
                             ios: "accent-accent",
@@ -137,7 +145,9 @@ export default function SettingsScreen() {
                       )}
                       {schema instanceof z.ZodEnum && (
                         <Menu>
-                          <Menu.Button className="flex-row gap-1 rounded-lg px-2 py-1">
+                          <Menu.Button
+                            disabled={disabled}
+                            className="flex-row gap-1 rounded-lg px-2 py-1">
                             <Text className="text-accent text-base font-medium">
                               {String(settings[entry.key]).toTitleCase()}
                             </Text>
@@ -163,6 +173,7 @@ export default function SettingsScreen() {
                     </View>
                     {schema instanceof z.ZodNumber && (
                       <Slider
+                        disabled={disabled}
                         step={schema._zod.bag.multipleOf as number | undefined}
                         minimumValue={schema.minValue ?? undefined}
                         maximumValue={schema.maxValue ?? undefined}
@@ -173,7 +184,7 @@ export default function SettingsScreen() {
                         onValueChange={(value) => updateSettings({ [entry.key]: value })}
                       />
                     )}
-                  </Fragment>
+                  </View>
                 );
               })}
               {title === "COMMENTS" && (

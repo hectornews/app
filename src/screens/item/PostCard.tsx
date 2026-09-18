@@ -1,21 +1,31 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { Image } from "expo-image";
-import { MessageCircleIcon } from "lucide-react-native";
+import {
+  BotOffIcon,
+  ChevronDownIcon,
+  MessageCircleIcon,
+  MoreHorizontalIcon,
+  SparklesIcon,
+} from "lucide-react-native";
 import moment from "moment";
 
+import { useStorySummaryQuery } from "~/client/hooks";
 import type { Story } from "~/client/models";
-import { Pressable, TextView, Touchable, UpvoteButton } from "~/components";
+import { Menu, Pressable, Spinner, TextView, Touchable, UpvoteButton } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   getLinkFavicon,
   useColorVariables,
+  useCurrentTime,
   useLinkThumbnail,
   useOpenLink,
   usePushProfile,
 } from "~/utils";
+
+const STORY_SUMMARY_THRESHOLD = 30 * 24 * 60 * 60 * 1000; // 1 month (milliseconds)
 
 export default function PostCard({
   story,
@@ -26,9 +36,16 @@ export default function PostCard({
 }) {
   const navigation = useNavigation<RootStackScreenProps<"Item">["navigation"]>();
 
+  const now = useCurrentTime();
   const openLink = useOpenLink();
   const pushProfile = usePushProfile();
 
+  const summarizable =
+    story.type === "story" &&
+    story.url &&
+    !story.title.match(/\[(?:video|pdf)\]$/) &&
+    now - new Date(story.created_at).getTime() < STORY_SUMMARY_THRESHOLD;
+  const [enabledShowStorySummary] = useSetting(SettingsKey.StoryShowSummary);
   const [enabledShowThumbnail] = useSetting(SettingsKey.StoryShowThumbnail);
 
   const url = story.url ? new URL(story.url) : undefined;
@@ -70,6 +87,7 @@ export default function PostCard({
           </View>
         )}
         {story.text && <TextView>{story.text}</TextView>}
+        {summarizable && enabledShowStorySummary && <StorySummary story={story} />}
         <View className="mt-3 flex-row items-end justify-between gap-10">
           <View className="shrink flex-row items-center gap-5">
             <UpvoteButton
@@ -114,3 +132,74 @@ export default function PostCard({
     </>
   );
 }
+
+const StorySummary = ({ story }: { story: Story }) => {
+  const colors = useColorVariables();
+  const [expanded, setExpanded] = useState(false);
+  const [, setShowStorySummary] = useSetting(SettingsKey.StoryShowSummary);
+  const { data: summary, ...querySummary } = useStorySummaryQuery(story);
+
+  const handleDisable = () => {
+    Alert.alert(
+      "Disable Story Summary",
+      "Are you sure you want to disable the story summary?\nYou can toggle it back on anytime in Settings.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Disable", style: "destructive", onPress: () => setShowStorySummary(false) },
+      ],
+    );
+  };
+
+  return (
+    <Touchable
+      disabled={!summary}
+      activeUnderlayOpacity={1}
+      underlayColor={colors.secondarySurface}
+      className="bg-surface-primary/90 border-outline grow gap-2 rounded-xl border p-2.5"
+      onPress={() => setExpanded(!expanded)}>
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center gap-1.5">
+          <SparklesIcon size={16} color={summary ? colors.accent : colors.ghostOnSurface} />
+          <Text
+            className={cn(
+              "text-sm font-medium",
+              summary ? "text-accent" : "text-on-surface-ghost",
+            )}>
+            {querySummary.isPending
+              ? "Loading story summary..."
+              : querySummary.isSuccess && summary
+                ? "Story Summary"
+                : "Story Summary Unavailable"}
+          </Text>
+        </View>
+        <View className="size-6.5 items-center justify-center">
+          {querySummary.isPending && <Spinner />}
+          {summary && !expanded && <ChevronDownIcon size={18} color={colors.ghostOnSurface} />}
+        </View>
+        {expanded && (
+          <Menu>
+            <Menu.Button className="size-6.5 rounded-md">
+              <MoreHorizontalIcon size={16} color={colors.ghostOnSurface} />
+            </Menu.Button>
+            <Menu.Modal>
+              <Menu.Item
+                Icon={BotOffIcon}
+                label="Disable Story Summary"
+                destructive={true}
+                onPress={handleDisable}
+              />
+            </Menu.Modal>
+          </Menu>
+        )}
+      </View>
+      {expanded && (
+        <View className="gap-2.5">
+          <Text className="text-on-surface-secondary text-sm">{summary}</Text>
+          <Text className="text-on-surface-ghost text-xs font-medium">
+            This summary is AI-generated and may not be accurate.
+          </Text>
+        </View>
+      )}
+    </Touchable>
+  );
+};
