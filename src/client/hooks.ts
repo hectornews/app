@@ -141,9 +141,11 @@ const useDebouncedOptimisticToggleMutation = (
   const _mutationFn = useDebouncedCallback(async (value: boolean) => {
     const current = $value.current;
     $value.current = undefined;
-    if (value === current) return;
-    return await mutationFn(value);
+    if (value !== current) await mutationFn(value);
+    return true;
   }, 750);
+
+  // FIXME: still got some flickering issues
 
   return useMutation({
     mutationFn: async (value: boolean) => await _mutationFn(value),
@@ -176,7 +178,8 @@ const useDebouncedOptimisticToggleMutation = (
         $queryClient.setQueryData([...queryKey, item], onMutateResult?.previous);
       }
     },
-    onSuccess: async (_data, value, _onMutateResult) => {
+    onSuccess: async (done, value, _onMutateResult) => {
+      if (!done) return;
       await toggleFn(item, value);
       $queryClient.invalidateQueries({ queryKey: [...queryKey], exact: true });
       $queryClient.invalidateQueries({ queryKey: [...queryKey, item], exact: true });

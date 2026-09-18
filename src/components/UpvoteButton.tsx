@@ -41,7 +41,10 @@ function UpvoteButton({
 
   const { data: upvoted = null, ...queryUpvote } = useGetUpvotesQuery(item.id);
   const { mutate: toggleUpvote } = useToggleUpvoteMutation(item.id);
-  const permanent = upvoted ? now - (upvoted?.timestamp ?? 0) > VOTE_GRACE_PERIOD : false;
+  const permanent =
+    upvoted && typeof upvoted !== "boolean" // value is boolean during optimistic update
+      ? now - (upvoted?.timestamp ?? 0) > VOTE_GRACE_PERIOD
+      : false;
   const votable = !!user && queryUpvote.isSuccess && (!upvoted || !permanent);
 
   const points = item.type !== "comment" ? item.points + Number(upvoted ? !permanent : 0) : -1;

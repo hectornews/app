@@ -254,28 +254,38 @@ export const useCurrentTime = (refresh: number = 750) => {
 export const useDebouncedCallback = <T extends (...args: any[]) => any>(
   callback: T,
   debounce?: number,
-): ((...args: Parameters<T>) => any) => {
+): ((...args: Parameters<T>) => Promise<Awaited<ReturnType<T>> | undefined>) => {
   const $timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const $resolve = useRef<((value: undefined) => void) | null>(null);
 
   useEffect(() => {
     return () => {
       if ($timeout.current !== null) {
         clearTimeout($timeout.current);
+        $resolve.current?.(undefined);
       }
     };
   }, []);
 
-  return (...args: Parameters<T>) => {
-    if ($timeout.current !== null) {
-      clearTimeout($timeout.current);
-    }
-    if (debounce) {
-      $timeout.current = setTimeout(() => {
+  return (...args: Parameters<T>) =>
+    new Promise((resolve, reject) => {
+      if ($timeout.current !== null) {
+        clearTimeout($timeout.current);
+        $resolve.current?.(undefined);
+      }
+      $resolve.current = resolve;
+      const invoke = async () => {
         $timeout.current = null;
-        callback(...args);
-      }, debounce);
-    } else callback(...args);
-  };
+        $resolve.current = null;
+        try {
+          resolve(await callback(...args));
+        } catch (error) {
+          reject(error);
+        }
+      };
+      if (!debounce) return invoke();
+      $timeout.current = setTimeout(invoke, debounce);
+    });
 };
 
 export const useIsKeyboardVisible = () => {
