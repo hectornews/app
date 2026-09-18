@@ -16,7 +16,7 @@ $_plus.onMount = (set) => {
         android: process.env.EXPO_PUBLIC_REVCAT_ANDROID_API_KEY,
       })!,
     });
-    Purchases.getAppUserID().then((id) => console.log(`[plus] ${id}`));
+    Purchases.getAppUserID().then((id) => console.debug(`[plus] ${id}`));
 
     const _set = (info: CustomerInfo) => {
       set(info.entitlements.active["plus"] !== undefined);

@@ -3,6 +3,8 @@
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
+if (!__DEV__) console.debug = () => {};
+
 Number.prototype.humanize = function () {
   const n = this.valueOf();
   if (n < 1_000) return `${n}`;

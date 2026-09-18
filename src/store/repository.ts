@@ -365,7 +365,7 @@ export const useToggleBookmarkMutation = (item: number) => {
 const $syncProfileLists = withAtomEffect(atom(false), (get, set) => {
   const user = get($user);
   if (!user || __DEV__) {
-    if (__DEV__) console.warn("[repository] skipped profile list sync in development mode");
+    if (__DEV__) console.debug("[repository] skipped profile list sync in development mode");
     return void set($syncProfileLists, true);
   }
 
