@@ -76,21 +76,23 @@ const ItemListStory = React.memo(function ItemListStory({
 
   return (
     <Touchable
-      className={cn("flex-row items-center gap-5 px-4 py-2.5", read && dimRead && "opacity-75")}
+      className={cn("flex-row items-center gap-6 p-4 pb-2.5", read && dimRead && "opacity-75")}
       defaultUnderlayOpacity={0}
       activeUnderlayOpacity={1}
       underlayColor={colors.secondarySurface}
       animationDuration={{ in: 0, out: 250 }}
       onPress={handlePress}>
-      <View className="flex-1 gap-2">
+      <View className="android:gap-2 ios:gap-2.5 flex-1">
         <View className="flex-row items-center">
-          <Text className="text-on-surface-ghost text-sm font-medium">
+          <Text className="text-on-surface-ghost ios:text-sm/0 android:text-sm font-medium">
             {story.type === "job" && "Job"}
             {story.type !== "job" && index !== undefined && `#${index + 1} • `}
           </Text>
           {story.type !== "job" && (
             <Touchable activeOpacity={0.75} onPress={url ? () => openLink(url) : undefined}>
-              <Text numberOfLines={1} className="text-on-surface-ghost text-sm font-medium">
+              <Text
+                numberOfLines={1}
+                className="text-on-surface-ghost android:text-sm ios:text-sm/0 font-medium">
                 {url ? url.hostname : BASE_URL.hostname}
               </Text>
             </Touchable>
@@ -133,7 +135,7 @@ const ItemListStory = React.memo(function ItemListStory({
                 )}
               </View>
               <Menu>
-                <Menu.Button className="size-8 rounded-lg">
+                <Menu.Button className="size-7.5 rounded-lg">
                   <EllipsisIcon size={18} color={colors.secondaryOnSurface} />
                 </Menu.Button>
                 <Menu.Modal>

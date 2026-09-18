@@ -53,11 +53,15 @@ export default function SearchInput({
         returnKeyLabel="search"
         placeholder={placeholder}
         selectTextOnFocus={true}
-        selectionColor={colors.accent}
-        placeholderTextColor={colors.ghostOnSurface}
+        selectionColorClassName="accent-accent/50"
+        placeholderTextColorClassName="accent-on-surface-ghost"
         value={text}
         onChangeText={handleChangeText}
-        className="text-on-surface-primary bg-surface-secondary android:text-base ios:text-lg/0 android:py-1 ios:py-1.5 android:rounded-md ios:rounded-lg w-full pl-8"
+        className={cn(
+          "text-on-surface-primary bg-surface-secondary w-full pl-8",
+          "android:text-base android:py-1 android:rounded-md",
+          "ios:text-lg/0 ios:py-1.5 ios:rounded-lg",
+        )}
         {...props}
       />
     </View>

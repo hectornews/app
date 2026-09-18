@@ -37,7 +37,7 @@ const ItemListComment = React.memo(function ItemListComment({
 
   return (
     <Touchable
-      className="gap-2.5 px-4 py-2.5"
+      className="gap-4 p-4"
       defaultUnderlayOpacity={0}
       activeUnderlayOpacity={1}
       underlayColor={colors.secondarySurface}
@@ -54,9 +54,11 @@ const ItemListComment = React.memo(function ItemListComment({
             }}
             activeOpacity={0.75}
             onPress={() => pushProfile({ username: comment.author })}>
-            <Text className="text-on-surface-primary text-base font-medium">{comment.author}</Text>
+            <Text className="text-on-surface-primary android:text-base ios:text-base/0 font-medium">
+              {comment.author}
+            </Text>
           </Touchable>
-          <Text className="text-on-surface-ghost text-sm font-medium">
+          <Text className="text-on-surface-ghost android:text-sm ios:text-sm/0 font-medium">
             {moment(comment.created_at).fromNow()}
           </Text>
         </View>

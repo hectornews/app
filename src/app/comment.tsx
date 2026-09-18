@@ -126,7 +126,7 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
       <View
         className={cn(
           "border-t-outline border-t-hairline absolute inset-x-0",
-          Platform.OS === "android" && !isKeyboardVisible && "pb-safe",
+          Platform.OS === "android" && "pb-safe",
         )}
         style={{ bottom: Platform.OS === "ios" && isKeyboardVisible ? -insets.bottom : 0 }}
         onLayout={({ nativeEvent: { layout } }) => setFooterHeight(layout.height)}>
