@@ -8,7 +8,7 @@ import { useGetReadsQuery } from "~/store/repository";
 import { useFuseSearch } from "~/utils";
 import { Filter } from "~/utils/filter";
 
-import { Tab } from "./tab";
+import { Tab } from "./utils";
 
 export type ListRef = FlashListRef<Story>;
 

@@ -15,7 +15,7 @@ import { ItemList, Pager } from "~/components";
 import { useOptionalAtomValue } from "~/utils";
 
 import { type PagerCardHeaderHandle } from "./PagerCardHeader";
-import { TabList } from "./tablist";
+import { TabList } from "./utils";
 
 export type ListHandle = {
   offsetY: SharedValue<number>;

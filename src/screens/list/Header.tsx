@@ -22,7 +22,7 @@ import { useClearReadsMutation } from "~/store/repository";
 import { useColorVariables } from "~/utils";
 import { Filter } from "~/utils/filter";
 
-import { Tab } from "./tab";
+import { Tab } from "./utils";
 
 const TAB_ICONS = {
   [Tab.Bookmarks]: BookmarkIcon,

@@ -16,7 +16,7 @@ import { useUser } from "~/store/auth";
 import { useColorVariables } from "~/utils";
 
 import { type ListHandle } from "./List";
-import { TabList } from "./tablist";
+import { TabList } from "./utils";
 
 const MemoizedPagerHeader = React.memo<typeof Pager.Header<TabList>>(Pager.Header);
 

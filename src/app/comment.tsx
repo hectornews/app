@@ -10,7 +10,7 @@ import { useCommentMutation } from "~/client/hooks";
 import type { CommentSubmission } from "~/client/models";
 import { IconActionButton, Spinner, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
-import { $comment } from "~/store";
+import { $comment } from "~/screens/item/utils";
 import { useColorVariables, useIsKeyboardVisible, useOpenLink } from "~/utils";
 
 const HN_FORMATDOC_URL = new URL("https://news.ycombinator.com/formatdoc");

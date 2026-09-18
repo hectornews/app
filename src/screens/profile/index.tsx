@@ -15,7 +15,7 @@ import PagerCardHeader, { type PagerCardHeaderHandle } from "./PagerCardHeader";
 import ProfileCard from "./ProfileCard";
 import StackHeader from "./StackHeader";
 import TabHeader from "./TabHeader";
-import { TabList, useTabLists } from "./tablist";
+import { TabList, useTabLists } from "./utils";
 
 const MemoizedPager = React.memo(Pager);
 

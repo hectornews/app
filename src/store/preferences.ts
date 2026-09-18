@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-import { Tab } from "~/screens/list/tab";
+import { Tab } from "~/screens/list/utils";
 
 import { createStoreAdapter } from "./storage";
 

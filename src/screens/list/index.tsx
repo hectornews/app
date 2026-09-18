@@ -8,7 +8,7 @@ import { Filter } from "~/utils/filter";
 
 import Header, { type HeaderHandle } from "./Header";
 import List, { type ListRef } from "./List";
-import { Tab } from "./tab";
+import { Tab } from "./utils";
 
 const MemoizedPager = React.memo(Pager);
 

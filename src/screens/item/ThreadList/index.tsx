@@ -16,7 +16,7 @@ import { SettingsKey, useSetting } from "~/store/settings";
 import { useColorVariables } from "~/utils";
 
 import Header, { type HeaderHandle } from "../Header";
-import { type Scope } from "../scope";
+import { type Scope } from "../utils";
 import ThreadListItem from "./Item";
 
 const TRUNCATE_THRESHOLD = 10;

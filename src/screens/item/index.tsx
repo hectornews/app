@@ -8,7 +8,7 @@ import { useItemQuery } from "~/client/hooks";
 import { isItemStory, Item, Story, type Comment } from "~/client/models";
 import { QueryState, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
-import { $comment } from "~/store";
+import { $comment } from "~/screens/item/utils";
 import { useUser } from "~/store/auth";
 import { useToggleReadMutation } from "~/store/repository";
 import {
