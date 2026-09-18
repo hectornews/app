@@ -49,7 +49,6 @@ export default function ThreadList({
   const $anchor = useRef(-1);
   const [enabledShowJumper] = useSetting(SettingsKey.CommentShowJumper);
   const [enabledShowBanner] = useSetting(SettingsKey.StoryShowBanner);
-  const [enabledUseCollapseJump] = useSetting(SettingsKey.CommentUseCollapseJump);
 
   const [cardHeight, setCardHeight] = useState(0);
   const [jumping, setJumping] = useState(false);
@@ -164,14 +163,11 @@ export default function ThreadList({
   };
 
   const handleToggleCollapse = useCallback(
-    ({ id: cid }: Comment) => {
+    ({ id: cid }: Comment, jump: boolean) => {
       if (!collapsed.has(cid)) {
         setCollapsed((old) => new Set(old).add(cid));
-        if (enabledUseCollapseJump) {
-          jumpComment(visibleComments.findIndex((c) => c.id === cid));
-        } else {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
-        }
+        if (jump) jumpComment(visibleComments.findIndex((c) => c.id === cid));
+        else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
       } else {
         setCollapsed((old) => {
           const current = new Set(old);
@@ -180,7 +176,7 @@ export default function ThreadList({
         });
       }
     },
-    [collapsed, visibleComments, enabledUseCollapseJump, jumpComment],
+    [collapsed, visibleComments, jumpComment],
   );
 
   const renderItem = useCallback(
@@ -193,8 +189,8 @@ export default function ThreadList({
           collapsed={collapsed.has(item.id)}
           truncated={item.depth >= TRUNCATE_THRESHOLD}
           commentable={commentable}
-          onPress={() => handleToggleCollapse(item)}
-          onLongPress={() => {}}
+          onPress={() => handleToggleCollapse(item, false)}
+          onLongPress={() => handleToggleCollapse(item, true)}
         />
         {(!visibleComments[index + 1] || visibleComments[index + 1].depth === 0) && (
           <View className="bg-outline h-px" />

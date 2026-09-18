@@ -51,11 +51,6 @@ const SETTINGS = [
         label: "Show Jump Button",
       },
       {
-        key: SettingsKey.CommentUseCollapseJump,
-        label: "Use Collapse Jump",
-        description: "Scroll to the collapsed comment.",
-      },
-      {
         key: SettingsKey.CommentUseEnhancedRendering,
         label: "Use Enhanced Rendering",
         description: "Render quoted texts and scrollable code blocks.",

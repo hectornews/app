@@ -11,7 +11,6 @@ export const SettingsKey = {
   StoryShowBanner: "story.showBanner",
   StoryShowSummary: "story.showSummary",
   CommentShowJumper: "comment.showJumper",
-  CommentUseCollapseJump: "comment.useCollapseJump",
   CommentUseEnhancedRendering: "comment.useEnhancedRendering",
   CommentLineSpacing: "comment.lineSpacing",
   CommentParagraphSpacing: "comment.paragraphSpacing",
@@ -32,7 +31,6 @@ export const Settings = z.object({
     .transform((value) => $store.get($plus) && value)
     .meta({ plus: true }),
   [SettingsKey.CommentShowJumper]: z.boolean().catch(true),
-  [SettingsKey.CommentUseCollapseJump]: z.boolean().catch(true),
   [SettingsKey.CommentUseEnhancedRendering]: z.boolean().catch(true),
   [SettingsKey.CommentLineSpacing]: z.number().min(1).max(2).multipleOf(0.5).catch(1.5),
   [SettingsKey.CommentParagraphSpacing]: z.number().min(0).max(20).multipleOf(5).catch(10),

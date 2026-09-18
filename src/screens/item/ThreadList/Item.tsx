@@ -97,6 +97,7 @@ const ThreadListItem = React.memo(function ThreadListItem({
       <Pressable
         disabled={truncated}
         onPress={onPress}
+        onLongPress={onLongPress}
         hitSlop={{ left: 8, right: 8 }}
         className="absolute inset-y-0 z-10 flex-row justify-center"
         style={{ left: DEPTH_LINE_SPACING }}>
@@ -141,6 +142,7 @@ const ThreadListItem = React.memo(function ThreadListItem({
           <>
             <Touchable
               onPress={onPress}
+              onLongPress={onLongPress}
               hitSlop={{ top: 10, bottom: 10, right: 10 }}
               className="flex-row items-center justify-between">
               <View className="shrink grow flex-row items-center gap-2.5">
@@ -248,9 +250,13 @@ const ThreadListItem = React.memo(function ThreadListItem({
                 </View>
               )}
             </Touchable>
-            <View className={cn(collapsed && "hidden")} style={{ paddingRight: 16 }}>
+            <Pressable
+              onPress={onPress}
+              onLongPress={onLongPress}
+              className={cn(collapsed && "hidden")}
+              style={{ paddingRight: 16 }}>
               <TextView id={comment.id}>{comment.text}</TextView>
-            </View>
+            </Pressable>
           </>
         )}
       </View>

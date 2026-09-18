@@ -1,4 +1,5 @@
-import { ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
+import { ScrollView } from "react-native-gesture-handler";
 import type { ChildNode, Element as ElementNode, Text as TextNode } from "domhandler";
 import { parseDocument } from "htmlparser2";
 
