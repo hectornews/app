@@ -32,11 +32,12 @@ export default function ProfileCard({ profile }: { profile: Profile }) {
       </View>
       {profile.about && (
         <ScrollView
+          bounces={false}
           showsVerticalScrollIndicator={false}
           className="border-outline rounded-xl border p-2"
           contentContainerClassName="p-1.5"
           style={{ maxHeight: dimensions.height / 4 }}>
-          <TextView>{profile.about}</TextView>
+          <TextView enhanced={false}>{profile.about}</TextView>
         </ScrollView>
       )}
     </View>

@@ -17,13 +17,11 @@ const BASE_REM = 16;
 
 export default function TextView({
   id,
-  linking = true,
   enhanced,
   numberOfLines,
   children: html,
 }: {
   id?: number;
-  linking?: boolean;
   enhanced?: boolean;
   numberOfLines?: number;
   children: string;
@@ -65,7 +63,7 @@ export default function TextView({
           node.name === "code" && "font-mono text-sm",
           href && (href.hostname === BASE_URL.hostname ? "text-accent" : "text-blue-500"),
         )}
-        onPress={href && linking ? () => handleLinkPress(href) : undefined}>
+        onPress={href ? () => handleLinkPress(href) : undefined}>
         {node.children.map((c, j) => renderChildNode(c, j, node.name))}
       </Text>
     );
@@ -126,7 +124,7 @@ export default function TextView({
         const firstChild = document.children[0];
         const coded = firstChild.type === "tag" && firstChild.name === "pre";
 
-        return _enhanced && coded && p.match(/\n/g)?.length !== 1 ? (
+        return _enhanced && coded ? (
           <ScrollView
             horizontal
             key={id ? `${id}-${i}` : i}
