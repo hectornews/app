@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Platform } from "react-native";
+import { Alert } from "react-native";
 import { WebView, type WebViewNavigation } from "react-native-webview";
 
 import { BASE_URL } from "~/client/utils";
 import { StackHeader } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
-import { useAuthActions } from "~/store/auth";
+import { useAuthActions, useUser } from "~/store/auth";
 
 const LOGIN_URL = new URL("/login", BASE_URL);
 
 export default function LoginScreen({ navigation }: RootStackScreenProps<"Login">) {
+  const user = useUser();
   const { login } = useAuthActions();
 
   const $webview = useRef<WebView>(null);
@@ -26,34 +27,23 @@ export default function LoginScreen({ navigation }: RootStackScreenProps<"Login"
             <StackHeader.LeftGroup>
               <StackHeader.BackButton pop={true} />
             </StackHeader.LeftGroup>
-            <StackHeader.Title centered={true} className="text-base">
+            <StackHeader.Title centered={true} numberOfLines={1} className="mx-12 text-base">
               {title}
             </StackHeader.Title>
           </StackHeader.Content>
         </StackHeader>
       ),
     });
-  }, [navigation, title]);
+  }, [login, navigation, title]);
 
-  const handleNavigationStateChange = async (event: WebViewNavigation) => {
+  useEffect(() => {
+    if (user) navigation.pop();
+  }, [navigation, user]);
+
+  const handleNavigationStateChange = (event: WebViewNavigation) => {
     console.debug("[login]", event);
-    if (
-      Platform.OS === "android" || // android: does not support `event.navigationType`
-      ["formsubmit", "formresubmit"].includes(event.navigationType)
-    ) {
-      if (event.url === BASE_URL.toString()) {
-        login().then(() => navigation.goBack());
-        return $webview.current?.stopLoading();
-      }
-    }
-    if (event.url !== LOGIN_URL.toString()) {
-      $webview.current?.stopLoading();
-      return Alert.alert(
-        "Not Allowed",
-        "This window only supports login. For other actions, please use the web browser.",
-      );
-    }
     setTitle(event.url);
+    login(); // trigger cookie extraction
   };
 
   return (
@@ -65,7 +55,6 @@ export default function LoginScreen({ navigation }: RootStackScreenProps<"Login"
       sharedCookiesEnabled={false}
       source={{ uri: LOGIN_URL.toString() }}
       onNavigationStateChange={handleNavigationStateChange}
-      // onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
       onHttpError={() => Alert.alert("HTTP Error", "An error occurred while loading the page.")}
     />
   );
