@@ -8,7 +8,7 @@ import moment from "moment";
 
 import { BASE_URL } from "~/client/utils";
 
-import { $mmkv } from "./storage";
+import { $mmkv } from "./storage/mmkv";
 
 const StorageKey = {
   Cookie: "@cookie",

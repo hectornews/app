@@ -25,8 +25,7 @@ import {
 } from "~/store/repository";
 import { useDebouncedCallback } from "~/utils";
 
-import $client from "./$client";
-import $worker from "./$worker";
+import $client from ".";
 import type {
   CommentSubmission,
   Feed,
@@ -39,6 +38,7 @@ import type {
 } from "./models";
 import { Tag } from "./models";
 import { $queryClient } from "./utils";
+import $worker from "./worker";
 
 const BATCH_SIZE = 10;
 

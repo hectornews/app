@@ -14,7 +14,7 @@ export const $axios = (config?: CreateAxiosDefaults) => {
   $axios.interceptors.request.use((config) => {
     const method = config.method?.toUpperCase();
     const url = new URL(config.url ?? "", config.baseURL);
-    console.debug(method, url);
+    console.debug("[http]", method, url);
     return config;
   });
   return $axios;

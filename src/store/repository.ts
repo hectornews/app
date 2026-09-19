@@ -4,7 +4,7 @@ import { openDatabaseAsync, useSQLiteContext, type SQLiteDatabase } from "expo-s
 import { atom, useAtomValue } from "jotai";
 import { withAtomEffect } from "jotai-effect";
 
-import $client from "~/client/$client";
+import $client from "~/client";
 import { ProfileList, Tag } from "~/client/models";
 import { $queryClient } from "~/client/utils";
 
@@ -363,9 +363,9 @@ export const useToggleBookmarkMutation = (item: number) => {
 };
 
 const $syncProfileLists = withAtomEffect(atom(false), (get, set) => {
-  const user = get($user);
+  const user = get($user); // sync when user changes
   if (!user || __DEV__) {
-    if (__DEV__) console.debug("[repository] skipped profile list sync in development mode");
+    if (user) console.debug("[repository] skipped profile list sync in development mode");
     return void set($syncProfileLists, true);
   }
 

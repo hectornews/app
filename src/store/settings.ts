@@ -1,8 +1,8 @@
 import * as z from "zod";
 
-import $store from "./$store";
+import $store from ".";
 import { $plus } from "./plus";
-import { createStoreAdapter } from "./storage";
+import { createStoreAdapter } from "./storage/mmkv";
 
 export const SettingsKey = {
   InterfaceAppearance: "interface.appearance",

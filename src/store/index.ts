@@ -1,1 +1,3 @@
-export { default } from "./$store";
+import { getDefaultStore } from "jotai";
+
+export default getDefaultStore();
