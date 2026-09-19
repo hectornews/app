@@ -28,9 +28,9 @@ export const useAuthActions = () => {
 
 export type User = { username: string; cookie: string };
 
-export const $user = atom<User | null>((get) => {
+export const $user = atom<User | undefined>((get) => {
   const cookie = get($cookie);
-  if (!cookie) return null;
+  if (!cookie) return undefined;
   const [username] = cookie.value.split("&");
   return { username, cookie: `${cookie.name}=${cookie.value}` } satisfies User;
 });

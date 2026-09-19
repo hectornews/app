@@ -20,7 +20,7 @@ export default class Client {
     return response.data;
   }
 
-  public async fetchItem<T extends Item>(id: number, schema: z.ZodType<T>): Promise<T | null> {
+  public async fetchItem<T extends Item>(id: number, schema: z.ZodType<T>): Promise<T> {
     const data = await this.fetch<T>(`items/${id}`);
     return schema.parse(data);
   }

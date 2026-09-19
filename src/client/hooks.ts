@@ -137,10 +137,10 @@ const useDebouncedOptimisticToggleMutation = (
   const user = useUser();
   const { queryKey } = getListMeta(key, user?.username);
 
-  const $value = useRef<boolean>(undefined); // baseline of current value
+  const $value = useRef<boolean>(null); // baseline of current value
   const _mutationFn = useDebouncedCallback(async (value: boolean) => {
     const current = $value.current;
-    $value.current = undefined;
+    $value.current = null;
     if (value !== current) await mutationFn(value);
     return true;
   }, 750);
@@ -150,7 +150,7 @@ const useDebouncedOptimisticToggleMutation = (
   return useMutation({
     mutationFn: async (value: boolean) => await _mutationFn(value),
     onMutate: async (value) => {
-      if ($value.current === undefined) {
+      if ($value.current === null) {
         $value.current = !!$queryClient.getQueryData([...queryKey, item]);
       }
       await Promise.all([
@@ -174,9 +174,7 @@ const useDebouncedOptimisticToggleMutation = (
     },
     onError: (_error, _variables, onMutateResult) => {
       // rollback the optimistic update if fails
-      if (onMutateResult !== undefined) {
-        $queryClient.setQueryData([...queryKey, item], onMutateResult?.previous);
-      }
+      $queryClient.setQueryData([...queryKey, item], onMutateResult?.previous);
     },
     onSuccess: async (done, value, _onMutateResult) => {
       if (!done) return;
@@ -233,7 +231,7 @@ export const useFeedItemsQuery = (feed?: Feed): ListQueryResult<FeedItem[]> => {
   const queryFeed = useQuery({
     queryKey: ["feed", feed],
     queryFn: async () => await $client.fetchFeed(feed!),
-    enabled: feed !== undefined,
+    enabled: !!feed,
   });
   const { data: ids = [] } = queryFeed;
 
@@ -242,7 +240,7 @@ export const useFeedItemsQuery = (feed?: Feed): ListQueryResult<FeedItem[]> => {
     queryFn: async ({ pageParam }) => {
       const _ids = ids.slice(pageParam, pageParam + BATCH_SIZE);
       const _items = await Promise.all(_ids.map(async (id) => await $client.fetchFeedItem(id)));
-      const items = _items.filter((item) => item !== null);
+      const items = _items.filter((item) => !!item);
       clientBatchSetQueryData(items);
       return items;
     },
@@ -305,7 +303,7 @@ export const useItemQuery = <T extends Item>(schema: z.ZodType<T>, id?: number) 
   return useQuery({
     queryKey: ["item", id],
     queryFn: async () => await $client.fetchItem(id!, schema),
-    enabled: id !== undefined,
+    enabled: !!id,
     subscribed: isFocused,
   });
 };
@@ -315,18 +313,18 @@ export const useCommentsQuery = (item?: Item) =>
     queryKey: ["item", item?.id, "comments"],
     queryFn: async () => {
       if (item!.type === "job") return [];
-      return item!.children === undefined
-        ? await $client.fetchComments(item!.id)
-        : await $client.getComments(item!);
+      return item!.children
+        ? await $client.getComments(item!)
+        : await $client.fetchComments(item!.id);
     },
-    enabled: item !== undefined,
+    enabled: !!item,
   });
 
 export const useStorySummaryQuery = (story?: Story) =>
   useQuery({
     queryKey: ["item", story?.id, "summary"],
     queryFn: async () => await $worker.fetchStorySummary(story!),
-    enabled: story !== undefined,
+    enabled: !!story,
     staleTime: 0,
   });
 

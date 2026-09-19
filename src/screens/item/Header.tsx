@@ -160,7 +160,7 @@ function Banner({
   story: Exclude<Story, { type: "job" }>;
   onPress: () => void;
 }) {
-  const thumbnail = useLinkThumbnail(story?.url ? new URL(story.url) : undefined);
+  const thumbnail = useLinkThumbnail(story.url ? new URL(story.url) : undefined);
   const colors = useColorVariables();
   return (
     <Animated.View
@@ -205,7 +205,7 @@ function Banner({
         </View>
         {thumbnail && (
           <Image
-            source={thumbnail?.toString()}
+            source={thumbnail.toString()}
             contentFit="cover"
             style={{ height: "100%", aspectRatio: 1 }}
           />

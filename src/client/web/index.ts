@@ -29,13 +29,11 @@ export default class Client {
   private favelinks = new Map<string, string>();
   private votelinks = new Map<string, string>();
 
-  public constructor(private user: () => User | null) {
+  public constructor(private user: () => User | undefined) {
     // attach cookie to every request
     this.client.interceptors.request.use((config) => {
       const user = this.user();
-      if (user !== null) {
-        config.headers.set("Cookie", user.cookie);
-      }
+      if (user) config.headers.set("Cookie", user.cookie);
       return config;
     });
   }
@@ -183,7 +181,7 @@ export default class Client {
       let results: Story[] | Comment[] = [];
       if (tag === Tag.Stories) results = this.scrapeProfileListStories($);
       if (tag === Tag.Comments) results = this.scrapeProfileListComments($);
-      return { results, more: morelink !== undefined };
+      return { results, more: !!morelink };
     };
   }
 

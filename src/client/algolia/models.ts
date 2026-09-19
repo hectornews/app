@@ -9,7 +9,7 @@ const zurl = z
     protocol: /^https?$/,
     hostname: z.regexes.domain,
   })
-  .optional();
+  .nullish();
 
 const ztext = z
   .string()

@@ -17,13 +17,10 @@ $_plus.onMount = (set) => {
       })!,
     });
     Purchases.getAppUserID().then((id) => console.debug(`[plus] ${id}`));
-
-    const _set = (info: CustomerInfo) => {
-      set(info.entitlements.active["plus"] !== undefined);
-    };
-    Purchases.getCustomerInfo().then(_set);
-    Purchases.addCustomerInfoUpdateListener(_set);
-    return () => Purchases.removeCustomerInfoUpdateListener(_set);
+    const entitle = (info: CustomerInfo) => set(!!info.entitlements.active["plus"]);
+    Purchases.getCustomerInfo().then(entitle);
+    Purchases.addCustomerInfoUpdateListener(entitle);
+    return () => Purchases.removeCustomerInfoUpdateListener(entitle);
   }
 };
 

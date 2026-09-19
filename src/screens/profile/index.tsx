@@ -35,7 +35,7 @@ export default function ProfileScreen({ route }: RootStackScreenProps<"Profile">
     [TabList.Upvoted]: null,
   });
 
-  const tablists = useTabLists(profile);
+  const tablists = useTabLists(profile?.id === user?.username);
   const [tablist, setTabList] = useState<TabList>(TabList.Submissions);
   const [tag, setTag] = useState<Tag>(Tag.Stories);
 

@@ -41,7 +41,7 @@ export class Client {
     return await Client.web.submit(sub);
   }
 
-  public async fetchProfile(username: string): Promise<Profile> {
+  public async fetchProfile(username: string): Promise<Profile | null> {
     return await Client.firebase.fetchProfile(username);
   }
 
@@ -69,7 +69,6 @@ export class Client {
     const [flatten, ordered] = await Promise.all([
       (async () => {
         const item = await Client.algolia.fetchItem(id, Algolia.ItemWithChildren);
-        if (item === null) return [];
         return flattenChildren(item.children);
       })(),
       Client.web.getCommentsOrdered(id),
@@ -132,10 +131,10 @@ const mapComments = (
   return ordered
     .map(({ id, greytone }) => {
       const comment = comments.get(id);
-      if (comment === undefined) return undefined;
+      if (!comment) return undefined;
       return { ...comment, greytone };
     })
-    .filter((c) => c !== undefined);
+    .filter((c) => !!c);
 };
 
 export default new Client();

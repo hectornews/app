@@ -18,9 +18,9 @@ export default class Client {
     return response.data;
   }
 
-  public async fetchItem<T extends Item>(id: number, schema: z.ZodType<T>): Promise<T> {
+  public async fetchItem<T extends Item>(id: number, schema: z.ZodType<T>): Promise<T | null> {
     const data = await this.fetch<T>(`item/${id}.json`);
-    return schema.parse(data);
+    return schema.nullable().parse(data);
   }
 
   public async fetchFeed(feed: Feed): Promise<number[]> {
@@ -29,8 +29,8 @@ export default class Client {
     return schema.parse(data);
   }
 
-  public async fetchProfile(username: string): Promise<Profile> {
+  public async fetchProfile(username: string): Promise<Profile | null> {
     const data = await this.fetch(`user/${username}.json`);
-    return Profile.parse(data);
+    return Profile.nullable().parse(data);
   }
 }

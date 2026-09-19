@@ -43,7 +43,7 @@ function UpvoteButton({
   const { mutate: toggleUpvote } = useToggleUpvoteMutation(item.id);
   const permanent =
     upvoted && typeof upvoted !== "boolean" // value is boolean during optimistic update
-      ? now - (upvoted?.timestamp ?? 0) > VOTE_GRACE_PERIOD
+      ? now - (upvoted.timestamp ?? 0) > VOTE_GRACE_PERIOD
       : false;
   const votable = !!user && queryUpvote.isSuccess && (!upvoted || !permanent);
 

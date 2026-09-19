@@ -52,6 +52,7 @@ export default function RootLayout() {
   const synced = useSyncProfileListsEffect();
 
   useLayoutEffect(() => {
+    // TODO: timeout to hide splash screen in case sync takes too long
     if (synced) SplashScreen.hideAsync();
   }, [synced]);
 

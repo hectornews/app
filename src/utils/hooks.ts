@@ -191,7 +191,7 @@ export const useOpenLink = () => {
   };
 };
 
-export const useLinkThumbnail = (url?: URL): URL | undefined => {
+export const useLinkThumbnail = (url?: URL): URL | null => {
   const { data: thumbnail } = useQuery({
     queryKey: ["thumbnail", url?.toString()],
     queryFn: () => fetchLinkThumbnail(url!),
@@ -199,7 +199,7 @@ export const useLinkThumbnail = (url?: URL): URL | undefined => {
     throwOnError: false,
     staleTime: Infinity,
   });
-  return thumbnail?.protocol === "https:" ? thumbnail : undefined;
+  return thumbnail?.protocol === "https:" ? thumbnail : null;
 };
 
 export const useOpenItem = (): ((params: RootStackParamList["Item"]) => void) => {
@@ -255,8 +255,8 @@ export const useDebouncedCallback = <T extends (...args: any[]) => any>(
   callback: T,
   debounce?: number,
 ): ((...args: Parameters<T>) => Promise<Awaited<ReturnType<T>> | undefined>) => {
-  const $timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const $resolve = useRef<((value: undefined) => void) | null>(null);
+  const $timeout = useRef<ReturnType<typeof setTimeout>>(null);
+  const $resolve = useRef<(value: undefined) => void>(null);
 
   useEffect(() => {
     return () => {

@@ -12,7 +12,7 @@ const zurl = z.preprocess(
       protocol: /^https?$/,
       hostname: z.regexes.domain,
     })
-    .optional(),
+    .nullish(),
 );
 
 export const Sort = {
