@@ -20,13 +20,7 @@ import { useProfileQuery } from "~/client/hooks";
 import { isScreenTab, type RootStackParamList, type TabParamList } from "~/navigation";
 import { useUser } from "~/store/auth";
 import { usePlus } from "~/store/plus";
-import {
-  PRIVACY_POLICY_URL,
-  shallowCompare,
-  useColorVariables,
-  useCurrentRoute,
-  useOpenLink,
-} from "~/utils";
+import { shallowCompare, useColorVariables, useCurrentRoute, useOpenLink } from "~/utils";
 
 import { Touchable } from "./primitives";
 import TabHeader from "./TabHeader";
@@ -117,6 +111,12 @@ const SCREENS: ScreenConfig[] = [
   },
 ];
 
+const GITHUB_REPO_URL = new URL("https://github.com/hectornews/app");
+const PRIVACY_POLICY_URL = new URL("https://hector.tnychn.dev/privacy");
+const TERMS_OF_USE_URL = new URL(
+  "https://www.apple.com/legal/internet-services/itunes/dev/stdeula",
+);
+
 const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
   const navigation = useNavigation<any>();
   const route = useCurrentRoute();
@@ -203,12 +203,18 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
       <View className="mt-2 gap-4">
         <View className="h-hairline bg-outline mx-6" />
         <View className="flex-row items-center justify-between px-6">
-          <Text className="text-on-surface-ghost font-mono text-xs">
+          <Text className="text-on-surface-ghost text-xs" onPress={() => openLink(GITHUB_REPO_URL)}>
             {`v${Application.nativeApplicationVersion}+${Application.nativeBuildVersion}`}
           </Text>
-          <Text onPress={() => openLink(PRIVACY_POLICY_URL)} className="text-xs text-blue-500">
-            Privacy Policy
-          </Text>
+          <View className="flex-row items-center gap-1">
+            <Text onPress={() => openLink(TERMS_OF_USE_URL)} className="text-xs text-blue-500">
+              Terms of Use
+            </Text>
+            <Text className="text-on-surface-ghost text-xs">/</Text>
+            <Text onPress={() => openLink(PRIVACY_POLICY_URL)} className="text-xs text-blue-500">
+              Privacy Policy
+            </Text>
+          </View>
         </View>
       </View>
     </View>
