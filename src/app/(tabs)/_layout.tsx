@@ -70,7 +70,7 @@ export default function TabsLayout() {
 function TabBar({ tabs, state, navigation }: { tabs: TabConfig[] } & BottomTabBarProps) {
   const user = useUser();
   return (
-    <View className="border-t-hairline pb-safe-offset-3 border-t-outline bg-surface-primary flex-row pt-3">
+    <View className="border-t-hairline border-t-outline bg-surface-primary flex-row">
       {state.routes.flatMap((route, index) => {
         const focused = state.index === index;
         const Button = (
@@ -131,7 +131,7 @@ const TabButton = ({
       activeScale={0.9}
       onPress={onPress}
       onLongPress={onLongPress}
-      className="grow items-center justify-center text-center">
+      className="pb-safe-offset-3 grow items-center justify-center pt-3 text-center">
       <Icon
         size={26}
         strokeWidth={2.25}
