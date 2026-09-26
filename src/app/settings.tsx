@@ -53,7 +53,7 @@ const SETTINGS = [
       {
         key: SettingsKey.CommentUseEnhancedRendering,
         label: "Use Enhanced Rendering",
-        description: "Render quoted texts and scrollable code blocks.",
+        description: "Render quoted texts and bullet points.",
       },
       {
         key: SettingsKey.CommentLineSpacing,

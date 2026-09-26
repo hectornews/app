@@ -1,5 +1,4 @@
 import { Text, View } from "react-native";
-import { ScrollView } from "react-native-gesture-handler";
 import type { ChildNode, Element as ElementNode, Text as TextNode } from "domhandler";
 import { parseDocument } from "htmlparser2";
 
@@ -107,7 +106,7 @@ export default function TextView({
         const document = parseDocument(p.trim());
         if (document.children.length === 0) return null;
 
-        const InnerTextComponent = (
+        return (
           <Text
             key={id ? `${id}-${i}` : i}
             className={cn(
@@ -118,23 +117,6 @@ export default function TextView({
             style={{ lineHeight: settings[SettingsKey.CommentLineSpacing] * BASE_REM }}>
             {document.children.map((c, i) => renderChildNode(c, i))}
           </Text>
-        );
-
-        // look ahead for the first child in case we need to wrap <pre> code block in ScrollView
-        const firstChild = document.children[0];
-        const coded = firstChild.type === "tag" && firstChild.name === "pre";
-
-        return _enhanced && coded ? (
-          <ScrollView
-            horizontal
-            key={id ? `${id}-${i}` : i}
-            showsHorizontalScrollIndicator={false}
-            contentContainerClassName="pr-4"
-            className="-mr-4 grow-0">
-            {InnerTextComponent}
-          </ScrollView>
-        ) : (
-          InnerTextComponent
         );
       })}
     </View>
