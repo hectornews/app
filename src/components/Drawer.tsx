@@ -89,13 +89,13 @@ const SCREENS: ScreenConfig[] = [
   },
   {
     label: "Bookmarks",
-    screen: "List",
+    screen: "Library",
     Icon: BookmarkIcon,
     params: { tab: "bookmarks" } as const,
   },
   {
     label: "History",
-    screen: "List",
+    screen: "Library",
     Icon: HistoryIcon,
     params: { tab: "history" } as const,
   },

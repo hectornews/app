@@ -4,7 +4,7 @@ import { type NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import type { Comment, Story } from "~/client/models";
 import { type Scope as ItemScope } from "~/screens/item/utils";
-import { type Tab as ListTab } from "~/screens/list/utils";
+import { type Tab as LibraryTab } from "~/screens/library/utils";
 import type { Feed } from "~/utils/feeds";
 
 export type RootStackParamList = {
@@ -36,7 +36,7 @@ export type RootStackScreenProps<T extends keyof RootStackParamList> = NativeSta
 export const Tab = {
   Home: "Home",
   Catalog: "Catalog",
-  List: "List",
+  Library: "Library",
   Profile: "Profile",
 } as const;
 // eslint-disable-next-line @typescript-eslint/no-redeclare
@@ -47,7 +47,7 @@ export const isScreenTab = (name: string): name is Tab => Object.values(Tab).inc
 export type TabParamList = {
   [Tab.Home]: undefined;
   [Tab.Catalog]: undefined;
-  [Tab.List]: { tab: ListTab };
+  [Tab.Library]: { tab: LibraryTab };
   [Tab.Profile]: undefined;
 };
 export type TabScreenProps<T extends keyof typeof Tab> = CompositeScreenProps<

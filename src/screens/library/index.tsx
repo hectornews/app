@@ -12,7 +12,7 @@ import { Tab } from "./utils";
 
 const MemoizedPager = React.memo(Pager);
 
-export default function ListScreen({ route, navigation }: TabScreenProps<"List">) {
+export default function LibraryScreen({ route, navigation }: TabScreenProps<"Library">) {
   const { tab: _tab } = route.params;
 
   const $header = useRef<HeaderHandle>(null);
@@ -22,7 +22,7 @@ export default function ListScreen({ route, navigation }: TabScreenProps<"List">
     [Tab.History]: null,
   });
 
-  const [tab, setTab] = usePreference(PreferencesKey.TabList);
+  const [tab, setTab] = usePreference(PreferencesKey.TabLibrary);
 
   const [_params, _setParams] = useState<Record<Tab, { search: string; filter?: Filter }>>({
     [Tab.Bookmarks]: { search: "", filter: Filter.All },

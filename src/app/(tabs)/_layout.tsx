@@ -20,7 +20,7 @@ import { useColorVariables } from "~/utils";
 
 import CatalogScreen from "./catalog";
 import HomeScreen from "./index";
-import ListScreen from "./list";
+import LibraryScreen from "./library";
 import ProfileScreen from "./profile";
 
 type TabConfig = {
@@ -34,10 +34,10 @@ const TABS: (TabConfig | ((prefs: Preferences) => TabConfig))[] = [
   { name: "Home", component: HomeScreen, Icon: NewspaperIcon },
   { name: "Catalog", component: CatalogScreen, Icon: SearchIcon },
   (prefs) => ({
-    name: "List",
-    component: ListScreen,
-    Icon: prefs[PreferencesKey.TabList] === "bookmarks" ? BookmarkIcon : HistoryIcon,
-    initialParams: { tab: prefs[PreferencesKey.TabList] },
+    name: "Library",
+    component: LibraryScreen,
+    Icon: prefs[PreferencesKey.TabLibrary] === "bookmarks" ? BookmarkIcon : HistoryIcon,
+    initialParams: { tab: prefs[PreferencesKey.TabLibrary] },
   }),
   { name: "Profile", component: ProfileScreen, Icon: UserIcon },
 ];
