@@ -1,5 +1,5 @@
-import { useImperativeHandle, useRef, useState } from "react";
-import { Alert, type TextInput } from "react-native";
+import { useImperativeHandle, useState } from "react";
+import { Alert } from "react-native";
 import {
   BookmarkIcon,
   ChevronDownIcon,
@@ -30,7 +30,7 @@ const TAB_ICONS = {
 } as const;
 
 export type HeaderHandle = {
-  getInputRef: () => TextInput;
+  setSearching: (value: boolean) => void;
 };
 
 export default function Header({
@@ -52,11 +52,7 @@ export default function Header({
 }) {
   const [searching, setSearching] = useState(false);
 
-  const $input = useRef<TextInput>(null);
-
-  useImperativeHandle($header, () => ({
-    getInputRef: () => $input.current!,
-  }));
+  useImperativeHandle($header, () => ({ setSearching }));
 
   const { data: reads = [] } = useReadListItemsQuery();
   const { mutate: clearReads } = useClearReadsMutation();
@@ -112,7 +108,6 @@ export default function Header({
         )}
         {searching && (
           <SearchInput
-            ref={$input}
             debounce={150}
             autoFocus={true}
             value={search}

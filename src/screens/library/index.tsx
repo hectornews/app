@@ -70,8 +70,7 @@ export default function LibraryScreen({ route, navigation }: TabScreenProps<"Lib
   });
 
   useTabLongPressEffect(() => {
-    const ref = $header.current?.getInputRef();
-    ref?.focus();
+    $header.current?.setSearching(true);
   });
 
   return (
