@@ -75,7 +75,11 @@ export default function LibraryScreen({ route, navigation }: TabScreenProps<"Lib
   });
 
   return (
-    <MemoizedPager ref={$pager} style={{ flex: 1 }} scrollEnabled={false}>
+    <MemoizedPager
+      ref={$pager}
+      style={{ flex: 1 }}
+      scrollEnabled={false}
+      initialPage={Object.values(Tab).indexOf(tab)}>
       {useMemo(
         () =>
           Object.values(Tab).map((t) => (
