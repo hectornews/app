@@ -17,6 +17,7 @@
     "checklint": "tsc --noEmit & eslint & wait"
   },
   "dependencies": {
+    "@react-native-community/netinfo": "^12.0.1",
     "@react-native-community/slider": "^5.2.1",
     "@react-navigation/bottom-tabs": "^7.19.2",
     "@react-navigation/native": "^7.4.1",

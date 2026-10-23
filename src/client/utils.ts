@@ -1,5 +1,6 @@
 import { fetch } from "react-native-nitro-fetch";
-import { QueryClient } from "@tanstack/react-query";
+import NetInfo from "@react-native-community/netinfo";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
 import axios, { type CreateAxiosDefaults } from "axios";
 import * as z from "zod";
 
@@ -20,6 +21,10 @@ export const $axios = (config?: CreateAxiosDefaults) => {
   return $axios;
 };
 
+onlineManager.setEventListener((setOnline) =>
+  NetInfo.addEventListener((state) => setOnline(!!state.isConnected)),
+);
+
 export const $queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -35,6 +40,9 @@ export const $queryClient = new QueryClient({
         );
         return false;
       },
+    },
+    mutations: {
+      networkMode: "always",
     },
   },
 });
