@@ -21,7 +21,7 @@ export type ItemListProps<T extends Item> = Omit<
   "ref" | "data" | "renderItem"
 > & {
   ref?: React.Ref<FlashListRef<T>>;
-  query: Omit<ListQueryResult<unknown>, "data">;
+  query: ListQueryResult<unknown>;
   items: T[];
   extraItemProps?: (
     item: T,
@@ -72,7 +72,7 @@ export default function ItemList<T extends Item = Item>({
           }
         }}
         onEndReachedThreshold={0.5}
-        scrollEnabled={query.isSuccess}
+        scrollEnabled={!!query.data}
         initialScrollIndex={0}
         removeClippedSubviews={true}
         showsVerticalScrollIndicator={false}

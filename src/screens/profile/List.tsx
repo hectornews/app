@@ -48,8 +48,8 @@ const List = React.memo(function List({
     active && tablist !== TabList.Submissions,
   );
 
-  const { data: items = [], ...query } =
-    tablist === TabList.Submissions ? querySubmissions : queryProfileList;
+  const query = tablist === TabList.Submissions ? querySubmissions : queryProfileList;
+  const { data: items = [] } = query;
 
   const ref = useRef<FlashListRef<Item>>(null);
   const header = $header.current;
