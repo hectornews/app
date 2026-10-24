@@ -88,6 +88,9 @@ export default function Header({
 
   const headerStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -deltaY.get() }],
+  }));
+
+  const contentStyle = useAnimatedStyle(() => ({
     opacity: interpolate(deltaY.get(), [0, HEIGHT], [1, 0]),
   }));
 
@@ -100,25 +103,27 @@ export default function Header({
       <Animated.View
         className="border-b-hairline top-safe bg-surface-primary border-b-outline absolute w-full px-4"
         style={headerStyle}>
-        <View style={{ height: TabHeader.HEIGHT }}>
-          <View className="grow flex-row items-center justify-between">
-            <TabHeader.DrawerButton />
-            <View className="absolute inset-0 items-center justify-center">
-              <Animated.Text
-                className="text-accent font-display text-2xl tracking-tight"
-                style={brandStyle}>
-                Hacker News
-              </Animated.Text>
+        <Animated.View style={contentStyle}>
+          <View style={{ height: TabHeader.HEIGHT }}>
+            <View className="grow flex-row items-center justify-between">
+              <TabHeader.DrawerButton />
+              <View className="absolute inset-0 items-center justify-center">
+                <Animated.Text
+                  className="text-accent font-display text-2xl tracking-tight"
+                  style={brandStyle}>
+                  Hacker News
+                </Animated.Text>
+              </View>
+              <FilterMenu value={filter} onValueChange={onFilterChange} />
             </View>
-            <FilterMenu value={filter} onValueChange={onFilterChange} />
           </View>
-        </View>
-        <MemoizedPagerHeader
-          ref={$pager}
-          labels={FEED_TITLES}
-          value={feed}
-          onValueChange={onFeedChange}
-        />
+          <MemoizedPagerHeader
+            ref={$pager}
+            labels={FEED_TITLES}
+            value={feed}
+            onValueChange={onFeedChange}
+          />
+        </Animated.View>
       </Animated.View>
     </View>
   );
