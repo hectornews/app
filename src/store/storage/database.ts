@@ -1,17 +1,21 @@
-import { type SQLiteDatabase } from "expo-sqlite";
+import { openDatabaseSync } from "expo-sqlite";
 
 const DATABASE_VERSION = 1;
+const DATABASE_NAME = "hector.db";
 
-export const DATABASE_NAME = "hector.db";
+export const $database = openDatabaseSync(DATABASE_NAME);
 
-export const migrateDatabase = async (db: SQLiteDatabase) => {
-  const result = await db.getFirstAsync<{ user_version: number }>(`PRAGMA user_version`);
+(async () => {
+  const result = await $database.getFirstAsync<{ user_version: number }>(`PRAGMA user_version`);
   const version = result?.user_version ?? 0;
 
-  if (version >= DATABASE_VERSION) return;
+  if (version >= DATABASE_VERSION)
+    return console.debug(`[database] migration skipped: ${version} ≥ ${DATABASE_VERSION}`);
 
-  await db.execAsync(`PRAGMA journal_mode = WAL;`);
-  await db.withExclusiveTransactionAsync(async (tx) => {
+  console.debug(`[database] migration required: ${version} → ${DATABASE_VERSION}`);
+
+  await $database.execAsync(`PRAGMA journal_mode = WAL;`);
+  await $database.withExclusiveTransactionAsync(async (tx) => {
     if (version < 1) {
       await tx.execAsync(`
         CREATE TABLE bookmarks (
@@ -41,4 +45,4 @@ export const migrateDatabase = async (db: SQLiteDatabase) => {
     }
     await tx.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
   });
-};
+})();

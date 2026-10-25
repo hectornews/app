@@ -1,6 +1,5 @@
-import { useMemo } from "react";
 import { useMutation, useQuery, type InfiniteData } from "@tanstack/react-query";
-import { openDatabaseAsync, useSQLiteContext, type SQLiteDatabase } from "expo-sqlite";
+import { type SQLiteDatabase } from "expo-sqlite";
 import { atom, useAtomValue } from "jotai";
 import { withAtomEffect } from "jotai-effect";
 
@@ -9,7 +8,7 @@ import { ProfileList, Tag } from "~/client/models";
 import { $queryClient } from "~/client/utils";
 
 import { $user, useUser } from "./auth";
-import { DATABASE_NAME } from "./storage/database";
+import { $database } from "./storage/database";
 
 const DEFAULT_LIMIT = 15;
 
@@ -248,11 +247,12 @@ export default class Repository {
   }
 }
 
-export const useRepository = () => {
-  const db = useSQLiteContext();
-  const user = useUser();
-  return useMemo(() => new Repository(db, user?.username), [db, user]);
-};
+export const $repository = atom((get) => {
+  const username = get($user)?.username;
+  return new Repository($database, username);
+});
+
+export const useRepository = () => useAtomValue($repository);
 
 export const useClearReadsMutation = () => {
   const repo = useRepository();
@@ -368,6 +368,7 @@ const $syncProfileLists = withAtomEffect(atom(false), (get, set) => {
     if (user) console.debug("[repository] skipped profile list sync in development mode");
     return void set($syncProfileLists, true);
   }
+  const repo = get($repository);
 
   const fetchProfileListIds = async (list: ProfileList): Promise<Set<number>> => {
     const [stories, comments] = await Promise.all(
@@ -399,9 +400,6 @@ const $syncProfileLists = withAtomEffect(atom(false), (get, set) => {
 
   (async () => {
     try {
-      const db = await openDatabaseAsync(DATABASE_NAME);
-      const repo = new Repository(db, user.username);
-
       const [upvoted, favorites] = await Promise.all([
         fetchProfileListIds(ProfileList.Upvoted),
         fetchProfileListIds(ProfileList.Favorites),
