@@ -4,7 +4,7 @@ import { type NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import type { Comment, Story } from "~/client/models";
 import { type Scope as ItemScope } from "~/screens/item/utils";
-import { type Tab as LibraryTab } from "~/screens/library/utils";
+import { type LibraryTab } from "~/store/preferences";
 import type { Feed } from "~/utils/feeds";
 
 export type RootStackParamList = {
