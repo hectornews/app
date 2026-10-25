@@ -6,10 +6,10 @@ import { useAtom } from "jotai";
 import { RESET } from "jotai/utils";
 import { ChevronDownIcon, XIcon } from "lucide-react-native";
 
-import { useCommentMutation } from "~/client/hooks";
 import type { CommentSubmission } from "~/client/models";
 import { IconActionButton, Spinner, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
+import { useCommentMutation } from "~/query/client";
 import { $comment } from "~/screens/item/utils";
 import { useColorVariables, useIsKeyboardVisible, useOpenLink } from "~/utils";
 

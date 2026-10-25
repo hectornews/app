@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { WebView, type WebViewNavigation } from "react-native-webview";
 
-import { BASE_URL } from "~/client/utils";
 import { StackHeader } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
 import { useAuthActions, useUser } from "~/store/auth";
+import { BASE_URL } from "~/utils";
 
 const LOGIN_URL = new URL("/login", BASE_URL);
 

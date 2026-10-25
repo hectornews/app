@@ -9,9 +9,9 @@ import Animated, {
 import { runOnJS } from "react-native-worklets";
 import { type FlashListRef } from "@shopify/flash-list";
 
-import { useProfileListItemsQuery, useSubmissionsQuery } from "~/client/hooks";
 import { Tag, type Item, type Profile, type ProfileList } from "~/client/models";
 import { ItemList, Pager } from "~/components";
+import { useProfileListItemsQuery, useSubmissionsQuery } from "~/query/client";
 import { useOptionalAtomValue } from "~/utils";
 
 import { type PagerCardHeaderHandle } from "./PagerCardHeader";

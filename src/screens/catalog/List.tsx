@@ -1,8 +1,8 @@
 import { type FlashListRef } from "@shopify/flash-list";
 
-import { useSearchQuery } from "~/client/hooks";
 import { Search, type Item } from "~/client/models";
 import { ItemList } from "~/components";
+import { useSearchQuery } from "~/query/client";
 
 export type ListRef = FlashListRef<Item>;
 

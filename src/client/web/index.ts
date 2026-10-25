@@ -1,9 +1,9 @@
 import * as cheerio from "cheerio/slim";
 
 import { type User } from "~/store/auth";
-import { isInternalLink } from "~/utils";
+import { BASE_URL, isInternalLink } from "~/utils";
 
-import { $axios, BASE_URL } from "../utils";
+import { $axios } from "../utils";
 import {
   ProfileList,
   Tag,

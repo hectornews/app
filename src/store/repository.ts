@@ -1,14 +1,8 @@
-import { useMutation, useQuery, type InfiniteData } from "@tanstack/react-query";
 import { type SQLiteDatabase } from "expo-sqlite";
 import { atom, useAtomValue } from "jotai";
-import { withAtomEffect } from "jotai-effect";
 
-import $client from "~/client";
-import { ProfileList, Tag } from "~/client/models";
-import { $queryClient } from "~/client/utils";
-
-import { $user, useUser } from "./auth";
-import { $database } from "./storage/database";
+import { $user } from "./auth";
+import $database from "./storage/database";
 
 const DEFAULT_LIMIT = 15;
 
@@ -33,37 +27,18 @@ export const ListKey = {
 export type ListKey = (typeof ListKey)[keyof typeof ListKey];
 
 const SCOPED_LIST_KEYS = [ListKey.Favorites, ListKey.Upvotes] as const;
-type ScopedListKey = (typeof SCOPED_LIST_KEYS)[number];
-const SCOPED_LIST_KEY_SET: ReadonlySet<ListKey> = new Set(SCOPED_LIST_KEYS);
+export type ScopedListKey = (typeof SCOPED_LIST_KEYS)[number];
 
-const ProfileListKey = {
-  [ProfileList.Favorites]: ListKey.Favorites,
-  [ProfileList.Upvoted]: ListKey.Upvotes,
-} as const satisfies Record<ProfileList, ScopedListKey>;
-
-type ListMeta =
-  | {
-      scoped: false;
-      owner: null;
-      queryKey: readonly ["repository", string];
-    }
-  | {
-      scoped: true;
-      owner: string | null;
-      queryKey: readonly ["repository", string, string | null];
-    };
+type ListMeta = { scoped: false; owner: null } | { scoped: true; owner: string | null };
 type ScopedListMeta = Exclude<ListMeta, { scoped: false }>;
 
-const isScopedList = (key: ListKey): key is ScopedListKey => SCOPED_LIST_KEY_SET.has(key);
+const isScopedList = (key: ListKey): key is ScopedListKey => SCOPED_LIST_KEYS.includes(key as any);
 
 export function getListMeta(key: ScopedListKey, user?: string): ScopedListMeta;
 export function getListMeta(key: ListKey, user?: string): ListMeta;
 export function getListMeta(key: ListKey, user?: string): ListMeta {
-  if (isScopedList(key)) {
-    const owner = user ?? null;
-    return { scoped: true, owner: owner, queryKey: ["repository", key, owner] };
-  }
-  return { scoped: false, owner: null, queryKey: ["repository", key] };
+  if (isScopedList(key)) return { scoped: true, owner: user ?? null };
+  return { scoped: false, owner: null };
 }
 
 export default class Repository {
@@ -206,10 +181,9 @@ export default class Repository {
     }
   };
 
-  public async syncProfileList(list: ProfileList, items: number[]): Promise<void> {
+  public async syncScopedList(key: ScopedListKey, items: number[]): Promise<void> {
     const BATCH_SIZE = 100;
 
-    const key = ProfileListKey[list];
     const { owner } = this.getCheckedListMeta(key);
 
     await this.db.withExclusiveTransactionAsync(async (tx) => {
@@ -229,13 +203,14 @@ export default class Repository {
         AND item NOT IN (SELECT item FROM sync_${key});`,
         { $owner: owner },
       );
-      if (list === ProfileList.Upvoted) {
+      if (key === ListKey.Upvotes) {
         await tx.runAsync(
           `INSERT OR IGNORE INTO ${key} (item, timestamp, owner)
           SELECT item, NULL, $owner FROM sync_${key};`,
           { $owner: owner },
         );
-      } else {
+      }
+      if (key === ListKey.Favorites) {
         await tx.runAsync(
           `INSERT OR IGNORE INTO ${key} (item, owner)
           SELECT item, $owner FROM sync_${key};`,
@@ -253,168 +228,3 @@ export const $repository = atom((get) => {
 });
 
 export const useRepository = () => useAtomValue($repository);
-
-export const useClearReadsMutation = () => {
-  const repo = useRepository();
-  return useMutation({
-    mutationFn: async () => await repo.clearReads(),
-    onSuccess: (_data, _variables, _result, { client }) => {
-      client.invalidateQueries({ queryKey: ["repository", ListKey.Reads] });
-    },
-  });
-};
-
-const useGetItemsQuery = <
-  Items extends number | number[],
-  TQueryFnData extends Map<number, ListItem>,
-  TQueryData = Items extends number
-    ? TQueryFnData extends Map<number, infer T>
-      ? T | null
-      : never
-    : TQueryFnData,
->(
-  {
-    key,
-    fn,
-  }: {
-    key: ListKey;
-    fn: (items: number[]) => Promise<TQueryFnData>;
-  },
-  items: Items,
-) => {
-  const user = useUser();
-  const { scoped, queryKey } = getListMeta(key, user?.username);
-  const ids: number[] = Array.isArray(items) ? items : [items];
-  return useQuery({
-    queryKey: [...queryKey, items],
-    queryFn: async ({ client }) => {
-      const map = await fn(ids);
-      ids.forEach((item) => client.setQueryData([...queryKey, item], map.get(item) ?? null));
-      return (Array.isArray(items) ? map : (map.get(items) ?? null)) as TQueryData;
-    },
-    enabled: ids.length > 0 && (scoped ? !!user : true),
-  });
-};
-
-export const useGetReadsQuery = <Items extends number | number[]>(items: Items) => {
-  const repo = useRepository();
-  return useGetItemsQuery({ key: ListKey.Reads, fn: repo.getReads }, items);
-};
-
-export const useGetBookmarksQuery = <Items extends number | number[]>(items: Items) => {
-  const repo = useRepository();
-  return useGetItemsQuery({ key: ListKey.Bookmarks, fn: repo.getBookmarks }, items);
-};
-
-export const useGetFavoritesQuery = <Items extends number | number[]>(items: Items) => {
-  const repo = useRepository();
-  return useGetItemsQuery({ key: ListKey.Favorites, fn: repo.getFavorites }, items);
-};
-
-export const useGetUpvotesQuery = <Items extends number | number[]>(items: Items) => {
-  const repo = useRepository();
-  return useGetItemsQuery({ key: ListKey.Upvotes, fn: repo.getUpvotes }, items);
-};
-
-const useToggleItemMutation = (
-  {
-    key,
-    fn,
-  }: {
-    key: ListKey;
-    fn: (item: number, value: boolean) => Promise<void>;
-  },
-  item: number,
-) => {
-  const user = useUser();
-  const { queryKey } = getListMeta(key, user?.username);
-  return useMutation({
-    mutationFn: async (value: boolean) => await fn(item, value),
-    onSuccess: (_data, value, _result, { client }) => {
-      // only invalidate whole list queries when toggling on to let users
-      // have the chance to undo the action, otherwise the item will disappear from the list immediately
-      if (value) client.invalidateQueries({ queryKey: [...queryKey], exact: true });
-      // invalidate the specific item query
-      client.invalidateQueries({ queryKey: [...queryKey, item], exact: true });
-      // invalidate batch queries that include this specific item
-      client.invalidateQueries({
-        queryKey: [...queryKey],
-        predicate: ({ queryKey: _queryKey }) => {
-          const keyParam = _queryKey.at(-1);
-          return (
-            _queryKey.length === queryKey.length + 1 &&
-            Array.isArray(keyParam) &&
-            keyParam.includes(item)
-          );
-        },
-      });
-    },
-  });
-};
-
-export const useToggleReadMutation = (item: number) => {
-  const repo = useRepository();
-  return useToggleItemMutation({ key: ListKey.Reads, fn: repo.toggleRead }, item);
-};
-
-export const useToggleBookmarkMutation = (item: number) => {
-  const repo = useRepository();
-  return useToggleItemMutation({ key: ListKey.Bookmarks, fn: repo.toggleBookmark }, item);
-};
-
-const $syncProfileLists = withAtomEffect(atom(false), (get, set) => {
-  const user = get($user); // sync when user changes
-  if (!user || __DEV__) {
-    if (user) console.debug("[repository] skipped profile list sync in development mode");
-    return void set($syncProfileLists, true);
-  }
-  const repo = get($repository);
-
-  const fetchProfileListIds = async (list: ProfileList): Promise<Set<number>> => {
-    const [stories, comments] = await Promise.all(
-      [Tag.Stories, Tag.Comments].map(async (tag) => {
-        const ids = new Set<number>();
-        const next = $client.listProfileListItems(list, tag, user.username);
-        let page = 0;
-        let more = true;
-        while (more) {
-          const response = await next(page++);
-          response.results.forEach((item) => ids.add(item.id));
-          // pre-populate the query cache because why waste the opportunity
-          $queryClient.setQueryData(
-            [list, { tag, username: user.username }],
-            (data: InfiniteData<typeof response, number>) =>
-              ({
-                ...data,
-                pages: [...(data?.pages ?? []), response],
-                pageParams: [...(data?.pageParams ?? []), page],
-              }) satisfies InfiniteData<typeof response, number>,
-          );
-          more = response.more;
-        }
-        return ids;
-      }),
-    );
-    return new Set([...stories, ...comments]);
-  };
-
-  (async () => {
-    try {
-      const [upvoted, favorites] = await Promise.all([
-        fetchProfileListIds(ProfileList.Upvoted),
-        fetchProfileListIds(ProfileList.Favorites),
-      ]);
-      // execute sequentially to avoid deadlocks on the database transaction
-      for (const [list, ids] of Object.entries({
-        [ProfileList.Upvoted]: upvoted,
-        [ProfileList.Favorites]: favorites,
-      })) {
-        await repo.syncProfileList(list as ProfileList, [...ids]);
-      }
-    } finally {
-      set($syncProfileLists, true);
-    }
-  })();
-});
-
-export const useSyncProfileListsEffect = () => useAtomValue($syncProfileLists);

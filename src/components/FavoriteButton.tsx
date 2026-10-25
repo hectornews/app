@@ -2,10 +2,9 @@ import { Alert, type Insets } from "react-native";
 import * as Haptics from "expo-haptics";
 import { HeartIcon } from "lucide-react-native";
 
-import { useToggleFavoriteMutation } from "~/client/hooks";
 import type { Comment, Story } from "~/client/models";
+import { useGetFavoritesQuery, useToggleFavoriteMutation } from "~/query/repository";
 import { useUser } from "~/store/auth";
-import { useGetFavoritesQuery } from "~/store/repository";
 import { useColorVariables } from "~/utils";
 
 import { IconToggleButton } from "./primitives";

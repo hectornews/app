@@ -3,9 +3,9 @@ import { Text, View } from "react-native";
 import moment from "moment";
 
 import type { Comment } from "~/client/models";
-import { BASE_URL } from "~/client/utils";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
+  BASE_URL,
   isInternalLink,
   useColorVariables,
   useLinkThumbnail,

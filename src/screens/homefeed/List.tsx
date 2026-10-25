@@ -7,10 +7,10 @@ import Animated, {
 } from "react-native-reanimated";
 import { type FlashListRef } from "@shopify/flash-list";
 
-import { useFeedItemsQuery } from "~/client/hooks";
 import type { Item, Story } from "~/client/models";
 import { ItemList } from "~/components";
-import { useGetReadsQuery } from "~/store/repository";
+import { useFeedItemsQuery } from "~/query/client";
+import { useGetReadsQuery } from "~/query/repository";
 import { type Feed } from "~/utils/feeds";
 import { Filter } from "~/utils/filter";
 

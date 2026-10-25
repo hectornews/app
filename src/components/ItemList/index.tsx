@@ -7,8 +7,8 @@ import {
   type ListRenderItem,
 } from "@shopify/flash-list";
 
-import { type ListQueryResult } from "~/client/hooks";
 import { isItemStory, type Item, type Story } from "~/client/models";
+import { type ListQueryResult } from "~/query/utils";
 import { useColorVariables } from "~/utils";
 
 import { Spinner } from "../primitives";

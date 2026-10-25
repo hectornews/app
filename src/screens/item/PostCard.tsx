@@ -11,10 +11,10 @@ import {
 } from "lucide-react-native";
 import moment from "moment";
 
-import { useStorySummaryQuery } from "~/client/hooks";
 import type { Story } from "~/client/models";
 import { Menu, Pressable, Spinner, TextView, Touchable, UpvoteButton } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
+import { useStorySummaryQuery } from "~/query/client";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   getLinkFavicon,

@@ -11,10 +11,10 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import * as SplashScreen from "expo-splash-screen";
 import { Uniwind } from "uniwind";
 
-import { $queryClient } from "~/client/utils";
 import Drawer from "~/components/Drawer";
 import type { RootStackParamList } from "~/navigation";
-import { useSyncProfileListsEffect } from "~/store/repository";
+import { $queryClient } from "~/query";
+import { useSyncProfileListsEffect } from "~/query/repository";
 import { SettingsKey, useSetting } from "~/store/settings";
 import { useNavigationTheme } from "~/utils";
 

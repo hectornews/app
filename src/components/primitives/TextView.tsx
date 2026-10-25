@@ -2,9 +2,8 @@ import { Text, View } from "react-native";
 import type { ChildNode, Element as ElementNode, Text as TextNode } from "domhandler";
 import { parseDocument } from "htmlparser2";
 
-import { BASE_URL } from "~/client/utils";
 import { SettingsKey, useSettings } from "~/store/settings";
-import { isInternalLink, useOpenItem, useOpenLink } from "~/utils";
+import { BASE_URL, isInternalLink, useOpenItem, useOpenLink } from "~/utils";
 
 const PARAGRAPH_SPLIT_REGEXP = /\<p\>|\<\/pre\>/;
 const QUOTE_REGEXP = /(^|\>)&gt;(?:&gt;)? ?(?<x>.+?)($|\<)/gm;

@@ -3,7 +3,7 @@ import NitroCookies, { type Cookie } from "react-native-nitro-cookies";
 import { atom, useAtomValue, useSetAtom } from "jotai";
 import { unwrap, useResetAtom } from "jotai/utils";
 
-import { BASE_URL } from "~/client/utils";
+import { BASE_URL } from "~/utils";
 
 import { atomWithSecureStore } from "./storage/secure";
 

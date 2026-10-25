@@ -9,7 +9,6 @@ import {
   TrashIcon,
 } from "lucide-react-native";
 
-import { useReadListItemsQuery } from "~/client/hooks";
 import {
   FilterMenu,
   IconActionButton,
@@ -18,7 +17,7 @@ import {
   TabHeader,
   Touchable,
 } from "~/components";
-import { useClearReadsMutation } from "~/store/repository";
+import { useClearReadsMutation, useReadListItemsQuery } from "~/query/repository";
 import { useColorVariables } from "~/utils";
 import { Filter } from "~/utils/filter";
 

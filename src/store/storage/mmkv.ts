@@ -4,7 +4,7 @@ import { atomFamily } from "jotai-family";
 import { atomWithStorage } from "jotai/utils";
 import type * as z from "zod";
 
-export const $mmkv = createMMKV();
+const $mmkv = createMMKV();
 
 export const createStoreAdapter = <Shape extends z.core.$ZodShape>(schema: z.ZodObject<Shape>) => {
   type Primitive = string | number | boolean;
@@ -68,3 +68,5 @@ export const createStoreAdapter = <Shape extends z.core.$ZodShape>(schema: z.Zod
 
   return { $single, $all, useSingle, useAll };
 };
+
+export default $mmkv;

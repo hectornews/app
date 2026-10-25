@@ -8,10 +8,11 @@ import * as Haptics from "expo-haptics";
 import { FlashList, type FlashListRef, type ListRenderItemInfo } from "@shopify/flash-list";
 import { ChevronDownIcon } from "lucide-react-native";
 
-import { useCommentsQuery } from "~/client/hooks";
 import type { Comment, Story } from "~/client/models";
 import { QueryState, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
+import { queryKeys } from "~/query";
+import { useCommentsQuery } from "~/query/client";
 import { SettingsKey, useSetting } from "~/store/settings";
 import { useColorVariables } from "~/utils";
 
@@ -235,7 +236,7 @@ export default function ThreadList({
               })}
               enabled={query.isSuccess}
               refreshing={query.isRefetching}
-              onRefresh={() => client.invalidateQueries({ queryKey: ["item", story.id] })}
+              onRefresh={() => client.invalidateQueries({ queryKey: queryKeys.item(story.id) })}
             />
           }
           ListHeaderComponent={

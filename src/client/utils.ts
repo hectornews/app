@@ -1,10 +1,8 @@
 import { fetch } from "react-native-nitro-fetch";
-import NetInfo from "@react-native-community/netinfo";
-import { onlineManager, QueryClient } from "@tanstack/react-query";
 import axios, { type CreateAxiosDefaults } from "axios";
-import * as z from "zod";
 
-export const BASE_URL = new URL("https://news.ycombinator.com/");
+import type * as Algolia from "./algolia";
+import type { Comment } from "./models";
 
 export const $axios = (config?: CreateAxiosDefaults) => {
   const $axios = axios.create({
@@ -20,32 +18,6 @@ export const $axios = (config?: CreateAxiosDefaults) => {
   });
   return $axios;
 };
-
-onlineManager.setEventListener((setOnline) =>
-  NetInfo.addEventListener((state) => setOnline(!!state.isConnected)),
-);
-
-export const $queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: false,
-      refetchOnMount: false,
-      refetchOnReconnect: false,
-      refetchOnWindowFocus: false,
-      staleTime: Infinity,
-      throwOnError: (error, query) => {
-        console.error(
-          `[query:${query.queryHash}]`,
-          `${error.name}: ${error instanceof z.ZodError ? z.prettifyError(error) : error.message}`,
-        );
-        return false;
-      },
-    },
-    mutations: {
-      networkMode: "always",
-    },
-  },
-});
 
 export function countChildren<T extends { children?: T[] }>(children?: T[]): number {
   if (children === undefined) return 0;
@@ -69,3 +41,17 @@ export function flattenChildren<T extends { children?: T[] }>(
   flatten(children ?? [], 0);
   return results;
 }
+
+export const mapComments = (
+  flatten: (Algolia.Comment & { depth: number })[],
+  ordered: { id: number; greytone: number }[],
+): Comment[] => {
+  const comments = new Map(flatten.map((comment) => [comment.id, comment]));
+  return ordered
+    .map(({ id, greytone }) => {
+      const comment = comments.get(id);
+      if (!comment) return undefined;
+      return { ...comment, greytone };
+    })
+    .filter((c) => !!c);
+};

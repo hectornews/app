@@ -4,10 +4,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePreventRemove } from "@react-navigation/native";
 import { ChevronDownIcon, LinkIcon } from "lucide-react-native";
 
-import { useSubmitMutation } from "~/client/hooks";
 import type { StorySubmission } from "~/client/models";
 import { IconActionButton, Spinner, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
+import { useSubmitMutation } from "~/query/client";
 import { isIOS26Above, useColorVariables, useIsKeyboardVisible, useOpenLink } from "~/utils";
 
 const HN_GUIDELINES_URL = new URL("https://news.ycombinator.com/newsguidelines.html");

@@ -2,7 +2,7 @@ import { Platform } from "react-native";
 import { fetch } from "react-native-nitro-fetch";
 import * as cheerio from "cheerio/slim";
 
-import { BASE_URL } from "~/client/utils";
+export const BASE_URL = new URL("https://news.ycombinator.com/");
 
 export const shallowCompare = (obj1: any, obj2: any) =>
   Object.keys(obj1).length === Object.keys(obj2).length &&

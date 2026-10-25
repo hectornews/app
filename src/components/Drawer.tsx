@@ -16,8 +16,8 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 
-import { useProfileQuery } from "~/client/hooks";
 import { isScreenTab, type RootStackParamList, type TabParamList } from "~/navigation";
+import { useProfileQuery } from "~/query/client";
 import { useUser } from "~/store/auth";
 import { usePlus } from "~/store/plus";
 import { shallowCompare, useColorVariables, useCurrentRoute, useOpenLink } from "~/utils";

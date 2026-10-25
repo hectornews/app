@@ -18,8 +18,8 @@ import moment from "moment";
 
 import type { Story } from "~/client/models";
 import { FavoriteButton, IconToggleButton, Menu, StackHeader, Touchable } from "~/components";
+import { useGetBookmarksQuery, useToggleBookmarkMutation } from "~/query/repository";
 import { useUser } from "~/store/auth";
-import { useGetBookmarksQuery, useToggleBookmarkMutation } from "~/store/repository";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   getItemInternalLink,

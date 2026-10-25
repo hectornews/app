@@ -13,15 +13,15 @@ import {
 import moment from "moment";
 
 import type { Story } from "~/client/models";
-import { BASE_URL } from "~/client/utils";
 import {
   useGetBookmarksQuery,
   useGetReadsQuery,
   useToggleBookmarkMutation,
   useToggleReadMutation,
-} from "~/store/repository";
+} from "~/query/repository";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
+  BASE_URL,
   getItemInternalLink,
   isInternalLink,
   useColorVariables,

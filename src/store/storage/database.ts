@@ -3,7 +3,7 @@ import { openDatabaseSync } from "expo-sqlite";
 const DATABASE_VERSION = 1;
 const DATABASE_NAME = "hector.db";
 
-export const $database = openDatabaseSync(DATABASE_NAME);
+const $database = openDatabaseSync(DATABASE_NAME);
 
 (async () => {
   const result = await $database.getFirstAsync<{ user_version: number }>(`PRAGMA user_version`);
@@ -46,3 +46,5 @@ export const $database = openDatabaseSync(DATABASE_NAME);
     await tx.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
   });
 })();
+
+export default $database;

@@ -1,11 +1,11 @@
 import React, { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { useProfileQuery } from "~/client/hooks";
 import { Tag } from "~/client/models";
 import { QueryState } from "~/components/";
 import Pager, { type PagerHandle } from "~/components/Pager";
 import type { RootStackScreenProps } from "~/navigation";
+import { useProfileQuery } from "~/query/client";
 import { useUser } from "~/store/auth";
 import { useSetNavigationOptions } from "~/utils";
 

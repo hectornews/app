@@ -3,10 +3,9 @@ import { Alert, Text, type Insets } from "react-native";
 import * as Haptics from "expo-haptics";
 import { ArrowUpIcon } from "lucide-react-native";
 
-import { useToggleUpvoteMutation } from "~/client/hooks";
 import type { Comment, Story } from "~/client/models";
+import { useGetUpvotesQuery, useToggleUpvoteMutation } from "~/query/repository";
 import { useUser } from "~/store/auth";
-import { useGetUpvotesQuery } from "~/store/repository";
 import { useColorVariables, useCurrentTime } from "~/utils";
 
 import { Touchable } from "./primitives";

@@ -4,13 +4,13 @@ import Animated, { SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useFocusEffect, useNavigation, usePreventRemove } from "@react-navigation/native";
 import { useAtomValue } from "jotai";
 
-import { useItemQuery } from "~/client/hooks";
 import { isItemStory, Item, Story, type Comment } from "~/client/models";
 import { QueryState, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
+import { useItemQuery } from "~/query/client";
+import { useToggleReadMutation } from "~/query/repository";
 import { $comment } from "~/screens/item/utils";
 import { useUser } from "~/store/auth";
-import { useToggleReadMutation } from "~/store/repository";
 import {
   useColorVariables,
   useCurrentTime,
