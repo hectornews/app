@@ -16,5 +16,5 @@ module.exports = defineConfig([
       "@typescript-eslint/consistent-type-imports": "warn",
     },
   },
-  globalIgnores([".expo", "ios", "android"]),
+  globalIgnores([".expo", "ios", "android", "src/uniwind-types.d.ts"]),
 ]);
