@@ -14,11 +14,12 @@ import type {
   Story,
   StorySubmission,
 } from "~/client/models";
-import { Tag } from "~/client/models";
+import { isItemStory, Tag } from "~/client/models";
 import $worker from "~/client/worker";
 import { useUser } from "~/store/auth";
 
 import { $queryClient, queryKeys } from ".";
+import Snapshots, { type SnapshotResult } from "./snapshots";
 import { batchSetItemQueryData, useInfiniteQuery, type ListQueryResult } from "./utils";
 
 const BATCH_SIZE = 10;
@@ -142,9 +143,15 @@ export const useItemQuery = <T extends Item>(schema: z.ZodType<T>, id?: number) 
   const isFocused = useIsFocused();
   return useQuery({
     queryKey: queryKeys.item(id),
-    queryFn: async () => await $client.fetchItem(id!, schema),
+    queryFn: async () =>
+      await Snapshots.fetchWithFallback(
+        async () => await $client.fetchItem(id!, schema),
+        async () => (await Snapshots.getStory(id!)) as T | null,
+      ),
+    select: (result) => result.data,
     enabled: !!id,
     subscribed: isFocused,
+    networkMode: "always",
   });
 };
 
@@ -152,12 +159,28 @@ export const useCommentsQuery = (item?: Item) =>
   useQuery({
     queryKey: queryKeys.itemComments(item?.id),
     queryFn: async () => {
-      if (item!.type === "job") return [];
-      return item!.children
-        ? await $client.getComments(item!)
-        : await $client.fetchComments(item!.id);
+      if (item!.type === "job") return { data: [] };
+      return await Snapshots.fetchWithFallback(
+        async () => {
+          const comments = item!.children
+            ? await $client.getComments(item!)
+            : await $client.fetchComments(item!.id);
+          const cached = $queryClient.getQueryData<SnapshotResult<Item | null>>(
+            queryKeys.item(item!.id),
+          );
+          if (isItemStory(cached?.data) && !Snapshots.has(cached)) {
+            Snapshots.update({ story: cached.data, comments })
+              .then(() => console.debug(`[snapshots] updated ${item!.id}`))
+              .catch((error) => console.error(`[snapshots] failed to update ${item!.id}:`, error));
+          }
+          return comments;
+        },
+        async () => await Snapshots.getComments(item!.id),
+      );
     },
+    select: (result) => result.data,
     enabled: !!item,
+    networkMode: "always",
   });
 
 export const useStorySummaryQuery = (story?: Story) =>
@@ -179,9 +202,8 @@ export const useProfileListItemsQuery = (
   const { list, tag, username } = params;
 
   const next = useMemo(() => {
-    const { list, tag, username } = params;
     return $client.listProfileListItems(list, tag, username);
-  }, [params]);
+  }, [list, tag, username]);
 
   return useInfiniteQuery({
     queryKey: queryKeys.profilelist(list, { tag, username }),

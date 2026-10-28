@@ -4,6 +4,9 @@ import * as cheerio from "cheerio/slim";
 
 export const BASE_URL = new URL("https://news.ycombinator.com/");
 
+export const VOTE_GRACE_PERIOD = 3_600_000; // 1 hour in milliseconds
+export const COMMENTING_PERIOD = 1_209_600_000; // 2 weeks in milliseconds
+
 export const shallowCompare = (obj1: any, obj2: any) =>
   Object.keys(obj1).length === Object.keys(obj2).length &&
   Object.keys(obj1).every((key) => obj1[key] === obj2[key]);

@@ -5,32 +5,23 @@ import {
   useMutation,
   useQueries,
   useQuery,
-  type InfiniteData,
 } from "@tanstack/react-query";
-import { atom, useAtomValue } from "jotai";
-import { withAtomEffect } from "jotai-effect";
 
 import $client from "~/client";
-import { ProfileList, Tag, type FeedItem } from "~/client/models";
-import { $user, useUser } from "~/store/auth";
+import { type FeedItem } from "~/client/models";
+import { useUser } from "~/store/auth";
 import {
-  $repository,
   getListMeta,
   ListKey,
   useRepository,
   type ListItem,
   type ListPagination,
-  type ScopedListKey,
 } from "~/store/repository";
 import { useDebouncedCallback } from "~/utils";
 
 import { $queryClient, queryKeys } from ".";
+import Snapshots, { type SnapshotResult } from "./snapshots";
 import { batchQueryFilters, useInfiniteQuery, type ListQueryResult } from "./utils";
-
-const ProfileListKey = {
-  [ProfileList.Favorites]: ListKey.Favorites,
-  [ProfileList.Upvoted]: ListKey.Upvotes,
-} as const satisfies Record<ProfileList, ScopedListKey>;
 
 export const useClearReadsMutation = () => {
   const repo = useRepository();
@@ -72,6 +63,7 @@ const useGetItemsQuery = <
       return (Array.isArray(items) ? map : (map.get(items) ?? null)) as TQueryData;
     },
     enabled: ids.length > 0 && (scoped ? !!user : true),
+    networkMode: "always",
   });
 };
 
@@ -128,7 +120,19 @@ export const useToggleReadMutation = (item: number) => {
 
 export const useToggleBookmarkMutation = (item: number) => {
   const repo = useRepository();
-  return useToggleItemMutation({ key: ListKey.Bookmarks, fn: repo.toggleBookmark }, item);
+  return useToggleItemMutation(
+    {
+      key: ListKey.Bookmarks,
+      fn: async (item, value) => {
+        await repo.toggleBookmark(item, value);
+        if (value)
+          Snapshots.save(item)
+            .then(() => console.debug(`[snapshots] saved ${item}`))
+            .catch((error) => console.error(`[snapshots] failed to save ${item}:`, error));
+      },
+    },
+    item,
+  );
 };
 
 const useDebouncedOptimisticToggleMutation = (
@@ -212,9 +216,11 @@ export const useToggleUpvoteMutation = (item: number) => {
 const useListItemsQuery = <T extends ListItem>({
   key,
   fn,
+  snapshot = key === ListKey.Bookmarks,
 }: {
   key: ListKey;
   fn: (pagination: ListPagination) => Promise<T[]>;
+  snapshot?: boolean;
 }): ListQueryResult<FeedItem[]> => {
   const [initial, setInitial] = useState(true);
 
@@ -235,6 +241,7 @@ const useListItemsQuery = <T extends ListItem>({
     placeholderData: keepPreviousData,
     refetchOnMount: true,
     select: (data) => data.pages.flat(),
+    networkMode: "always",
   });
   const { data: ids = [] } = queryList;
 
@@ -244,8 +251,13 @@ const useListItemsQuery = <T extends ListItem>({
       queryFn: async () => {
         // `Firebase.fetchFeedItem` is generally faster than `Algolia.fetchItem`
         // this also helps avoid hitting the Algolia rate limit as Firebase does not have one
-        return await $client.fetchFeedItem(item);
+        const fetcher = async () => await $client.fetchFeedItem(item);
+        if (!snapshot) return { data: await fetcher() };
+        const fallback = async () => await Snapshots.getStory(item);
+        return await Snapshots.fetchWithFallback<FeedItem | null>(fetcher, fallback);
       },
+      select: (result: SnapshotResult<FeedItem | null>) => result.data,
+      ...(snapshot && { networkMode: "always" as const }),
     })),
     combine: (results) => ({
       isError: results.some((result) => result.isError),
@@ -280,60 +292,3 @@ export const useBookmarkListItemsQuery = () => {
   const repo = useRepository();
   return useListItemsQuery({ key: ListKey.Bookmarks, fn: repo.listBookmarks });
 };
-
-const $syncProfileLists = withAtomEffect(atom(false), (get, set) => {
-  const user = get($user); // sync when user changes
-  if (!user || __DEV__) {
-    if (user) console.debug("[repository] skipped profile list sync in development mode");
-    return void set($syncProfileLists, true);
-  }
-  const repo = get($repository);
-
-  const fetchProfileListIds = async (list: ProfileList): Promise<Set<number>> => {
-    const [stories, comments] = await Promise.all(
-      [Tag.Stories, Tag.Comments].map(async (tag) => {
-        const ids = new Set<number>();
-        const next = $client.listProfileListItems(list, tag, user.username);
-        let page = 0;
-        let more = true;
-        while (more) {
-          const response = await next(page++);
-          response.results.forEach((item) => ids.add(item.id));
-          // pre-populate the query cache because why waste the opportunity
-          $queryClient.setQueryData(
-            queryKeys.profilelist(list, { tag, username: user.username }),
-            (data: InfiniteData<typeof response, number>) =>
-              ({
-                ...data,
-                pages: [...(data?.pages ?? []), response],
-                pageParams: [...(data?.pageParams ?? []), page],
-              }) satisfies InfiniteData<typeof response, number>,
-          );
-          more = response.more;
-        }
-        return ids;
-      }),
-    );
-    return new Set([...stories, ...comments]);
-  };
-
-  (async () => {
-    try {
-      const [upvoted, favorites] = await Promise.all([
-        fetchProfileListIds(ProfileList.Upvoted),
-        fetchProfileListIds(ProfileList.Favorites),
-      ]);
-      // execute sequentially to avoid deadlocks on the database transaction
-      for (const [list, ids] of Object.entries({
-        [ProfileList.Upvoted]: upvoted,
-        [ProfileList.Favorites]: favorites,
-      })) {
-        await repo.syncScopedList(ProfileListKey[list as ProfileList], [...ids]);
-      }
-    } finally {
-      set($syncProfileLists, true);
-    }
-  })();
-});
-
-export const useSyncProfileListsEffect = () => useAtomValue($syncProfileLists);

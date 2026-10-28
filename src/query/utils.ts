@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-query";
 
 import { $queryClient, queryKeys } from ".";
+import { type SnapshotResult } from "./snapshots";
 
 export type ListQueryResult<T> = {
   data: T;
@@ -24,7 +25,11 @@ export type ListQueryResult<T> = {
 
 export const batchSetItemQueryData = <T extends { id: number }>(items: T[]) => {
   notifyManager.batch(() =>
-    items.forEach((item) => $queryClient.setQueryData(queryKeys.item(item.id), item)),
+    items.forEach((item) =>
+      $queryClient.setQueryData(queryKeys.item(item.id), {
+        data: item,
+      } satisfies SnapshotResult<T>),
+    ),
   );
 };
 

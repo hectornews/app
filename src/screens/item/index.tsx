@@ -12,6 +12,7 @@ import { useToggleReadMutation } from "~/query/repository";
 import { $comment } from "~/screens/item/utils";
 import { useUser } from "~/store/auth";
 import {
+  COMMENTING_PERIOD,
   useColorVariables,
   useCurrentTime,
   useOptionalAtomValue,
@@ -21,8 +22,6 @@ import {
 import Header, { type HeaderHandle } from "./Header";
 import PostCard from "./PostCard";
 import ThreadList, { type ThreadListRef } from "./ThreadList";
-
-const COMMENTING_PERIOD = 1_209_600_000; // 2 weeks in milliseconds
 
 export default function ItemScreen({ route, navigation }: RootStackScreenProps<"Item">) {
   const { id, feed, index, scope, referer } = route.params; // item `id` can be either of a story or a comment
