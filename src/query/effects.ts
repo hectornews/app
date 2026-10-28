@@ -31,7 +31,7 @@ export const $syncProfileLists = withAtomEffect(atom(false), (get, set) => {
         let page = 0;
         let more = true;
         while (more) {
-          const response = await next(page++);
+          const response = await next(page);
           response.results.forEach((item) => ids.add(item.id));
           // prefill the query cache because why waste the opportunity
           $queryClient.setQueryData(
@@ -44,6 +44,7 @@ export const $syncProfileLists = withAtomEffect(atom(false), (get, set) => {
               }) satisfies InfiniteData<typeof response, number>,
           );
           more = response.more;
+          page++;
         }
         return ids;
       }),
