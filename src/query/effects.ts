@@ -36,12 +36,14 @@ export const $syncProfileLists = withAtomEffect(atom(false), (get, set) => {
           // prefill the query cache because why waste the opportunity
           $queryClient.setQueryData(
             queryKeys.profilelist(list, { tag, username: user.username }),
-            (data: InfiniteData<typeof response, number>) =>
-              ({
-                ...data,
-                pages: [...(data?.pages ?? []), response],
-                pageParams: [...(data?.pageParams ?? []), page],
-              }) satisfies InfiniteData<typeof response, number>,
+            (data?: InfiniteData<typeof response, number>) => {
+              // start over on the first page to drop previously cached pages
+              const prev = page === 0 ? undefined : data;
+              return {
+                pages: [...(prev?.pages ?? []), response],
+                pageParams: [...(prev?.pageParams ?? []), page],
+              } satisfies InfiniteData<typeof response, number>;
+            },
           );
           more = response.more;
           page++;
