@@ -1,7 +1,7 @@
 import type React from "react";
 import { Alert, Text, type Insets } from "react-native";
 import * as Haptics from "expo-haptics";
-import { ArrowUpIcon } from "lucide-react-native";
+import { ArrowUpIcon, AsteriskIcon } from "lucide-react-native";
 
 import type { Comment, Story } from "~/client/models";
 import { useGetUpvotesQuery, useToggleUpvoteMutation } from "~/query/repository";
@@ -36,14 +36,16 @@ function UpvoteButton({
   const user = useUser();
   const now = useCurrentTime();
 
+  const self = user?.username === item.author;
+
   const { data: upvoted = null, ...queryUpvote } = useGetUpvotesQuery(item.id);
   const { mutate: toggleUpvote } = useToggleUpvoteMutation(item.id);
+
   const permanent =
     upvoted && typeof upvoted !== "boolean" // value is boolean during optimistic update
       ? now - (upvoted.timestamp ?? 0) > VOTE_GRACE_PERIOD
       : false;
-  const votable = !!user && queryUpvote.isSuccess && (!upvoted || !permanent);
-
+  const votable = !!user && !self && queryUpvote.isSuccess && (!upvoted || !permanent);
   const points = item.type !== "comment" ? item.points + Number(upvoted ? !permanent : 0) : -1;
 
   const handleVote = () => {
@@ -53,6 +55,7 @@ function UpvoteButton({
   };
 
   const colors = useColorVariables();
+  const Icon = self ? AsteriskIcon : ArrowUpIcon;
 
   return (
     <Touchable
@@ -62,18 +65,18 @@ function UpvoteButton({
       onPress={handleVote}
       ios_haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}
       className={cn("flex-row items-center", compact ? "gap-1" : "gap-1.5")}>
-      <ArrowUpIcon
+      <Icon
         size={size}
-        strokeWidth={permanent ? 2.5 : 2}
-        color={upvoted ? colors.accent : colors.secondaryOnSurface}
+        strokeWidth={permanent || self ? 2.5 : 2}
+        color={upvoted || self ? colors.accent : colors.secondaryOnSurface}
       />
       {item.type !== "comment" && (
         <Text
           className={cn(
             "font-medium",
             compact ? "text-sm" : "text-base",
-            upvoted ? "text-accent" : "text-on-surface-secondary",
-            permanent ? "font-bold" : "font-medium",
+            upvoted || self ? "text-accent" : "text-on-surface-secondary",
+            permanent || self ? "font-bold" : "font-medium",
           )}>
           {compact ? points.humanize() : points}
         </Text>
