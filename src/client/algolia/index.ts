@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-import { $axios } from "../utils";
+import { createAxios } from "../utils";
 import type { Comment, Item, Poll, Story } from "./models";
 import * as Search from "./models.search";
 
@@ -10,7 +10,7 @@ export * as Search from "./models.search";
 export default class Client {
   public static BASE_URL = "https://hn.algolia.com/api/v1/";
 
-  private client = $axios({
+  private client = createAxios({
     baseURL: Client.BASE_URL,
     responseType: "json",
   });

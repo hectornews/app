@@ -9,7 +9,7 @@ import {
   type UseInfiniteQueryResult,
 } from "@tanstack/react-query";
 
-import { $queryClient, queryKeys } from ".";
+import { queryClient, queryKeys } from ".";
 import { type SnapshotResult } from "./snapshots";
 
 export type ListQueryResult<T> = {
@@ -26,7 +26,7 @@ export type ListQueryResult<T> = {
 export const batchSetItemQueryData = <T extends { id: number }>(items: T[]) => {
   notifyManager.batch(() =>
     items.forEach((item) =>
-      $queryClient.setQueryData(queryKeys.item(item.id), {
+      queryClient.setQueryData(queryKeys.item(item.id), {
         data: item,
       } satisfies SnapshotResult<T>),
     ),
@@ -52,14 +52,14 @@ export const useInfiniteQuery = <
 >(
   options: UseInfiniteQueryOptions<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
 ): UseInfiniteQueryResult<TData, TError> => {
-  const { refetch, ...query } = _useInfiniteQuery(options, $queryClient);
+  const { refetch, ...query } = _useInfiniteQuery(options, queryClient);
   return {
     ...query,
     refetch: async (...args) => {
       // optimize by discarding all pages except the first one so that
       // dependent queries only refetch the first page of data instead of all pages
       // `pageParams` is reset to an empty array to avoid keeping it stale
-      $queryClient.setQueryData(options.queryKey, (data) => {
+      queryClient.setQueryData(options.queryKey, (data) => {
         if (data === undefined) return undefined;
         const { pages } = data as InfiniteData<TData, TPageParam>;
         return { pages: pages.slice(0, 1), pageParams: [] } as any;

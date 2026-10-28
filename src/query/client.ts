@@ -3,7 +3,7 @@ import { useIsFocused } from "@react-navigation/native";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import type * as z from "zod";
 
-import $client from "~/client";
+import client from "~/client";
 import type {
   CommentSubmission,
   Feed,
@@ -15,10 +15,9 @@ import type {
   StorySubmission,
 } from "~/client/models";
 import { isItemStory, Tag } from "~/client/models";
-import $worker from "~/client/worker";
 import { useUser } from "~/store/auth";
 
-import { $queryClient, queryKeys } from ".";
+import { queryClient, queryKeys } from ".";
 import Snapshots, { type SnapshotResult } from "./snapshots";
 import { batchSetItemQueryData, useInfiniteQuery, type ListQueryResult } from "./utils";
 
@@ -32,11 +31,11 @@ export const useCommentMutation = () => {
         await new Promise((resolve) => setTimeout(resolve, 2000));
         return console.debug("[client] submit:", sub);
       }
-      await $client.comment(sub);
+      await client.comment(sub);
     },
     onSettled: (_data, _error, { id }) => {
-      $queryClient.invalidateQueries({ queryKey: queryKeys.item(id) });
-      $queryClient.invalidateQueries({
+      queryClient.invalidateQueries({ queryKey: queryKeys.item(id) });
+      queryClient.invalidateQueries({
         queryKey: queryKeys.submissions({ tag: Tag.Comments, username: user!.username }),
       });
     },
@@ -51,10 +50,10 @@ export const useSubmitMutation = () => {
         await new Promise((resolve) => setTimeout(resolve, 2000));
         return console.debug("[client] submit:", sub);
       }
-      await $client.submit(sub);
+      await client.submit(sub);
     },
     onSettled: () => {
-      $queryClient.invalidateQueries({
+      queryClient.invalidateQueries({
         queryKey: queryKeys.submissions({ tag: Tag.Stories, username: user!.username }),
       });
     },
@@ -64,14 +63,14 @@ export const useSubmitMutation = () => {
 export const useProfileQuery = (username?: string) =>
   useQuery({
     queryKey: queryKeys.profile(username),
-    queryFn: async () => await $client.fetchProfile(username!),
+    queryFn: async () => await client.fetchProfile(username!),
     enabled: !!username,
   });
 
 export const useFeedItemsQuery = (feed?: Feed): ListQueryResult<FeedItem[]> => {
   const queryFeed = useQuery({
     queryKey: queryKeys.feed(feed),
-    queryFn: async () => await $client.fetchFeed(feed!),
+    queryFn: async () => await client.fetchFeed(feed!),
     enabled: !!feed,
   });
   const { data: ids = [] } = queryFeed;
@@ -80,7 +79,7 @@ export const useFeedItemsQuery = (feed?: Feed): ListQueryResult<FeedItem[]> => {
     queryKey: queryKeys.items(ids),
     queryFn: async ({ pageParam }) => {
       const _ids = ids.slice(pageParam, pageParam + BATCH_SIZE);
-      const _items = await Promise.all(_ids.map(async (id) => await $client.fetchFeedItem(id)));
+      const _items = await Promise.all(_ids.map(async (id) => await client.fetchFeedItem(id)));
       const items = _items.filter((item) => !!item);
       batchSetItemQueryData(items);
       return items;
@@ -106,7 +105,7 @@ export const useFeedItemsQuery = (feed?: Feed): ListQueryResult<FeedItem[]> => {
 };
 
 export const useSearchQuery = (params: Search.Params) => {
-  const next = useMemo(() => $client.search(params), [params]);
+  const next = useMemo(() => client.search(params), [params]);
   return useInfiniteQuery({
     queryKey: queryKeys.search(params),
     queryFn: async ({ pageParam }) => {
@@ -123,7 +122,7 @@ export const useSearchQuery = (params: Search.Params) => {
 
 export const useSubmissionsQuery = (params: { tag: Tag; username: string }, enabled?: boolean) => {
   const { tag, username } = params;
-  const next = useMemo(() => $client.listSubmissionItems(tag, username), [tag, username]);
+  const next = useMemo(() => client.listSubmissionItems(tag, username), [tag, username]);
   return useInfiniteQuery({
     queryKey: queryKeys.submissions(params),
     queryFn: async ({ pageParam }) => {
@@ -145,7 +144,7 @@ export const useItemQuery = <T extends Item>(schema: z.ZodType<T>, id?: number) 
     queryKey: queryKeys.item(id),
     queryFn: async () =>
       await Snapshots.fetchWithFallback(
-        async () => await $client.fetchItem(id!, schema),
+        async () => await client.fetchItem(id!, schema),
         async () => (await Snapshots.getStory(id!)) as T | null,
       ),
     select: (result) => result.data,
@@ -163,9 +162,9 @@ export const useCommentsQuery = (item?: Item) =>
       return await Snapshots.fetchWithFallback(
         async () => {
           const comments = item!.children
-            ? await $client.getComments(item!)
-            : await $client.fetchComments(item!.id);
-          const cached = $queryClient.getQueryData<SnapshotResult<Item | null>>(
+            ? await client.getComments(item!)
+            : await client.fetchComments(item!.id);
+          const cached = queryClient.getQueryData<SnapshotResult<Item | null>>(
             queryKeys.item(item!.id),
           );
           if (isItemStory(cached?.data) && !Snapshots.has(cached)) {
@@ -186,7 +185,7 @@ export const useCommentsQuery = (item?: Item) =>
 export const useStorySummaryQuery = (story?: Story) =>
   useQuery({
     queryKey: queryKeys.itemSummary(story?.id),
-    queryFn: async () => await $worker.fetchStorySummary(story!),
+    queryFn: async () => await client.worker.fetchStorySummary(story!),
     enabled: !!story,
     staleTime: 0,
   });
@@ -202,7 +201,7 @@ export const useProfileListItemsQuery = (
   const { list, tag, username } = params;
 
   const next = useMemo(() => {
-    return $client.listProfileListItems(list, tag, username);
+    return client.listProfileListItems(list, tag, username);
   }, [list, tag, username]);
 
   return useInfiniteQuery({

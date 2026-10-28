@@ -15,5 +15,3 @@ export const atomWithSecureStore = <T>(key: string, initialValue: T | undefined)
       await SecureStore.deleteItemAsync(key);
     },
   });
-
-export default SecureStore;

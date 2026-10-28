@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-import { $axios } from "../utils";
+import { createAxios } from "../utils";
 import { Profile, type Feed, type Item } from "./models";
 
 export * from "./models";
@@ -8,7 +8,7 @@ export * from "./models";
 export default class Client {
   public static BASE_URL = "https://hacker-news.firebaseio.com/v0/";
 
-  private client = $axios({
+  private client = createAxios({
     baseURL: Client.BASE_URL,
     responseType: "json",
   });

@@ -3,7 +3,7 @@ import { type SQLiteDatabase } from "expo-sqlite";
 import { COMMENTING_PERIOD } from "~/utils";
 
 import { ListKey } from "./repository";
-import $database from "./storage/database";
+import database from "./storage/database";
 
 export type Snapshot = {
   item: number;
@@ -94,4 +94,4 @@ export class Snapshots {
   };
 }
 
-export default new Snapshots($database);
+export default new Snapshots(database);

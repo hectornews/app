@@ -2,7 +2,7 @@ import { type SQLiteDatabase } from "expo-sqlite";
 import { atom, useAtomValue } from "jotai";
 
 import { $user } from "./auth";
-import $database from "./storage/database";
+import database from "./storage/database";
 
 const DEFAULT_LIMIT = 15;
 
@@ -224,7 +224,7 @@ export default class Repository {
 
 export const $repository = atom((get) => {
   const username = get($user)?.username;
-  return new Repository($database, username);
+  return new Repository(database, username);
 });
 
 export const useRepository = () => useAtomValue($repository);

@@ -4,19 +4,19 @@ import axios, { type CreateAxiosDefaults } from "axios";
 import type * as Algolia from "./algolia";
 import type { Comment } from "./models";
 
-export const $axios = (config?: CreateAxiosDefaults) => {
-  const $axios = axios.create({
+export const createAxios = (config?: CreateAxiosDefaults) => {
+  const instance = axios.create({
     adapter: "fetch",
     env: { fetch },
     ...config,
   });
-  $axios.interceptors.request.use((config) => {
+  instance.interceptors.request.use((config) => {
     const method = config.method?.toUpperCase();
     const url = new URL(config.url ?? "", config.baseURL);
     console.debug("[http]", method, url);
     return config;
   });
-  return $axios;
+  return instance;
 };
 
 export function countChildren<T extends { children?: T[] }>(children?: T[]): number {

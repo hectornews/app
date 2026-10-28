@@ -6,11 +6,9 @@ import { ArrowUpIcon } from "lucide-react-native";
 import type { Comment, Story } from "~/client/models";
 import { useGetUpvotesQuery, useToggleUpvoteMutation } from "~/query/repository";
 import { useUser } from "~/store/auth";
-import { useColorVariables, useCurrentTime } from "~/utils";
+import { useColorVariables, useCurrentTime, VOTE_GRACE_PERIOD } from "~/utils";
 
 import { Touchable } from "./primitives";
-
-const VOTE_GRACE_PERIOD = 60 * 60 * 1000; // 1 hour
 
 function UpvoteButton(props: {
   item: Exclude<Story, { type: "job" }>;

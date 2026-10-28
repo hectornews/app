@@ -3,10 +3,10 @@ import { openDatabaseSync } from "expo-sqlite";
 const DATABASE_VERSION = 2;
 const DATABASE_NAME = "hector.db";
 
-const $database = openDatabaseSync(DATABASE_NAME);
+const database = openDatabaseSync(DATABASE_NAME);
 
 (async () => {
-  const result = await $database.getFirstAsync<{ user_version: number }>(`PRAGMA user_version`);
+  const result = await database.getFirstAsync<{ user_version: number }>(`PRAGMA user_version`);
   const version = result?.user_version ?? 0;
 
   if (version >= DATABASE_VERSION)
@@ -14,8 +14,8 @@ const $database = openDatabaseSync(DATABASE_NAME);
 
   console.debug(`[database] migration required: ${version} → ${DATABASE_VERSION}`);
 
-  await $database.execAsync(`PRAGMA journal_mode = WAL;`);
-  await $database.withExclusiveTransactionAsync(async (tx) => {
+  await database.execAsync(`PRAGMA journal_mode = WAL;`);
+  await database.withExclusiveTransactionAsync(async (tx) => {
     if (version < 1) {
       await tx.execAsync(`
         CREATE TABLE bookmarks (
@@ -58,4 +58,4 @@ const $database = openDatabaseSync(DATABASE_NAME);
   });
 })().catch((error) => console.error("[database] migration failed:", error));
 
-export default $database;
+export default database;

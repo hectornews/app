@@ -3,7 +3,7 @@ import * as cheerio from "cheerio/slim";
 import { type User } from "~/store/auth";
 import { BASE_URL, isInternalLink } from "~/utils";
 
-import { $axios } from "../utils";
+import { createAxios } from "../utils";
 import {
   ProfileList,
   Tag,
@@ -20,7 +20,7 @@ export * from "./models";
 export default class Client {
   public static BASE_URL = BASE_URL.toString();
 
-  private client = $axios({
+  private client = createAxios({
     baseURL: Client.BASE_URL,
     responseType: "text",
     withCredentials: true,

@@ -1,12 +1,10 @@
 import Purchases from "react-native-purchases";
 
 import type { Story } from "./models";
-import { $axios } from "./utils";
+import { createAxios } from "./utils";
 
-export class Worker {
-  public static instance = new Worker();
-
-  private client = $axios({
+export default class Worker {
+  private client = createAxios({
     baseURL: process.env.EXPO_PUBLIC_WORKER_API_URL,
   });
 
@@ -27,5 +25,3 @@ export class Worker {
     return res.status === 202 ? null : res.data;
   }
 }
-
-export default new Worker();

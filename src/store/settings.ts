@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-import $store from ".";
+import store from ".";
 import { $plus } from "./plus";
 import { createStoreAdapter } from "./storage/mmkv";
 
@@ -28,7 +28,7 @@ export const Settings = z.object({
   [SettingsKey.StoryShowSummary]: z
     .boolean()
     .catch(true)
-    .transform((value) => $store.get($plus) && value)
+    .transform((value) => store.get($plus) && value)
     .meta({ plus: true }),
   [SettingsKey.CommentShowJumper]: z.boolean().catch(true),
   [SettingsKey.CommentUseEnhancedRendering]: z.boolean().catch(true),

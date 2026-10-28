@@ -1,11 +1,11 @@
 import { onlineManager, type Query } from "@tanstack/react-query";
 import * as z from "zod";
 
-import $client from "~/client";
+import client from "~/client";
 import { Comment, isItemStory, Story, type Item } from "~/client/models";
-import $snapshots from "~/store/snapshots";
+import snapshots from "~/store/snapshots";
 
-import { $queryClient, queryKeys } from ".";
+import { queryClient, queryKeys } from ".";
 
 type Snapshot = { story: Story; comments: Comment[] };
 
@@ -26,13 +26,13 @@ export default class Snapshots {
   }
 
   public static async getStory(id: number): Promise<Story | null> {
-    const snapshot = await $snapshots.getStory(id);
+    const snapshot = await snapshots.getStory(id);
     if (!snapshot) return null;
     return Story.parse(JSON.parse(snapshot.story));
   }
 
   public static async getComments(id: number): Promise<Comment[] | null> {
-    const snapshot = await $snapshots.getComments(id);
+    const snapshot = await snapshots.getComments(id);
     if (!snapshot?.comments) return null;
     return z.array(Comment).parse(JSON.parse(snapshot.comments));
   }
@@ -49,17 +49,17 @@ export default class Snapshots {
   }
 
   public static async put(data: Snapshot): Promise<void> {
-    await $snapshots.put(this.dump(data));
+    await snapshots.put(this.dump(data));
   }
 
   public static async update(data: Snapshot): Promise<void> {
-    await $snapshots.update(this.dump(data));
+    await snapshots.update(this.dump(data));
   }
 
   private static async fetch(id: number): Promise<Snapshot | null> {
     // reuse fresh data in the query cache if available
-    const _story = $queryClient.getQueryData<SnapshotResult<Item | null>>(queryKeys.item(id));
-    const _comments = $queryClient.getQueryData<SnapshotResult<Comment[]>>(
+    const _story = queryClient.getQueryData<SnapshotResult<Item | null>>(queryKeys.item(id));
+    const _comments = queryClient.getQueryData<SnapshotResult<Comment[]>>(
       queryKeys.itemComments(id),
     );
     if (_story && _comments && !this.has(_story) && !this.has(_comments)) {
@@ -67,11 +67,11 @@ export default class Snapshots {
     }
     if (!onlineManager.isOnline()) return null;
 
-    const story = await $client.fetchItem(id, Story);
+    const story = await client.fetchItem(id, Story);
     if (!story || story.type === "job") return null;
     const comments = story.children
-      ? await $client.getComments(story)
-      : await $client.fetchComments(story.id);
+      ? await client.getComments(story)
+      : await client.fetchComments(story.id);
     return { story, comments };
   }
 
@@ -89,9 +89,9 @@ export default class Snapshots {
   public static sync(): Promise<void> {
     if (this.syncing) return this.syncing;
     return (this.syncing = (async () => {
-      await $snapshots.prune();
+      await snapshots.prune();
       if (!onlineManager.isOnline()) return;
-      const targets = await $snapshots.listTargets();
+      const targets = await snapshots.listTargets();
       await Promise.all(
         Array.from({ length: 2 }, async () => {
           for (let id = targets.shift(); id !== undefined; id = targets.shift()) {
@@ -131,6 +131,6 @@ export default class Snapshots {
 onlineManager.subscribe((online) => {
   if (!online) return;
   const predicate = (query: Query) => Snapshots.has(query.state.data);
-  $queryClient.removeQueries({ predicate, type: "inactive" });
-  $queryClient.invalidateQueries({ predicate, type: "active" });
+  queryClient.removeQueries({ predicate, type: "inactive" });
+  queryClient.invalidateQueries({ predicate, type: "active" });
 });

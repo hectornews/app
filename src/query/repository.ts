@@ -7,7 +7,7 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 
-import $client from "~/client";
+import client from "~/client";
 import { type FeedItem } from "~/client/models";
 import { useUser } from "~/store/auth";
 import {
@@ -19,7 +19,7 @@ import {
 } from "~/store/repository";
 import { useDebouncedCallback } from "~/utils";
 
-import { $queryClient, queryKeys } from ".";
+import { queryClient, queryKeys } from ".";
 import Snapshots, { type SnapshotResult } from "./snapshots";
 import { batchQueryFilters, useInfiniteQuery, type ListQueryResult } from "./utils";
 
@@ -164,27 +164,27 @@ const useDebouncedOptimisticToggleMutation = (
     mutationFn: async (value: boolean) => await _mutationFn(value),
     onMutate: async (value) => {
       if ($value.current === null) {
-        $value.current = !!$queryClient.getQueryData([...queryKey, item]);
+        $value.current = !!queryClient.getQueryData([...queryKey, item]);
       }
       await Promise.all([
-        $queryClient.cancelQueries({ queryKey: [...queryKey], exact: true }),
-        $queryClient.cancelQueries({ queryKey: [...queryKey, item], exact: true }),
-        $queryClient.cancelQueries(batchQueryFilters(queryKey, item)),
+        queryClient.cancelQueries({ queryKey: [...queryKey], exact: true }),
+        queryClient.cancelQueries({ queryKey: [...queryKey, item], exact: true }),
+        queryClient.cancelQueries(batchQueryFilters(queryKey, item)),
       ]);
-      const previous = $queryClient.getQueryData([...queryKey, item]);
-      $queryClient.setQueryData([...queryKey, item], value); // optimistic update
+      const previous = queryClient.getQueryData([...queryKey, item]);
+      queryClient.setQueryData([...queryKey, item], value); // optimistic update
       return { previous };
     },
     onError: (_error, _variables, onMutateResult) => {
       // rollback the optimistic update if fails
-      $queryClient.setQueryData([...queryKey, item], onMutateResult?.previous);
+      queryClient.setQueryData([...queryKey, item], onMutateResult?.previous);
     },
     onSuccess: async (done, value, _onMutateResult) => {
       if (!done) return;
       await toggleFn(item, value);
-      $queryClient.invalidateQueries({ queryKey: [...queryKey], exact: true });
-      $queryClient.invalidateQueries({ queryKey: [...queryKey, item], exact: true });
-      $queryClient.invalidateQueries(batchQueryFilters(queryKey, item));
+      queryClient.invalidateQueries({ queryKey: [...queryKey], exact: true });
+      queryClient.invalidateQueries({ queryKey: [...queryKey, item], exact: true });
+      queryClient.invalidateQueries(batchQueryFilters(queryKey, item));
     },
   });
 };
@@ -194,7 +194,7 @@ export const useToggleFavoriteMutation = (item: number) => {
   return useDebouncedOptimisticToggleMutation(
     {
       key: ListKey.Favorites,
-      mutationFn: async (value) => await $client.favorite(item, value),
+      mutationFn: async (value) => await client.favorite(item, value),
       toggleFn: repo.toggleFavorite,
     },
     item,
@@ -206,7 +206,7 @@ export const useToggleUpvoteMutation = (item: number) => {
   return useDebouncedOptimisticToggleMutation(
     {
       key: ListKey.Upvotes,
-      mutationFn: async (value) => await $client.vote(item, value ? "up" : "un"),
+      mutationFn: async (value) => await client.vote(item, value ? "up" : "un"),
       toggleFn: repo.toggleUpvote,
     },
     item,
@@ -232,7 +232,7 @@ const useListItemsQuery = <T extends ListItem>({
     queryFn: async ({ pageParam }) => {
       const items = await fn({ cursor: pageParam });
       notifyManager.batch(() =>
-        items.forEach((item) => $queryClient.setQueryData([...queryKey, item.item], item)),
+        items.forEach((item) => queryClient.setQueryData([...queryKey, item.item], item)),
       );
       return items;
     },
@@ -251,7 +251,7 @@ const useListItemsQuery = <T extends ListItem>({
       queryFn: async () => {
         // `Firebase.fetchFeedItem` is generally faster than `Algolia.fetchItem`
         // this also helps avoid hitting the Algolia rate limit as Firebase does not have one
-        const fetcher = async () => await $client.fetchFeedItem(item);
+        const fetcher = async () => await client.fetchFeedItem(item);
         if (!snapshot) return { data: await fetcher() };
         const fallback = async () => await Snapshots.getStory(item);
         return await Snapshots.fetchWithFallback<FeedItem | null>(fetcher, fallback);

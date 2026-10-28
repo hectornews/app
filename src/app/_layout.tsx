@@ -13,7 +13,7 @@ import { Uniwind } from "uniwind";
 
 import Drawer from "~/components/Drawer";
 import type { RootStackParamList } from "~/navigation";
-import { $queryClient } from "~/query";
+import { queryClient } from "~/query";
 import { useSyncProfileListsEffect, useSyncSnapshotsEffect } from "~/query/effects";
 import { SettingsKey, useSetting } from "~/store/settings";
 import { useNavigationTheme } from "~/utils";
@@ -58,7 +58,7 @@ export default function RootLayout() {
 
   return (
     <NavigationContainer theme={theme}>
-      <QueryClientProvider client={$queryClient}>
+      <QueryClientProvider client={queryClient}>
         <GestureHandlerRootView>
           <SafeAreaListener onChange={({ insets }) => Uniwind.updateInsets(insets)}>
             <RootStack.Navigator initialRouteName="Tabs" layout={Drawer}>

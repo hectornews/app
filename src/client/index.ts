@@ -1,7 +1,7 @@
 import { AxiosError } from "axios";
 import type * as z from "zod";
 
-import $store from "~/store";
+import store from "~/store";
 import { $user, type User } from "~/store/auth";
 
 import * as Algolia from "./algolia";
@@ -17,11 +17,14 @@ import type {
 import { Comment, FeedItem, Item, Search, Story, Tag } from "./models";
 import { flattenChildren, mapComments } from "./utils";
 import * as Web from "./web";
+import Worker from "./worker";
 
 export class Client {
   private web: Web.default;
   private algolia = new Algolia.default();
   private firebase = new Firebase.default();
+
+  public worker = new Worker();
 
   constructor(user: () => User | undefined) {
     this.web = new Web.default(user);
@@ -125,4 +128,4 @@ export class Client {
   }
 }
 
-export default new Client(() => $store.get($user));
+export default new Client(() => store.get($user));

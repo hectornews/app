@@ -4,7 +4,7 @@ import { atomFamily } from "jotai-family";
 import { atomWithStorage } from "jotai/utils";
 import type * as z from "zod";
 
-const $mmkv = createMMKV();
+const mmkv = createMMKV();
 
 export const createStoreAdapter = <Shape extends z.core.$ZodShape>(schema: z.ZodObject<Shape>) => {
   type Primitive = string | number | boolean;
@@ -29,17 +29,17 @@ export const createStoreAdapter = <Shape extends z.core.$ZodShape>(schema: z.Zod
         getItem: (key, initialValue) => {
           assertValidKey(key);
           let value: Primitive | undefined;
-          if (typeof initialValue === "string") value = $mmkv.getString(key);
-          else if (typeof initialValue === "number") value = $mmkv.getNumber(key);
-          else if (typeof initialValue === "boolean") value = $mmkv.getBoolean(key);
+          if (typeof initialValue === "string") value = mmkv.getString(key);
+          else if (typeof initialValue === "number") value = mmkv.getNumber(key);
+          else if (typeof initialValue === "boolean") value = mmkv.getBoolean(key);
           return parse(key, value);
         },
         setItem: (key, value) => {
           assertValidKey(key);
           const parsed = parse(key, value);
-          $mmkv.set(key, parsed);
+          mmkv.set(key, parsed);
         },
-        removeItem: (key) => void $mmkv.remove(key),
+        removeItem: (key) => void mmkv.remove(key),
       },
       { getOnInit: true },
     );
@@ -68,5 +68,3 @@ export const createStoreAdapter = <Shape extends z.core.$ZodShape>(schema: z.Zod
 
   return { $single, $all, useSingle, useAll };
 };
-
-export default $mmkv;

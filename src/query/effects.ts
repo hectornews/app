@@ -2,12 +2,12 @@ import { type InfiniteData } from "@tanstack/react-query";
 import { atom, useAtomValue } from "jotai";
 import { withAtomEffect } from "jotai-effect";
 
-import $client from "~/client";
+import client from "~/client";
 import { ProfileList, Tag } from "~/client/models";
 import { $user } from "~/store/auth";
 import { $repository, ListKey, type ScopedListKey } from "~/store/repository";
 
-import { $queryClient, queryKeys } from ".";
+import { queryClient, queryKeys } from ".";
 import Snapshots from "./snapshots";
 
 const ProfileListKey = {
@@ -27,14 +27,14 @@ export const $syncProfileLists = withAtomEffect(atom(false), (get, set) => {
     const [stories, comments] = await Promise.all(
       [Tag.Stories, Tag.Comments].map(async (tag) => {
         const ids = new Set<number>();
-        const next = $client.listProfileListItems(list, tag, user.username);
+        const next = client.listProfileListItems(list, tag, user.username);
         let page = 0;
         let more = true;
         while (more) {
           const response = await next(page);
           response.results.forEach((item) => ids.add(item.id));
           // prefill the query cache because why waste the opportunity
-          $queryClient.setQueryData(
+          queryClient.setQueryData(
             queryKeys.profilelist(list, { tag, username: user.username }),
             (data?: InfiniteData<typeof response, number>) => {
               // start over on the first page to drop previously cached pages
