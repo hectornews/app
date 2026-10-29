@@ -14,7 +14,9 @@ import moment from "moment";
 import type { Story } from "~/client/models";
 import { Menu, Pressable, Spinner, TextView, Touchable, UpvoteButton } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
+import { queryKeys } from "~/query";
 import { useStorySummaryQuery } from "~/query/client";
+import { useIsQuerySnapshot } from "~/query/snapshots";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   getLinkFavicon,
@@ -52,6 +54,10 @@ export default function PostCard({
   const thumbnail = useLinkThumbnail(enabledShowThumbnail ? url : undefined);
   const [favicon, setFavicon] = useState(url ? getLinkFavicon(url) : null);
 
+  const isSnapshotStory = useIsQuerySnapshot(queryKeys.item(story.id));
+  const isSnapshotComments = useIsQuerySnapshot(queryKeys.itemComments(story.id));
+  const isSnapshot = isSnapshotStory || isSnapshotComments;
+
   const colors = useColorVariables();
 
   return (
@@ -65,6 +71,13 @@ export default function PostCard({
             style={{ aspectRatio: 16 / 9, width: "100%" }}
           />
         </Pressable>
+      )}
+      {isSnapshot && (
+        <View className="bg-surface-secondary flex-row items-center px-4 py-2.5">
+          <Text className="text-on-surface-ghost shrink text-sm font-medium">
+            You are viewing an offline snapshot which may be outdated.
+          </Text>
+        </View>
       )}
       <View className="gap-4 p-4">
         <Text selectable={true} className="text-on-surface-primary font-display text-2xl/8">

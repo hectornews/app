@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import {
   BookmarkIcon,
   BookmarkOffIcon,
+  CloudOffIcon,
   EllipsisIcon,
   EyeIcon,
   EyeOffIcon,
@@ -13,12 +14,14 @@ import {
 import moment from "moment";
 
 import type { Story } from "~/client/models";
+import { queryKeys } from "~/query";
 import {
   useGetBookmarksQuery,
   useGetReadsQuery,
   useToggleBookmarkMutation,
   useToggleReadMutation,
 } from "~/query/repository";
+import { useIsQuerySnapshot } from "~/query/snapshots";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   BASE_URL,
@@ -67,6 +70,8 @@ const ItemListStory = React.memo(function ItemListStory({
   const { data: bookmarked = null } = useGetBookmarksQuery(story.id);
   const { mutate: toggleBookmark } = useToggleBookmarkMutation(story.id);
 
+  const isSnapshot = useIsQuerySnapshot(queryKeys.item(story.id));
+
   const handlePress = () => {
     if (story.type === "job") url && openLink(url);
     else openItem({ id: story.id, feed, index });
@@ -89,7 +94,10 @@ const ItemListStory = React.memo(function ItemListStory({
             {story.type !== "job" && index !== undefined && `#${index + 1} • `}
           </Text>
           {story.type !== "job" && (
-            <Touchable activeOpacity={0.75} onPress={url ? () => openLink(url) : undefined}>
+            <Touchable
+              activeOpacity={0.75}
+              className="shrink"
+              onPress={url ? () => openLink(url) : undefined}>
               <Text
                 numberOfLines={1}
                 className="text-on-surface-ghost android:text-sm ios:text-sm/0 font-medium">
@@ -113,7 +121,7 @@ const ItemListStory = React.memo(function ItemListStory({
         )}
         <View className="flex-row items-center justify-between">
           {story.type !== "job" && (
-            <Pressable hitSlop={6} className="flex-row gap-2.5">
+            <Pressable hitSlop={6} className="flex-row items-center gap-2.5">
               <View className="flex-row items-center gap-4">
                 <UpvoteButton item={story} compact={true} size={20} hitSlop={8} />
                 <View className="flex-row items-center gap-1">
@@ -157,6 +165,7 @@ const ItemListStory = React.memo(function ItemListStory({
                   />
                 </Menu.Modal>
               </Menu>
+              {isSnapshot && <CloudOffIcon size={16} color={colors.ghostOnSurface} />}
             </Pressable>
           )}
           {!enabledShowThumbnail && (

@@ -1,4 +1,5 @@
-import { onlineManager, type Query } from "@tanstack/react-query";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { hashKey, onlineManager, type Query, type QueryKey } from "@tanstack/react-query";
 import * as z from "zod";
 
 import client from "~/client";
@@ -127,6 +128,21 @@ export default class Snapshots {
     }
   }
 }
+
+export const useIsQuerySnapshot = (queryKey: QueryKey): boolean => {
+  const queryHash = useMemo(() => hashKey(queryKey), [queryKey]);
+  const queryCache = queryClient.getQueryCache();
+  const subscribe = useCallback(
+    (onChange: () => void) =>
+      queryCache.subscribe((event) => {
+        if (event.query.queryHash === queryHash) onChange();
+      }),
+    [queryCache, queryHash],
+  );
+  return useSyncExternalStore(subscribe, () =>
+    Snapshots.has(queryCache.get(queryHash)?.state.data),
+  );
+};
 
 onlineManager.subscribe((online) => {
   if (!online) return;
