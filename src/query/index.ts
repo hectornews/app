@@ -3,11 +3,28 @@ import { onlineManager, QueryClient } from "@tanstack/react-query";
 import * as z from "zod";
 
 import type { Feed, ProfileList, Search, Tag } from "~/client/models";
+import store, { $offline } from "~/store";
 import { getListMeta, type ListKey } from "~/store/repository";
 
-onlineManager.setEventListener((setOnline) =>
-  NetInfo.addEventListener((state) => setOnline(!!state.isConnected)),
-);
+onlineManager.setEventListener((setOnline) => {
+  let isConnected = true;
+
+  const update = () => setOnline(isConnected && !store.get($offline));
+
+  const unsubscribeNetInfo = NetInfo.addEventListener((state) => {
+    isConnected = !!state.isConnected;
+    update();
+  });
+
+  const unsubscribeStore = store.sub($offline, () => {
+    if (__DEV__) update();
+  });
+
+  return () => {
+    unsubscribeNetInfo();
+    unsubscribeStore();
+  };
+});
 
 export const queryClient = new QueryClient({
   defaultOptions: {

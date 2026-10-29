@@ -1,5 +1,6 @@
-import { fetch } from "react-native-nitro-fetch";
 import axios, { type CreateAxiosDefaults } from "axios";
+
+import fetch from "~/utils/fetch";
 
 import type * as Algolia from "./algolia";
 import type { Comment } from "./models";

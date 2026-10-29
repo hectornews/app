@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
-import { fetch } from "react-native-nitro-fetch";
 import * as cheerio from "cheerio/slim";
+
+import fetch from "./fetch";
 
 export const BASE_URL = new URL("https://news.ycombinator.com/");
 
