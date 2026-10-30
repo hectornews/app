@@ -82,6 +82,19 @@ export class Snapshots {
     );
   };
 
+  public deleteTargets = async (
+    items: number[],
+    key: ListKey = ListKey.Bookmarks,
+  ): Promise<void> => {
+    if (items.length === 0) return;
+    const placeholders = items.map((_, i) => `$${i + 1}`).join(", ");
+    const params = Object.fromEntries(items.map((item, i) => [`$${i + 1}`, item]));
+    await this.db.withExclusiveTransactionAsync(async (tx) => {
+      await tx.runAsync(`DELETE FROM ${key} WHERE item IN (${placeholders});`, params);
+      await tx.runAsync(`DELETE FROM snapshots WHERE item IN (${placeholders});`, params);
+    });
+  };
+
   public listTargets = async (key: ListKey = ListKey.Bookmarks): Promise<number[]> => {
     const rows = await this.db.getAllAsync<{ item: number }>(
       `SELECT b.item FROM ${key} b

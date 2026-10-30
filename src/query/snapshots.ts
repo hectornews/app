@@ -3,6 +3,7 @@ import * as z from "zod";
 
 import client from "~/client";
 import { Comment, isItemStory, Story, type Item } from "~/client/models";
+import { ListKey } from "~/store/repository";
 import snapshots from "~/store/snapshots";
 
 import { queryClient, queryKeys } from ".";
@@ -18,7 +19,7 @@ export const isStoryFromSnapshot = (item: Story): boolean => {
 };
 
 export default class Snapshots {
-  private static pending = new Map<number, Promise<void>>();
+  private static pending = new Map<number, Promise<boolean | undefined>>();
   private static syncing?: Promise<void>;
 
   private static mark<T extends object>(item: T): Snapshotted<T> {
@@ -64,29 +65,33 @@ export default class Snapshots {
     await snapshots.update(this.dump(data));
   }
 
-  private static async fetch(id: number): Promise<Snapshot | null> {
+  private static async fetch(id: number): Promise<Snapshot | true | undefined> {
     // reuse fresh data in the query cache if available
     const _story = queryClient.getQueryData<Item | null>(queryKeys.item(id));
     const _comments = queryClient.getQueryData<Comment[]>(queryKeys.itemComments(id));
     if (_comments && isItemStory(_story) && !isStoryFromSnapshot(_story)) {
       return { story: _story, comments: _comments };
     }
-    if (!onlineManager.isOnline()) return null;
+    if (!onlineManager.isOnline()) return true;
 
     const story = await client.fetchItem(id, Story);
-    if (!story || story.type === "job") return null;
+    if (story === null) return undefined; // not found
+    if (story.type === "job") return true;
     const comments = story.children
       ? await client.getComments(story)
       : await client.fetchComments(story.id);
     return { story, comments };
   }
 
-  public static async save(id: number): Promise<void> {
+  public static async save(id: number): Promise<boolean | undefined> {
     const pending = this.pending.get(id);
     if (pending) return pending;
-    const promise = (async () => {
+    const promise = (async (): Promise<boolean | undefined> => {
       const data = await this.fetch(id);
-      if (data) await this.put(data);
+      if (data === undefined) return undefined; // prune
+      if (data === true) return false; // skip
+      await this.put(data);
+      return true;
     })().finally(() => this.pending.delete(id));
     this.pending.set(id, promise);
     return promise;
@@ -98,15 +103,27 @@ export default class Snapshots {
       await snapshots.prune();
       if (!onlineManager.isOnline()) return;
       const targets = await snapshots.listTargets();
+      const missing: number[] = [];
+      console.debug(`[snapshots] syncing ${targets.length} bookmarks:`, targets);
       await Promise.all(
-        Array.from({ length: 2 }, async () => {
-          for (let id = targets.shift(); id !== undefined; id = targets.shift()) {
-            await this.save(id).catch((error) =>
-              console.error(`[snapshots] failed to save ${id}:`, error),
-            );
-          }
-        }),
+        Array(2)
+          .fill(targets.values())
+          .map(async (queue) => {
+            for (const id of queue) {
+              const result = await this.save(id).catch((error) => {
+                console.error(`[snapshots] failed to save ${id}:`, error);
+                return true;
+              });
+              if (result === undefined) missing.push(id);
+            }
+          }),
       );
+      console.debug(`[snapshots] synced ${targets.length - missing.length} bookmarks`);
+      if (missing.length > 0) {
+        await snapshots.deleteTargets(missing);
+        queryClient.invalidateQueries({ queryKey: queryKeys.repository(ListKey.Bookmarks) });
+        console.debug(`[snapshots] pruned ${missing.length} missing bookmarks:`, missing);
+      }
     })()
       .catch((error) => console.error("[snapshots] failed to sync:", error))
       .finally(() => (this.syncing = undefined)));
