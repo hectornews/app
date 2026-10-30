@@ -19,9 +19,8 @@ import moment from "moment";
 
 import type { Story } from "~/client/models";
 import { FavoriteButton, IconToggleButton, Menu, StackHeader, Touchable } from "~/components";
-import { queryKeys } from "~/query";
 import { useGetBookmarksQuery, useToggleBookmarkMutation } from "~/query/repository";
-import { useIsQuerySnapshot } from "~/query/snapshots";
+import { isStoryFromSnapshot } from "~/query/snapshots";
 import { useUser } from "~/store/auth";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
@@ -91,15 +90,11 @@ const HeaderActions = ({ story }: { story: Exclude<Story, { type: "job" }> }) =>
   const { data: bookmarked = null } = useGetBookmarksQuery(story.id);
   const { mutate: toggleBookmark } = useToggleBookmarkMutation(story.id);
 
-  const isSnapshotStory = useIsQuerySnapshot(queryKeys.item(story.id));
-  const isSnapshotComments = useIsQuerySnapshot(queryKeys.itemComments(story.id));
-  const isSnapshot = isSnapshotStory || isSnapshotComments;
-
   const colors = useColorVariables();
 
   return (
     <StackHeader.RightActions>
-      {isSnapshot && (
+      {isStoryFromSnapshot(story) && (
         <View className="mr-2.5">
           <CloudOffIcon size={22} color={colors.ghostOnSurface} />
         </View>

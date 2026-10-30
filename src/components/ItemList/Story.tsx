@@ -14,14 +14,13 @@ import {
 import moment from "moment";
 
 import type { Story } from "~/client/models";
-import { queryKeys } from "~/query";
 import {
   useGetBookmarksQuery,
   useGetReadsQuery,
   useToggleBookmarkMutation,
   useToggleReadMutation,
 } from "~/query/repository";
-import { useIsQuerySnapshot } from "~/query/snapshots";
+import { isStoryFromSnapshot } from "~/query/snapshots";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   BASE_URL,
@@ -69,8 +68,6 @@ const ItemListStory = React.memo(function ItemListStory({
 
   const { data: bookmarked = null } = useGetBookmarksQuery(story.id);
   const { mutate: toggleBookmark } = useToggleBookmarkMutation(story.id);
-
-  const isSnapshot = useIsQuerySnapshot(queryKeys.item(story.id));
 
   const handlePress = () => {
     if (story.type === "job") url && openLink(url);
@@ -165,7 +162,9 @@ const ItemListStory = React.memo(function ItemListStory({
                   />
                 </Menu.Modal>
               </Menu>
-              {isSnapshot && <CloudOffIcon size={16} color={colors.ghostOnSurface} />}
+              {isStoryFromSnapshot(story) && (
+                <CloudOffIcon size={16} color={colors.ghostOnSurface} />
+              )}
             </Pressable>
           )}
           {!enabledShowThumbnail && (

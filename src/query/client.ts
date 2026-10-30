@@ -5,6 +5,7 @@ import type * as z from "zod";
 
 import client from "~/client";
 import type {
+  Comment,
   CommentSubmission,
   Feed,
   FeedItem,
@@ -18,7 +19,7 @@ import { isItemStory, Tag } from "~/client/models";
 import { useUser } from "~/store/auth";
 
 import { queryClient, queryKeys } from ".";
-import Snapshots, { type SnapshotResult } from "./snapshots";
+import Snapshots, { isStoryFromSnapshot } from "./snapshots";
 import { batchSetItemQueryData, useInfiniteQuery, type ListQueryResult } from "./utils";
 
 const BATCH_SIZE = 10;
@@ -145,9 +146,8 @@ export const useItemQuery = <T extends Item>(schema: z.ZodType<T>, id?: number) 
     queryFn: async () =>
       await Snapshots.fetchWithFallback(
         async () => await client.fetchItem(id!, schema),
-        async () => (await Snapshots.getStory(id!)) as T | null,
+        async () => ((await Snapshots.get(id!))?.story ?? null) as T | null,
       ),
-    select: (result) => result.data,
     enabled: !!id,
     subscribed: isFocused,
     networkMode: "always",
@@ -157,27 +157,31 @@ export const useItemQuery = <T extends Item>(schema: z.ZodType<T>, id?: number) 
 export const useCommentsQuery = (item?: Item) =>
   useQuery({
     queryKey: queryKeys.itemComments(item?.id),
-    queryFn: async () => {
-      if (item!.type === "job") return { data: [] };
+    queryFn: async (): Promise<Comment[]> => {
+      if (item!.type === "job") return [];
       return await Snapshots.fetchWithFallback(
         async () => {
           const comments = item!.children
             ? await client.getComments(item!)
             : await client.fetchComments(item!.id);
-          const cached = queryClient.getQueryData<SnapshotResult<Item | null>>(
-            queryKeys.item(item!.id),
-          );
-          if (isItemStory(cached?.data) && !Snapshots.has(cached)) {
-            Snapshots.update({ story: cached.data, comments })
+          const cached = queryClient.getQueryData<Item | null>(queryKeys.item(item!.id));
+          if (isItemStory(cached) && !isStoryFromSnapshot(cached)) {
+            Snapshots.update({ story: cached, comments })
               .then(() => console.debug(`[snapshots] updated ${item!.id}`))
               .catch((error) => console.error(`[snapshots] failed to update ${item!.id}:`, error));
           }
           return comments;
         },
-        async () => await Snapshots.getComments(item!.id),
+        async () => {
+          const snapshot = await Snapshots.get(item!.id, true);
+          if (!snapshot) return null;
+          // swap in the whole snapshot so that the story always matches its comments
+          // and carries the marker on behalf of both
+          queryClient.setQueryData(queryKeys.item(item!.id), snapshot.story);
+          return snapshot.comments;
+        },
       );
     },
-    select: (result) => result.data,
     enabled: !!item,
     networkMode: "always",
   });

@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { hashKey, onlineManager, type Query, type QueryKey } from "@tanstack/react-query";
+import { onlineManager, type Query } from "@tanstack/react-query";
 import * as z from "zod";
 
 import client from "~/client";
@@ -8,38 +7,46 @@ import snapshots from "~/store/snapshots";
 
 import { queryClient, queryKeys } from ".";
 
-type Snapshot = { story: Story; comments: Comment[] };
+type Snapshot = { story: Snapshotted<Story>; comments: Comment[] };
 
-// query data is wrapped so that the marker survives structural sharing regardless of the data type
-// (object identity is lost when data is merged, and arrays are rebuilt by index)
-export type SnapshotResult<T = unknown> = { data: T; __snapshot?: true };
+// the marker is a plain key on the story object so that it survives structural sharing,
+// and it covers the whole snapshot: a marked story implies its cached comments are from the same snapshot
+export type Snapshotted<T = unknown> = T & { __snapshot?: true };
+
+export const isStoryFromSnapshot = (item: Story): boolean => {
+  return (item as Snapshotted<Story>).__snapshot === true;
+};
 
 export default class Snapshots {
   private static pending = new Map<number, Promise<void>>();
   private static syncing?: Promise<void>;
 
-  public static has(result: unknown): boolean {
-    return (
-      typeof result === "object" &&
-      result !== null &&
-      (result as SnapshotResult).__snapshot === true
-    );
+  private static mark<T extends object>(item: T): Snapshotted<T> {
+    return { ...item, __snapshot: true };
   }
 
-  public static async getStory(id: number): Promise<Story | null> {
+  public static async get(id: number, comments: true): Promise<Snapshot | null>;
+  public static async get(id: number, comments?: false): Promise<Pick<Snapshot, "story"> | null>;
+  public static async get(
+    id: number,
+    comments: boolean = false,
+  ): Promise<Snapshot | Pick<Snapshot, "story"> | null> {
+    if (comments) {
+      const snapshot = await snapshots.get(id);
+      if (!snapshot?.comments) return null;
+      return {
+        story: this.mark(Story.parse(JSON.parse(snapshot.story))),
+        comments: z.array(Comment).parse(JSON.parse(snapshot.comments)),
+      };
+    }
     const snapshot = await snapshots.getStory(id);
     if (!snapshot) return null;
-    return Story.parse(JSON.parse(snapshot.story));
-  }
-
-  public static async getComments(id: number): Promise<Comment[] | null> {
-    const snapshot = await snapshots.getComments(id);
-    if (!snapshot?.comments) return null;
-    return z.array(Comment).parse(JSON.parse(snapshot.comments));
+    return { story: this.mark(Story.parse(JSON.parse(snapshot.story))) };
   }
 
   private static dump(data: Snapshot) {
-    const { children, ...story } = data.story as Story & { children?: unknown };
+    const { __snapshot, ...story } = data.story;
+    delete (story as typeof story & { children?: unknown }).children;
     const comments = data.comments.map(({ children, ...comment }) => comment);
     return {
       item: story.id,
@@ -59,12 +66,10 @@ export default class Snapshots {
 
   private static async fetch(id: number): Promise<Snapshot | null> {
     // reuse fresh data in the query cache if available
-    const _story = queryClient.getQueryData<SnapshotResult<Item | null>>(queryKeys.item(id));
-    const _comments = queryClient.getQueryData<SnapshotResult<Comment[]>>(
-      queryKeys.itemComments(id),
-    );
-    if (_story && _comments && !this.has(_story) && !this.has(_comments)) {
-      if (isItemStory(_story.data)) return { story: _story.data, comments: _comments.data };
+    const _story = queryClient.getQueryData<Item | null>(queryKeys.item(id));
+    const _comments = queryClient.getQueryData<Comment[]>(queryKeys.itemComments(id));
+    if (_comments && isItemStory(_story) && !isStoryFromSnapshot(_story)) {
+      return { story: _story, comments: _comments };
     }
     if (!onlineManager.isOnline()) return null;
 
@@ -110,43 +115,40 @@ export default class Snapshots {
   public static async fetchWithFallback<T>(
     fetcher: () => Promise<T>,
     fallback: () => Promise<T | null>,
-  ): Promise<SnapshotResult<T>> {
-    const _fallback = async (): Promise<SnapshotResult<T> | null> => {
-      const data = await fallback().catch(() => null);
-      return data === null ? null : { data, __snapshot: true };
-    };
+  ): Promise<T> {
+    const _fallback = async () => await fallback().catch(() => null);
     if (!onlineManager.isOnline()) {
-      const result = await _fallback();
-      if (result) return result;
+      const data = await _fallback();
+      if (data !== null) return data;
     }
     try {
-      return { data: await fetcher() };
+      return await fetcher();
     } catch (error) {
-      const result = await _fallback();
-      if (result) return result;
+      const data = await _fallback();
+      if (data !== null) return data;
       throw error;
     }
   }
 }
 
-export const useIsQuerySnapshot = (queryKey: QueryKey): boolean => {
-  const queryHash = useMemo(() => hashKey(queryKey), [queryKey]);
-  const queryCache = queryClient.getQueryCache();
-  const subscribe = useCallback(
-    (onChange: () => void) =>
-      queryCache.subscribe((event) => {
-        if (event.query.queryHash === queryHash) onChange();
-      }),
-    [queryCache, queryHash],
-  );
-  return useSyncExternalStore(subscribe, () =>
-    Snapshots.has(queryCache.get(queryHash)?.state.data),
-  );
-};
-
 onlineManager.subscribe((online) => {
   if (!online) return;
-  const predicate = (query: Query) => Snapshots.has(query.state.data);
-  queryClient.removeQueries({ predicate, type: "inactive" });
-  queryClient.invalidateQueries({ predicate, type: "active" });
+  const ids = new Set(
+    queryClient
+      .getQueryCache()
+      .findAll({
+        queryKey: ["item"],
+        predicate: (q) => {
+          const data = q.state.data as Item;
+          return isItemStory(data) && isStoryFromSnapshot(data);
+        },
+      })
+      .map((q) => q.queryKey[1] as number),
+  );
+  const predicate = (query: Query) => {
+    const [, id] = query.queryKey;
+    return typeof id === "number" && ids.has(id);
+  };
+  queryClient.removeQueries({ queryKey: ["item"], predicate, type: "inactive" });
+  queryClient.invalidateQueries({ queryKey: ["item"], predicate, type: "active" });
 });

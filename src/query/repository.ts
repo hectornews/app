@@ -20,7 +20,7 @@ import {
 import { useDebouncedCallback } from "~/utils";
 
 import { queryClient, queryKeys } from ".";
-import Snapshots, { type SnapshotResult } from "./snapshots";
+import Snapshots from "./snapshots";
 import { batchQueryFilters, useInfiniteQuery, type ListQueryResult } from "./utils";
 
 export const useClearReadsMutation = () => {
@@ -248,15 +248,14 @@ const useListItemsQuery = <T extends ListItem>({
   const queriesForItems = useQueries({
     queries: ids.map(({ item }) => ({
       queryKey: queryKeys.item(item),
-      queryFn: async () => {
+      queryFn: async (): Promise<FeedItem | null> => {
         // `Firebase.fetchFeedItem` is generally faster than `Algolia.fetchItem`
         // this also helps avoid hitting the Algolia rate limit as Firebase does not have one
         const fetcher = async () => await client.fetchFeedItem(item);
-        if (!snapshot) return { data: await fetcher() };
-        const fallback = async () => await Snapshots.getStory(item);
+        if (!snapshot) return await fetcher();
+        const fallback = async () => (await Snapshots.get(item))?.story ?? null;
         return await Snapshots.fetchWithFallback<FeedItem | null>(fetcher, fallback);
       },
-      select: (result: SnapshotResult<FeedItem | null>) => result.data,
       ...(snapshot && { networkMode: "always" as const }),
     })),
     combine: (results) => ({

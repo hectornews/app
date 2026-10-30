@@ -23,11 +23,11 @@ export class Snapshots {
     );
   };
 
-  public getComments = async (
+  public get = async (
     item: number,
-  ): Promise<Pick<Snapshot, "comments" | "timestamp"> | null> => {
-    return await this.db.getFirstAsync<Pick<Snapshot, "comments" | "timestamp">>(
-      `SELECT comments, timestamp FROM snapshots WHERE item = $item;`,
+  ): Promise<Pick<Snapshot, "story" | "comments" | "timestamp"> | null> => {
+    return await this.db.getFirstAsync<Pick<Snapshot, "story" | "comments" | "timestamp">>(
+      `SELECT story, comments, timestamp FROM snapshots WHERE item = $item;`,
       { $item: item },
     );
   };
