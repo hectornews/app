@@ -167,7 +167,7 @@ export const useCommentsQuery = (item?: Item) =>
           const cached = queryClient.getQueryData<Item | null>(queryKeys.item(item!.id));
           if (isItemStory(cached) && !isStoryFromSnapshot(cached)) {
             Snapshots.update({ story: cached, comments })
-              .then(() => console.debug(`[snapshots] updated ${item!.id}`))
+              .then((updated) => updated && console.debug(`[snapshots] updated ${item!.id}`))
               .catch((error) => console.error(`[snapshots] failed to update ${item!.id}:`, error));
           }
           return comments;

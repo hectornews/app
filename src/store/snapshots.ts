@@ -50,8 +50,8 @@ export class Snapshots {
   public update = async (
     snapshot: Omit<Snapshot, "timestamp">,
     key: ListKey = ListKey.Bookmarks,
-  ): Promise<void> => {
-    await this.db.runAsync(
+  ): Promise<boolean> => {
+    const { changes } = await this.db.runAsync(
       `INSERT INTO snapshots
       (item, story, comments, story_created_at, timestamp)
       SELECT $item, $story, $comments, $story_created_at, $timestamp
@@ -73,6 +73,7 @@ export class Snapshots {
         $period: COMMENTING_PERIOD,
       },
     );
+    return changes > 0;
   };
 
   public prune = async (key: ListKey = ListKey.Bookmarks): Promise<void> => {

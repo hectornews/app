@@ -61,8 +61,8 @@ export default class Snapshots {
     await snapshots.put(this.dump(data));
   }
 
-  public static async update(data: Snapshot): Promise<void> {
-    await snapshots.update(this.dump(data));
+  public static async update(data: Snapshot): Promise<boolean> {
+    return await snapshots.update(this.dump(data));
   }
 
   private static async fetch(id: number): Promise<Snapshot | true | undefined> {
