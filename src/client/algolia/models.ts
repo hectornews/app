@@ -4,12 +4,10 @@ import * as z from "zod";
 
 import { ItemType } from "../types";
 
-const zurl = z
-  .url({
-    protocol: /^https?$/,
-    hostname: z.regexes.domain,
-  })
-  .nullish();
+const zurl = z.preprocess(
+  (value) => value || undefined, // handle empty strings as well
+  z.url({ protocol: /^https?$/ }).nullish(),
+);
 
 const ztext = z
   .string()

@@ -13,12 +13,10 @@ export const Feed = {
 } as const;
 export type Feed = (typeof Feed)[keyof typeof Feed];
 
-const zurl = z
-  .url({
-    protocol: /^https?$/,
-    hostname: z.regexes.domain,
-  })
-  .optional();
+const zurl = z.preprocess(
+  (value) => value || undefined, // handle empty strings as well
+  z.url({ protocol: /^https?$/ }).optional(),
+);
 
 const ztext = z
   .string()

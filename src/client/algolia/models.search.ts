@@ -7,12 +7,7 @@ import * as Algolia from "./models";
 
 const zurl = z.preprocess(
   (value) => value || undefined, // handle empty strings as well
-  z
-    .url({
-      protocol: /^https?$/,
-      hostname: z.regexes.domain,
-    })
-    .nullish(),
+  z.url({ protocol: /^https?$/ }).nullish(),
 );
 
 export const Sort = {
