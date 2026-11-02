@@ -1,6 +1,8 @@
 import { type SQLiteDatabase } from "expo-sqlite";
 import { atom, useAtomValue } from "jotai";
 
+import { Story, type FeedItem, type Item } from "~/client/models";
+
 import { $user } from "./auth";
 import database from "./storage/database";
 
@@ -16,6 +18,8 @@ export type ReadItem = ListItem;
 export type BookmarkItem = ListItem;
 export type FavoriteItem = ListItem & { owner: string };
 export type UpvoteItem = ListItem & { owner: string; timestamp: number | null };
+
+export type CachedListItem = ListItem & { cached: FeedItem | null };
 
 export const ListKey = {
   Reads: "reads",
@@ -56,7 +60,69 @@ export default class Repository {
 
   public async clearReads(): Promise<void> {
     await this.db.runAsync(`DELETE FROM ${ListKey.Reads};`);
+    await this.pruneCachedItems();
   }
+
+  public cacheItems = async (items: Item[]): Promise<void> => {
+    const dump = (item: Item): string | null => {
+      const { children: _children, ...data } = item as Item & { children?: unknown };
+      const { success, data: story } = Story.safeParse(data);
+      return success ? JSON.stringify(story) : null;
+    };
+    const rows = items
+      .map((item) => ({ id: item.id, data: dump(item) }))
+      .filter((row): row is { id: number; data: string } => !!row.data);
+    if (rows.length === 0) return;
+    await this.db.runAsync(
+      `INSERT INTO items (id, data, timestamp) VALUES
+      ${rows.map((_, i) => `($id${i}, $data${i}, $now)`).join(", ")}
+      ON CONFLICT (id) DO UPDATE SET
+        data = excluded.data,
+        timestamp = excluded.timestamp;`,
+      {
+        $now: Date.now(),
+        ...Object.fromEntries(
+          rows.flatMap((row, i) => [
+            [`$id${i}`, row.id],
+            [`$data${i}`, row.data],
+          ]),
+        ),
+      },
+    );
+  };
+
+  private pruneCachedItems = async (): Promise<void> => {
+    await this.db.runAsync(
+      `DELETE FROM items WHERE id NOT IN (
+        SELECT item FROM ${ListKey.Reads}
+        UNION
+        SELECT item FROM ${ListKey.Bookmarks}
+      );`,
+    );
+  };
+
+  private listCachedItems = async (
+    key: Exclude<ListKey, ScopedListKey>,
+    pagination: ListPagination = {},
+  ): Promise<CachedListItem[]> => {
+    const parse = (data: string | null): FeedItem | null => {
+      if (!data) return null;
+      const { success, data: story } = Story.safeParse(JSON.parse(data));
+      return success ? story : null;
+    };
+    const rows = await this.db.getAllAsync<ListItem & { data: string | null }>(
+      `SELECT l.id, l.item, items.data FROM ${key} l
+      LEFT JOIN items ON items.id = l.item
+      WHERE l.id < $cursor
+      ORDER BY l.id DESC
+      LIMIT $limit;`,
+      {
+        $cursor: pagination.cursor || Number.MAX_SAFE_INTEGER,
+        $limit: pagination.limit || DEFAULT_LIMIT,
+      },
+    );
+    return rows.map(({ data, ...row }) => ({ ...row, cached: parse(data) }));
+  };
 
   private list = async <T extends ListItem>(
     key: ListKey,
@@ -79,12 +145,12 @@ export default class Repository {
     );
   };
 
-  public listReads = async (pagination: ListPagination = {}): Promise<ReadItem[]> => {
-    return await this.list<ReadItem>(ListKey.Reads, pagination);
+  public listReads = async (pagination: ListPagination = {}): Promise<CachedListItem[]> => {
+    return await this.listCachedItems(ListKey.Reads, pagination);
   };
 
-  public listBookmarks = async (pagination: ListPagination = {}): Promise<ReadItem[]> => {
-    return await this.list<ReadItem>(ListKey.Bookmarks, pagination);
+  public listBookmarks = async (pagination: ListPagination = {}): Promise<CachedListItem[]> => {
+    return await this.listCachedItems(ListKey.Bookmarks, pagination);
   };
 
   public listFavorites = async (pagination: ListPagination = {}): Promise<FavoriteItem[]> => {
@@ -130,9 +196,12 @@ export default class Repository {
 
   private toggle = async (key: ListKey, item: number, value: boolean): Promise<void> => {
     const params = { $item: item };
-    if (value)
+    if (value) {
       await this.db.runAsync(`INSERT OR REPLACE INTO ${key} (item) VALUES ($item);`, params);
-    else await this.db.runAsync(`DELETE FROM ${key} WHERE item = $item;`, params);
+    } else {
+      await this.db.runAsync(`DELETE FROM ${key} WHERE item = $item;`, params);
+      await this.pruneCachedItems();
+    }
   };
 
   public toggleRead = async (item: number, value: boolean): Promise<void> => {

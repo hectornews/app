@@ -8,12 +8,13 @@ import {
 } from "@tanstack/react-query";
 
 import client from "~/client";
-import { type FeedItem } from "~/client/models";
+import { type FeedItem, type Item } from "~/client/models";
 import { useUser } from "~/store/auth";
 import {
   getListMeta,
   ListKey,
   useRepository,
+  type CachedListItem,
   type ListItem,
   type ListPagination,
 } from "~/store/repository";
@@ -97,9 +98,21 @@ const useToggleItemMutation = (
   item: number,
 ) => {
   const user = useUser();
+  const repo = useRepository();
   const queryKey = queryKeys.repository(key, user?.username);
   return useMutation({
-    mutationFn: async (value: boolean) => await fn(item, value),
+    mutationFn: async (value: boolean) => {
+      await fn(item, value);
+      if (!value) return;
+      // cache the item if already loaded so that it is available offline
+      // as `useListItemsQuery` will not fetch items already in the query cache
+      const data = queryClient.getQueryData<Item | null>(queryKeys.item(item));
+      if (data) {
+        repo.cacheItems([data]).catch((error) => {
+          console.error(`[repository] failed to cache ${item}:`, error);
+        });
+      }
+    },
     onSuccess: (_data, value, _result, { client }) => {
       // only invalidate whole list queries when toggling on to let users
       // have the chance to undo the action, otherwise the item will disappear from the list immediately
@@ -200,7 +213,7 @@ export const useToggleUpvoteMutation = (item: number) => {
   );
 };
 
-const useListItemsQuery = <T extends ListItem>({
+const useListItemsQuery = <T extends CachedListItem>({
   key,
   fn,
 }: {
@@ -210,6 +223,7 @@ const useListItemsQuery = <T extends ListItem>({
   const [initial, setInitial] = useState(true);
 
   const user = useUser();
+  const repo = useRepository();
   const queryKey = queryKeys.repository(key, user?.username);
 
   const queryList = useInfiniteQuery({
@@ -217,7 +231,9 @@ const useListItemsQuery = <T extends ListItem>({
     queryFn: async ({ pageParam }) => {
       const items = await fn({ cursor: pageParam });
       notifyManager.batch(() =>
-        items.forEach((item) => queryClient.setQueryData([...queryKey, item.item], item)),
+        items.forEach(({ cached: _cached, ...item }) =>
+          queryClient.setQueryData([...queryKey, item.item], item),
+        ),
       );
       return items;
     },
@@ -228,24 +244,44 @@ const useListItemsQuery = <T extends ListItem>({
     select: (data) => data.pages.flat(),
     networkMode: "always",
   });
-  const { data: ids = [] } = queryList;
+  const { data: items = [] } = queryList;
 
   const queriesForItems = useQueries({
-    queries: ids.map(({ item }) => ({
+    queries: items.map(({ item, cached }) => ({
       queryKey: queryKeys.item(item),
       queryFn: async (): Promise<FeedItem | null> => {
         // `Firebase.fetchFeedItem` is generally faster than `Algolia.fetchItem`
         // this also helps avoid hitting the Algolia rate limit as Firebase does not have one
-        return await client.fetchFeedItem(item);
+        return await client
+          .fetchFeedItem(item)
+          .then((data) => {
+            // keep the offline cache up-to-date whenever the item is fetched
+            if (data) {
+              repo.cacheItems([data]).catch((error) => {
+                console.error(`[repository] failed to cache ${item}:`, error);
+              });
+            }
+            return data;
+          })
+          .catch((error) => {
+            if (cached) return cached;
+            throw error;
+          });
       },
+      // show the cached item while offline or until fetched
+      placeholderData: cached ?? undefined,
     })),
-    combine: (results) => ({
-      isError: results.some((result) => result.isError),
-      isPending: results.some((result) => result.isPending),
-      isSuccess: results.every((result) => result.isSuccess),
-      data: results.map((result) => result.data).filter((item) => !!item),
-      refetch: () => Promise.all(results.map((result) => result.refetch())),
-    }),
+    combine: (results) => {
+      // ignore items that are paused while offline without a cached version
+      const settled = results.filter((result) => !(result.isPending && result.isPaused));
+      return {
+        isError: settled.some((result) => result.isError),
+        isPending: settled.some((result) => result.isPending),
+        isSuccess: settled.every((result) => result.isSuccess),
+        data: settled.map((result) => result.data).filter((item) => !!item),
+        refetch: () => Promise.all(results.map((result) => result.refetch())),
+      };
+    },
   });
 
   return {

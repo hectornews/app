@@ -1,6 +1,6 @@
 import { openDatabaseSync } from "expo-sqlite";
 
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 const DATABASE_NAME = "hector.db";
 
 const database = openDatabaseSync(DATABASE_NAME);
@@ -40,6 +40,15 @@ const database = openDatabaseSync(DATABASE_NAME);
           timestamp INTEGER,
           owner TEXT NOT NULL,
           UNIQUE (item, owner)
+        );
+      `);
+    }
+    if (version < 2) {
+      await tx.execAsync(`
+        CREATE TABLE items (
+          id INTEGER PRIMARY KEY,
+          data TEXT NOT NULL,
+          timestamp INTEGER NOT NULL
         );
       `);
     }
