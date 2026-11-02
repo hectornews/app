@@ -131,7 +131,7 @@ export default class Repository {
   private toggle = async (key: ListKey, item: number, value: boolean): Promise<void> => {
     const params = { $item: item };
     if (value)
-      await this.db.runAsync(`INSERT OR IGNORE INTO ${key} (item) VALUES ($item);`, params);
+      await this.db.runAsync(`INSERT OR REPLACE INTO ${key} (item) VALUES ($item);`, params);
     else await this.db.runAsync(`DELETE FROM ${key} WHERE item = $item;`, params);
   };
 
