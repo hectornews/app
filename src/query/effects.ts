@@ -8,7 +8,6 @@ import { $user } from "~/store/auth";
 import { $repository, ListKey, type ScopedListKey } from "~/store/repository";
 
 import { queryClient, queryKeys } from ".";
-import Snapshots from "./snapshots";
 
 const ProfileListKey = {
   [ProfileList.Favorites]: ListKey.Favorites,
@@ -72,12 +71,3 @@ export const $syncProfileLists = withAtomEffect(atom(false), (get, set) => {
 });
 
 export const useSyncProfileListsEffect = () => useAtomValue($syncProfileLists);
-
-export const $syncSnapshots = withAtomEffect(atom(false), (get, set) => {
-  if (!get($syncProfileLists)) return;
-  if (!get.peek($syncSnapshots)) {
-    Snapshots.sync().finally(() => set($syncSnapshots, true));
-  }
-});
-
-export const useSyncSnapshotsEffect = () => useAtomValue($syncSnapshots);

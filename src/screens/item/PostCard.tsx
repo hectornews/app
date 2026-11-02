@@ -15,7 +15,6 @@ import type { Story } from "~/client/models";
 import { Menu, Pressable, Spinner, TextView, Touchable, UpvoteButton } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
 import { useStorySummaryQuery } from "~/query/client";
-import { isStoryFromSnapshot } from "~/query/snapshots";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   getLinkFavicon,
@@ -66,13 +65,6 @@ export default function PostCard({
             style={{ aspectRatio: 16 / 9, width: "100%" }}
           />
         </Pressable>
-      )}
-      {isStoryFromSnapshot(story) && (
-        <View className="bg-surface-secondary flex-row items-center px-4 py-2.5">
-          <Text className="text-on-surface-ghost shrink text-sm font-medium">
-            You are viewing an offline snapshot which may be outdated.
-          </Text>
-        </View>
       )}
       <View className="gap-4 p-4">
         <Text selectable={true} className="text-on-surface-primary font-display text-2xl/8">

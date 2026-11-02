@@ -14,7 +14,7 @@ import { Uniwind } from "uniwind";
 import Drawer from "~/components/Drawer";
 import type { RootStackParamList } from "~/navigation";
 import { queryClient } from "~/query";
-import { useSyncProfileListsEffect, useSyncSnapshotsEffect } from "~/query/effects";
+import { useSyncProfileListsEffect } from "~/query/effects";
 import { SettingsKey, useSetting } from "~/store/settings";
 import { useNavigationTheme } from "~/utils";
 
@@ -48,7 +48,6 @@ export default function RootLayout() {
   }, [scheme]);
 
   const syncedProfileLists = useSyncProfileListsEffect();
-  useSyncSnapshotsEffect(); // sync in background, no need to wait for it to finish
 
   useLayoutEffect(() => {
     if (syncedProfileLists) return void SplashScreen.hideAsync();

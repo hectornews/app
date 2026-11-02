@@ -7,7 +7,6 @@ import {
   ArrowUpIcon,
   BookmarkIcon,
   ClockIcon,
-  CloudOffIcon,
   CompassIcon,
   ForwardIcon,
   LinkIcon,
@@ -20,7 +19,6 @@ import moment from "moment";
 import type { Story } from "~/client/models";
 import { FavoriteButton, IconToggleButton, Menu, StackHeader, Touchable } from "~/components";
 import { useGetBookmarksQuery, useToggleBookmarkMutation } from "~/query/repository";
-import { isStoryFromSnapshot } from "~/query/snapshots";
 import { useUser } from "~/store/auth";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
@@ -94,11 +92,6 @@ const HeaderActions = ({ story }: { story: Exclude<Story, { type: "job" }> }) =>
 
   return (
     <StackHeader.RightActions>
-      {isStoryFromSnapshot(story) && (
-        <View className="mr-2.5">
-          <CloudOffIcon size={22} color={colors.ghostOnSurface} />
-        </View>
-      )}
       <View className="flex-row items-center gap-4">
         {user && (
           <FavoriteButton

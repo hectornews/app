@@ -15,11 +15,10 @@ import type {
   Story,
   StorySubmission,
 } from "~/client/models";
-import { isItemStory, Tag } from "~/client/models";
+import { Tag } from "~/client/models";
 import { useUser } from "~/store/auth";
 
 import { queryClient, queryKeys } from ".";
-import Snapshots, { isStoryFromSnapshot } from "./snapshots";
 import { batchSetItemQueryData, useInfiniteQuery, type ListQueryResult } from "./utils";
 
 const BATCH_SIZE = 10;
@@ -143,14 +142,9 @@ export const useItemQuery = <T extends Item>(schema: z.ZodType<T>, id?: number) 
   const isFocused = useIsFocused();
   return useQuery({
     queryKey: queryKeys.item(id),
-    queryFn: async () =>
-      await Snapshots.fetchWithFallback(
-        async () => await client.fetchItem(id!, schema),
-        async () => ((await Snapshots.get(id!))?.story ?? null) as T | null,
-      ),
+    queryFn: async () => await client.fetchItem(id!, schema),
     enabled: !!id,
     subscribed: isFocused,
-    networkMode: "always",
   });
 };
 
@@ -159,31 +153,11 @@ export const useCommentsQuery = (item?: Item) =>
     queryKey: queryKeys.itemComments(item?.id),
     queryFn: async (): Promise<Comment[]> => {
       if (item!.type === "job") return [];
-      return await Snapshots.fetchWithFallback(
-        async () => {
-          const comments = item!.children
-            ? await client.getComments(item!)
-            : await client.fetchComments(item!.id);
-          const cached = queryClient.getQueryData<Item | null>(queryKeys.item(item!.id));
-          if (isItemStory(cached) && !isStoryFromSnapshot(cached)) {
-            Snapshots.update({ story: cached, comments })
-              .then((updated) => updated && console.debug(`[snapshots] updated ${item!.id}`))
-              .catch((error) => console.error(`[snapshots] failed to update ${item!.id}:`, error));
-          }
-          return comments;
-        },
-        async () => {
-          const snapshot = await Snapshots.get(item!.id, true);
-          if (!snapshot) return null;
-          // swap in the whole snapshot so that the story always matches its comments
-          // and carries the marker on behalf of both
-          queryClient.setQueryData(queryKeys.item(item!.id), snapshot.story);
-          return snapshot.comments;
-        },
-      );
+      return item!.children
+        ? await client.getComments(item!)
+        : await client.fetchComments(item!.id);
     },
     enabled: !!item,
-    networkMode: "always",
   });
 
 export const useStorySummaryQuery = (story?: Story) =>

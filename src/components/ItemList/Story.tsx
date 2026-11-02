@@ -4,7 +4,6 @@ import * as Haptics from "expo-haptics";
 import {
   BookmarkIcon,
   BookmarkOffIcon,
-  CloudOffIcon,
   EllipsisIcon,
   EyeIcon,
   EyeOffIcon,
@@ -20,7 +19,6 @@ import {
   useToggleBookmarkMutation,
   useToggleReadMutation,
 } from "~/query/repository";
-import { isStoryFromSnapshot } from "~/query/snapshots";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   BASE_URL,
@@ -162,9 +160,6 @@ const ItemListStory = React.memo(function ItemListStory({
                   />
                 </Menu.Modal>
               </Menu>
-              {isStoryFromSnapshot(story) && (
-                <CloudOffIcon size={16} color={colors.ghostOnSurface} />
-              )}
             </Pressable>
           )}
           {!enabledShowThumbnail && (

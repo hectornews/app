@@ -20,7 +20,6 @@ import {
 import { useDebouncedCallback } from "~/utils";
 
 import { queryClient, queryKeys } from ".";
-import Snapshots from "./snapshots";
 import { batchQueryFilters, useInfiniteQuery, type ListQueryResult } from "./utils";
 
 export const useClearReadsMutation = () => {
@@ -120,19 +119,7 @@ export const useToggleReadMutation = (item: number) => {
 
 export const useToggleBookmarkMutation = (item: number) => {
   const repo = useRepository();
-  return useToggleItemMutation(
-    {
-      key: ListKey.Bookmarks,
-      fn: async (item, value) => {
-        await repo.toggleBookmark(item, value);
-        if (value)
-          Snapshots.save(item)
-            .then(() => console.debug(`[snapshots] saved ${item}`))
-            .catch((error) => console.error(`[snapshots] failed to save ${item}:`, error));
-      },
-    },
-    item,
-  );
+  return useToggleItemMutation({ key: ListKey.Bookmarks, fn: repo.toggleBookmark }, item);
 };
 
 const useDebouncedOptimisticToggleMutation = (
@@ -216,11 +203,9 @@ export const useToggleUpvoteMutation = (item: number) => {
 const useListItemsQuery = <T extends ListItem>({
   key,
   fn,
-  snapshot = key === ListKey.Bookmarks,
 }: {
   key: ListKey;
   fn: (pagination: ListPagination) => Promise<T[]>;
-  snapshot?: boolean;
 }): ListQueryResult<FeedItem[]> => {
   const [initial, setInitial] = useState(true);
 
@@ -251,12 +236,8 @@ const useListItemsQuery = <T extends ListItem>({
       queryFn: async (): Promise<FeedItem | null> => {
         // `Firebase.fetchFeedItem` is generally faster than `Algolia.fetchItem`
         // this also helps avoid hitting the Algolia rate limit as Firebase does not have one
-        const fetcher = async () => await client.fetchFeedItem(item);
-        if (!snapshot) return await fetcher();
-        const fallback = async () => (await Snapshots.get(item))?.story ?? null;
-        return await Snapshots.fetchWithFallback<FeedItem | null>(fetcher, fallback);
+        return await client.fetchFeedItem(item);
       },
-      ...(snapshot && { networkMode: "always" as const }),
     })),
     combine: (results) => ({
       isError: results.some((result) => result.isError),
