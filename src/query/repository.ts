@@ -15,13 +15,22 @@ import {
   ListKey,
   useRepository,
   type CachedListItem,
+  type ListFilters,
   type ListItem,
   type ListPagination,
 } from "~/store/repository";
 import { useDebouncedCallback } from "~/utils";
 
 import { queryClient, queryKeys } from ".";
-import { batchQueryFilters, useInfiniteQuery, type ListQueryResult } from "./utils";
+import {
+  batchQueryFilters,
+  listQueryFilters,
+  useInfiniteQuery,
+  type ListQueryResult,
+} from "./utils";
+
+const unreadBookmarksQueryFilters = () =>
+  listQueryFilters(queryKeys.repository(ListKey.Bookmarks), (params) => !!params.unread);
 
 export const useClearReadsMutation = () => {
   const repo = useRepository();
@@ -29,6 +38,9 @@ export const useClearReadsMutation = () => {
     mutationFn: async () => await repo.clearReads(),
     onSuccess: (_data, _variables, _result, { client }) => {
       client.invalidateQueries({ queryKey: queryKeys.repository(ListKey.Reads) });
+      client.invalidateQueries(
+        listQueryFilters(queryKeys.repository(ListKey.Bookmarks), (params) => !!params.unread),
+      );
     },
   });
 };
@@ -116,7 +128,12 @@ const useToggleItemMutation = (
     onSuccess: (_data, value, _result, { client }) => {
       // only invalidate whole list queries when toggling on to let users
       // have the chance to undo the action, otherwise the item will disappear from the list immediately
-      if (value) client.invalidateQueries({ queryKey: [...queryKey], exact: true });
+      if (value) {
+        client.invalidateQueries({ queryKey: [...queryKey], exact: true });
+        client.invalidateQueries(listQueryFilters(queryKey));
+      }
+      // unread bookmarks depend on reads so they are kept in sync both ways
+      if (key === ListKey.Reads) client.invalidateQueries(unreadBookmarksQueryFilters());
       // invalidate the specific item query
       client.invalidateQueries({ queryKey: [...queryKey, item], exact: true });
       // invalidate batch queries that include this specific item
@@ -213,13 +230,32 @@ export const useToggleUpvoteMutation = (item: number) => {
   );
 };
 
-const useListItemsQuery = <T extends CachedListItem>({
-  key,
-  fn,
-}: {
+type ListItemsQueryFn<T> = (pagination: ListPagination) => Promise<T[]>;
+type FilteredListItemsQueryFn<T> = (
+  filters: ListFilters,
+  pagination: ListPagination,
+) => Promise<T[]>;
+
+function useListItemsQuery<T extends CachedListItem>(options: {
   key: ListKey;
-  fn: (pagination: ListPagination) => Promise<T[]>;
-}): ListQueryResult<FeedItem[]> => {
+  fn: ListItemsQueryFn<T>;
+}): ListQueryResult<FeedItem[]>;
+function useListItemsQuery<T extends CachedListItem>(
+  options: {
+    key: ListKey;
+    fn: FilteredListItemsQueryFn<T>;
+  },
+  filters: ListFilters,
+): ListQueryResult<FeedItem[]>;
+function useListItemsQuery<T extends CachedListItem>(
+  options: {
+    key: ListKey;
+    fn: ListItemsQueryFn<T> | FilteredListItemsQueryFn<T>;
+  },
+  filters?: ListFilters,
+): ListQueryResult<FeedItem[]> {
+  const { key, fn } = options;
+
   const [initial, setInitial] = useState(true);
 
   const user = useUser();
@@ -227,13 +263,17 @@ const useListItemsQuery = <T extends CachedListItem>({
   const queryKey = queryKeys.repository(key, user?.username);
 
   const queryList = useInfiniteQuery({
-    queryKey: [...queryKey],
+    queryKey: Object.keys(filters ?? {}).length > 0 ? [...queryKey, filters] : [...queryKey],
     queryFn: async ({ pageParam }) => {
-      const items = await fn({ cursor: pageParam });
+      const pagination: ListPagination = { cursor: pageParam };
+      const items = await (filters
+        ? (fn as FilteredListItemsQueryFn<T>)(filters, pagination)
+        : (fn as ListItemsQueryFn<T>)(pagination));
       notifyManager.batch(() =>
-        items.forEach(({ cached: _cached, ...item }) =>
-          queryClient.setQueryData([...queryKey, item.item], item),
-        ),
+        items.forEach(({ cached, ...item }) => {
+          queryClient.setQueryData([...queryKey, item.item], item);
+          if (cached) queryClient.setQueryData(queryKeys.item(item.item), cached);
+        }),
       );
       return items;
     },
@@ -297,14 +337,14 @@ const useListItemsQuery = <T extends CachedListItem>({
       return queryList.fetchNextPage();
     },
   } as const;
+}
+
+export const useReadListItemsQuery = (filters: Pick<ListFilters, "search"> = {}) => {
+  const repo = useRepository();
+  return useListItemsQuery({ key: ListKey.Reads, fn: repo.listReads }, filters);
 };
 
-export const useReadListItemsQuery = () => {
+export const useBookmarkListItemsQuery = (filters: ListFilters = {}) => {
   const repo = useRepository();
-  return useListItemsQuery({ key: ListKey.Reads, fn: repo.listReads });
-};
-
-export const useBookmarkListItemsQuery = () => {
-  const repo = useRepository();
-  return useListItemsQuery({ key: ListKey.Bookmarks, fn: repo.listBookmarks });
+  return useListItemsQuery({ key: ListKey.Bookmarks, fn: repo.listBookmarks }, filters);
 };

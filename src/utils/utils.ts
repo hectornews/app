@@ -12,6 +12,9 @@ export const shallowCompare = (obj1: any, obj2: any) =>
   Object.keys(obj1).length === Object.keys(obj2).length &&
   Object.keys(obj1).every((key) => obj1[key] === obj2[key]);
 
+export const isPlainObject = (value: unknown) =>
+  Object.prototype.toString.call(value) === "[object Object]";
+
 export const isIOS26Above = () => {
   if (Platform.OS !== "ios") return false;
   return parseInt(Platform.Version, 10) >= 26;

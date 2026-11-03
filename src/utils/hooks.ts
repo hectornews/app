@@ -14,7 +14,6 @@ import {
 } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
-import Fuse from "fuse.js";
 import { atom, useAtomValue, type Atom } from "jotai";
 import { useCSSVariable, useUniwind } from "uniwind";
 
@@ -217,22 +216,6 @@ export const useOpenItem = (): ((params: RootStackParamList["Item"]) => void) =>
 export const usePushProfile = (): ((params: RootStackParamList["Profile"]) => void) => {
   const navigation = useNavigation<any>();
   return (params: RootStackParamList["Profile"]) => navigation.push("Profile", params);
-};
-
-export const useFuseSearch = <T extends { title: string }>(allItems: T[], search: string) => {
-  const fuse = useMemo(
-    () =>
-      new Fuse(allItems, {
-        keys: ["title"],
-        threshold: 0.45,
-      }),
-    [allItems],
-  );
-  return useMemo(() => {
-    if (!search) return allItems;
-    const results = fuse.search(search);
-    return results.map((result) => result.item);
-  }, [allItems, fuse, search]);
 };
 
 export const useOptionalAtomValue = <T>(config: Atom<T> | undefined, initialValue: T): T => {

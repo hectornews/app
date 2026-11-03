@@ -13,6 +13,11 @@ export type ListPagination = {
   cursor?: number;
 };
 
+export type ListFilters = {
+  search?: string;
+  unread?: boolean;
+};
+
 export type ListItem = { id: number; item: number };
 export type ReadItem = ListItem;
 export type BookmarkItem = ListItem;
@@ -94,8 +99,7 @@ export default class Repository {
   private pruneCachedItems = async (): Promise<void> => {
     await this.db.runAsync(
       `DELETE FROM items WHERE id NOT IN (
-        SELECT item FROM ${ListKey.Reads}
-        UNION
+        SELECT item FROM ${ListKey.Reads} UNION
         SELECT item FROM ${ListKey.Bookmarks}
       );`,
     );
@@ -103,6 +107,7 @@ export default class Repository {
 
   private listCachedItems = async (
     key: Exclude<ListKey, ScopedListKey>,
+    filters: ListFilters = {},
     pagination: ListPagination = {},
   ): Promise<CachedListItem[]> => {
     const parse = (data: string | null): FeedItem | null => {
@@ -110,15 +115,20 @@ export default class Repository {
       const { success, data: story } = Story.safeParse(JSON.parse(data));
       return success ? story : null;
     };
+    const escapeLikeTerm = (value: string): string =>
+      value.replace(/[\\%_]/g, (char) => `\\${char}`);
+
+    const terms = filters.search?.trim().split(/\s+/).filter(Boolean) ?? [];
     const rows = await this.db.getAllAsync<ListItem & { data: string | null }>(
       `SELECT l.id, l.item, items.data FROM ${key} l
-      LEFT JOIN items ON items.id = l.item
-      WHERE l.id < $cursor
-      ORDER BY l.id DESC
-      LIMIT $limit;`,
+      LEFT JOIN items ON items.id = l.item WHERE l.id < $cursor
+      ${terms.map((_, i) => `AND json_extract(items.data, '$.title') LIKE $term${i} ESCAPE '\\'`).join("\n")}
+      ${filters.unread ? `AND NOT EXISTS (SELECT 1 FROM ${ListKey.Reads} r WHERE r.item = l.item)` : ``}
+      ORDER BY l.id DESC LIMIT $limit;`,
       {
         $cursor: pagination.cursor || Number.MAX_SAFE_INTEGER,
         $limit: pagination.limit || DEFAULT_LIMIT,
+        ...Object.fromEntries(terms.map((term, i) => [`$term${i}`, `%${escapeLikeTerm(term)}%`])),
       },
     );
     return rows.map(({ data, ...row }) => ({ ...row, cached: parse(data) }));
@@ -145,12 +155,18 @@ export default class Repository {
     );
   };
 
-  public listReads = async (pagination: ListPagination = {}): Promise<CachedListItem[]> => {
-    return await this.listCachedItems(ListKey.Reads, pagination);
+  public listReads = async (
+    filters: ListFilters = {},
+    pagination: ListPagination = {},
+  ): Promise<CachedListItem[]> => {
+    return await this.listCachedItems(ListKey.Reads, filters, pagination);
   };
 
-  public listBookmarks = async (pagination: ListPagination = {}): Promise<CachedListItem[]> => {
-    return await this.listCachedItems(ListKey.Bookmarks, pagination);
+  public listBookmarks = async (
+    filters: ListFilters = {},
+    pagination: ListPagination = {},
+  ): Promise<CachedListItem[]> => {
+    return await this.listCachedItems(ListKey.Bookmarks, filters, pagination);
   };
 
   public listFavorites = async (pagination: ListPagination = {}): Promise<FavoriteItem[]> => {
@@ -168,11 +184,11 @@ export default class Repository {
     const { scoped, owner } = this.getCheckedListMeta(key);
     const rows = await this.db.getAllAsync<T>(
       `SELECT * FROM ${key}
-      WHERE item IN (${items.map((_, i) => `$${i + 1}`).join(", ")})
+      WHERE item IN (${items.map((_, i) => `$${i}`).join(", ")})
       ${scoped ? `AND owner = $owner` : ``};`,
       {
         $owner: owner,
-        ...Object.fromEntries(items.map((item, i) => [`$${i + 1}`, item])),
+        ...Object.fromEntries(items.map((item, i) => [`$${i}`, item])),
       },
     );
     return new Map(rows.map((row) => [row.item, row]));
@@ -260,10 +276,10 @@ export default class Repository {
 
       for (let offset = 0; offset < items.length; offset += BATCH_SIZE) {
         const batch = items.slice(offset, offset + BATCH_SIZE);
-        const values = batch.map((_, i) => `($${i + 1})`).join(", ");
+        const values = batch.map((_, i) => `($${i})`).join(", ");
         await tx.runAsync(
           `INSERT OR REPLACE INTO sync_${key} (item) VALUES ${values};`,
-          Object.fromEntries(batch.map((item, i) => [`$${i + 1}`, item])),
+          Object.fromEntries(batch.map((item, i) => [`$${i}`, item])),
         );
       }
 

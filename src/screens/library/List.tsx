@@ -1,14 +1,8 @@
-import { useMemo } from "react";
 import type { FlashListRef } from "@shopify/flash-list";
 
-import type { FeedItem, Story } from "~/client/models";
+import type { Story } from "~/client/models";
 import { ItemList } from "~/components";
-import {
-  useBookmarkListItemsQuery,
-  useGetReadsQuery,
-  useReadListItemsQuery,
-} from "~/query/repository";
-import { useFuseSearch } from "~/utils";
+import { useBookmarkListItemsQuery, useReadListItemsQuery } from "~/query/repository";
 import { Filter } from "~/utils/filter";
 
 import { Tab } from "./utils";
@@ -39,42 +33,24 @@ function BookmarksList({
   search: string;
   filter: Filter;
 }) {
-  const query = useBookmarkListItemsQuery();
-  const { data: allItems = [] } = query;
-
-  const { data: reads } = useGetReadsQuery(allItems.map((item) => item.id));
-
-  const filteredItems = useMemo(() => {
-    let items: FeedItem[] = allItems;
-    if (filter === Filter.Unread) {
-      items = items.filter((item) => !reads?.has(item.id));
-    }
-    return items;
-  }, [allItems, reads, filter]);
-
-  const searchedItems = useFuseSearch(filteredItems, search);
-
+  const query = useBookmarkListItemsQuery({ search, unread: filter === Filter.Unread });
   return (
     <ItemList<Story>
       ref={ref}
       query={query}
-      items={searchedItems}
+      items={query.data}
       extraItemProps={() => ({ hideBookmark: true })}
     />
   );
 }
 
 function HistoryList({ ref, search }: { ref: React.Ref<ListRef>; search: string }) {
-  const query = useReadListItemsQuery();
-  const { data: allItems = [] } = query;
-
-  const searchedItems = useFuseSearch(allItems, search);
-
+  const query = useReadListItemsQuery({ search });
   return (
     <ItemList<Story>
       ref={ref}
       query={query}
-      items={searchedItems}
+      items={query.data}
       extraItemProps={() => ({ dimRead: false })}
     />
   );

@@ -9,6 +9,8 @@ import {
   type UseInfiniteQueryResult,
 } from "@tanstack/react-query";
 
+import { isPlainObject } from "~/utils";
+
 import { queryClient, queryKeys } from ".";
 
 export type ListQueryResult<T> = {
@@ -31,9 +33,22 @@ export const batchSetItemQueryData = <T extends { id: number }>(items: T[]) => {
 export const batchQueryFilters = (queryKey: QueryKey, item: number): QueryFilters => ({
   queryKey: [...queryKey],
   predicate: ({ queryKey: _queryKey }) => {
-    const keyParam = _queryKey.at(-1);
+    const param = _queryKey.at(-1);
+    return _queryKey.length === queryKey.length + 1 && Array.isArray(param) && param.includes(item);
+  },
+});
+
+export const listQueryFilters = (
+  queryKey: QueryKey,
+  predicate: (params: Record<string, unknown>) => boolean = () => true,
+): QueryFilters => ({
+  queryKey: [...queryKey],
+  predicate: ({ queryKey: _queryKey }) => {
+    const param = _queryKey.at(-1);
     return (
-      _queryKey.length === queryKey.length + 1 && Array.isArray(keyParam) && keyParam.includes(item)
+      _queryKey.length === queryKey.length + 1 &&
+      isPlainObject(param) &&
+      predicate(param as Record<string, unknown>)
     );
   },
 });
