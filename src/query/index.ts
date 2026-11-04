@@ -7,12 +7,12 @@ import store, { $offline } from "~/store";
 import { getListMeta, type ListKey } from "~/store/repository";
 
 onlineManager.setEventListener((setOnline) => {
-  let isConnected = true;
+  let ok = true;
 
-  const update = () => setOnline(isConnected && !store.get($offline));
+  const update = () => setOnline(ok && !store.get($offline));
 
   const unsubscribeNetInfo = NetInfo.addEventListener((state) => {
-    isConnected = !!state.isConnected;
+    ok = !!state.isConnected && !!state.isInternetReachable;
     update();
   });
 
@@ -31,7 +31,6 @@ export const queryClient = new QueryClient({
     queries: {
       retry: false,
       refetchOnMount: false,
-      refetchOnReconnect: false,
       refetchOnWindowFocus: false,
       staleTime: Infinity,
       throwOnError: (error, query) => {

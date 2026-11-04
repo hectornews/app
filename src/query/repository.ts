@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import {
   keepPreviousData,
   notifyManager,
+  onlineManager,
   useMutation,
   useQueries,
   useQuery,
@@ -272,7 +273,15 @@ function useListItemsQuery<T extends CachedListItem>(
       notifyManager.batch(() =>
         items.forEach(({ cached, ...item }) => {
           queryClient.setQueryData([...queryKey, item.item], item);
-          if (cached) queryClient.setQueryData(queryKeys.item(item.item), cached);
+          const itemQueryKey = queryKeys.item(item.item);
+          if (cached && queryClient.getQueryData(itemQueryKey) === undefined) {
+            queryClient.setQueryData(itemQueryKey, cached);
+            queryClient.invalidateQueries({
+              queryKey: itemQueryKey,
+              exact: true,
+              refetchType: "none",
+            });
+          }
         }),
       );
       return items;
@@ -280,8 +289,8 @@ function useListItemsQuery<T extends CachedListItem>(
     initialPageParam: 0,
     getNextPageParam: (lastPage) => lastPage[lastPage.length - 1]?.id,
     placeholderData: keepPreviousData,
-    refetchOnMount: true,
     select: (data) => data.pages.flat(),
+    refetchOnMount: true,
     networkMode: "always",
   });
   const { data: items = [] } = queryList;
@@ -290,11 +299,10 @@ function useListItemsQuery<T extends CachedListItem>(
     queries: items.map(({ item, cached }) => ({
       queryKey: queryKeys.item(item),
       queryFn: async (): Promise<FeedItem | null> => {
-        // `Firebase.fetchFeedItem` is generally faster than `Algolia.fetchItem`
-        // this also helps avoid hitting the Algolia rate limit as Firebase does not have one
-        return await client
-          .fetchFeedItem(item)
-          .then((data) => {
+        try {
+          // `Firebase.fetchFeedItem` is generally faster than `Algolia.fetchItem`
+          // this also helps avoid hitting the Algolia rate limit as Firebase does not have one
+          return await client.fetchFeedItem(item).then((data) => {
             // keep the offline cache up-to-date whenever the item is fetched
             if (data) {
               repo.cacheItems([data]).catch((error) => {
@@ -302,17 +310,17 @@ function useListItemsQuery<T extends CachedListItem>(
               });
             }
             return data;
-          })
-          .catch((error) => {
-            if (cached) return cached;
-            throw error;
           });
+        } catch (error) {
+          // fallback to showing the cached copy if fetching fails online
+          if (cached) return cached;
+          throw error;
+        }
       },
-      // show the cached item while offline or until fetched
-      placeholderData: cached ?? undefined,
+      refetchOnMount: true,
     })),
     combine: (results) => {
-      // ignore items that are paused while offline without a cached version
+      // ignore queries that are paused while offline without a cached copy
       const settled = results.filter((result) => !(result.isPending && result.isPaused));
       return {
         isError: settled.some((result) => result.isError),
@@ -331,7 +339,12 @@ function useListItemsQuery<T extends CachedListItem>(
     isSuccess: queryList.isSuccess && queriesForItems.isSuccess,
     hasNextPage: queryList.hasNextPage,
     isFetchingNextPage: queryList.isFetchingNextPage || (!initial && queriesForItems.isPending),
-    refetch: () => queryList.refetch().then(() => queriesForItems.refetch()),
+    refetch: () =>
+      queryList.refetch().then(() => {
+        if (onlineManager.isOnline()) {
+          queriesForItems.refetch();
+        }
+      }),
     fetchNextPage: () => {
       setInitial(false);
       return queryList.fetchNextPage();
