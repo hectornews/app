@@ -6,7 +6,7 @@ import { ArrowUpIcon, AsteriskIcon } from "lucide-react-native";
 import type { Comment, Story } from "~/client/models";
 import { useGetUpvotesQuery, useToggleUpvoteMutation } from "~/query/repository";
 import { useUser } from "~/store/auth";
-import { useColorVariables, useCurrentTime, VOTE_GRACE_PERIOD } from "~/utils";
+import { useColorVariables, useIsCurrentTimePast, VOTE_GRACE_PERIOD } from "~/utils";
 
 import { Touchable } from "./primitives";
 
@@ -34,17 +34,17 @@ function UpvoteButton({
   hitSlop?: number | Insets;
 }): React.JSX.Element {
   const user = useUser();
-  const now = useCurrentTime();
 
   const self = user?.username === item.author;
 
   const { data: upvoted = null, ...queryUpvote } = useGetUpvotesQuery(item.id);
   const { mutate: toggleUpvote } = useToggleUpvoteMutation(item.id);
 
-  const permanent =
+  const permanent = useIsCurrentTimePast(
     upvoted && typeof upvoted !== "boolean" // value is boolean during optimistic update
-      ? now - (upvoted.timestamp ?? 0) > VOTE_GRACE_PERIOD
-      : false;
+      ? (upvoted.timestamp ?? 0) + VOTE_GRACE_PERIOD
+      : null,
+  );
   const votable = !!user && !self && queryUpvote.isSuccess && (!upvoted || !permanent);
   const points = item.type !== "comment" ? item.points + Number(upvoted ? !permanent : 0) : -1;
 

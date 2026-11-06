@@ -14,7 +14,7 @@ import { useUser } from "~/store/auth";
 import {
   COMMENTING_PERIOD,
   useColorVariables,
-  useCurrentTime,
+  useIsCurrentTimePast,
   useOptionalAtomValue,
   useSetNavigationOptions,
 } from "~/utils";
@@ -28,7 +28,6 @@ export default function ItemScreen({ route, navigation }: RootStackScreenProps<"
   if (scope && referer) throw new Error("cannot specify both scope and referer");
 
   const user = useUser();
-  const now = useCurrentTime();
 
   const queryItem = useItemQuery(Item, Number(id));
   const { data: item } = queryItem;
@@ -49,8 +48,10 @@ export default function ItemScreen({ route, navigation }: RootStackScreenProps<"
 
   const { text } = useOptionalAtomValue(story ? $comment(story.id) : undefined, { text: "" });
 
-  const commentable =
-    !!user && !!story && now - new Date(story.created_at).getTime() < COMMENTING_PERIOD;
+  const closed = useIsCurrentTimePast(
+    story ? new Date(story.created_at).getTime() + COMMENTING_PERIOD : null,
+  );
+  const commentable = !!user && !!story && !closed;
 
   const $header = useRef<HeaderHandle>(null);
   const $list = useRef<ThreadListRef>(null);

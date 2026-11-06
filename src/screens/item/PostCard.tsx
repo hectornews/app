@@ -19,7 +19,7 @@ import { SettingsKey, useSetting } from "~/store/settings";
 import {
   getLinkFavicon,
   useColorVariables,
-  useCurrentTime,
+  useIsCurrentTimePast,
   useLinkThumbnail,
   useOpenLink,
   usePushProfile,
@@ -36,15 +36,14 @@ export default function PostCard({
 }) {
   const navigation = useNavigation<RootStackScreenProps<"Item">["navigation"]>();
 
-  const now = useCurrentTime();
   const openLink = useOpenLink();
   const pushProfile = usePushProfile();
 
+  const expired = useIsCurrentTimePast(
+    new Date(story.created_at).getTime() + STORY_SUMMARY_THRESHOLD,
+  );
   const summarizable =
-    story.type === "story" &&
-    story.url &&
-    !story.title.match(/\[(?:video|pdf)\]$/) &&
-    now - new Date(story.created_at).getTime() < STORY_SUMMARY_THRESHOLD;
+    story.type === "story" && story.url && !story.title.match(/\[(?:video|pdf)\]$/) && !expired;
   const [enabledShowStorySummary] = useSetting(SettingsKey.StoryShowSummary);
   const [enabledShowThumbnail] = useSetting(SettingsKey.StoryShowThumbnail);
 

@@ -223,15 +223,19 @@ export const useOptionalAtomValue = <T>(config: Atom<T> | undefined, initialValu
   return useAtomValue(config ?? $noop);
 };
 
-export const useCurrentTime = (refresh: number = 750) => {
-  const [time, setTime] = useState(() => Date.now());
+export const useIsCurrentTimePast = (deadline: number | null): boolean => {
+  const [now, setNow] = useState(() => Date.now());
+  const past = deadline !== null && !(now <= deadline); // invalid (NaN) deadlines count as past
 
   useEffect(() => {
-    const interval = setInterval(() => setTime(Date.now()), refresh);
-    return () => clearInterval(interval);
-  }, [refresh]);
+    if (deadline === null || past) return;
+    // clamp to the max timer delay (~24.8 days) as larger values overflow and fire immediately
+    const delay = Math.min(Math.max(0, deadline - Date.now() + 1), 2 ** 31 - 1);
+    const timeout = setTimeout(() => setNow(Date.now()), delay);
+    return () => clearTimeout(timeout);
+  }, [deadline, now, past]); // `now` re-arms the timer in case it fires early
 
-  return time;
+  return past;
 };
 
 export const useDebouncedCallback = <T extends (...args: any[]) => any>(
