@@ -43,8 +43,9 @@ export default class Client {
         `created_at_i>=${Math.floor((Date.now() - params.range) / 1000)}`,
       );
     return async (page: number) => {
-      page > 0 && url.searchParams.set("page", page.toString());
-      const data = await this.fetch(url.toString());
+      const u = new URL(url);
+      page > 0 && u.searchParams.set("page", page.toString());
+      const data = await this.fetch(u.toString());
       let schema: z.ZodType<Search.Result> = Search.Result;
       if (params.tag === Search.Tag.Story) schema = z.union([Search.Story, Search.Poll]);
       if (params.tag === Search.Tag.Comment) schema = Search.Comment;
