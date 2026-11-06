@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Platform, RefreshControl, Text, useWindowDimensions, View } from "react-native";
 import Animated, { SlideInRight, SlideOutRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -163,11 +163,20 @@ export default function ThreadList({
     }
   };
 
+  // keep the latest state in a ref so that `handleToggleCollapse` can stay stable,
+  // otherwise every mounted comment re-renders whenever a single comment is collapsed
+  const $comments = useRef({ collapsed, visible: visibleComments });
+
+  useLayoutEffect(() => {
+    $comments.current = { collapsed, visible: visibleComments };
+  }, [collapsed, visibleComments]);
+
   const handleToggleCollapse = useCallback(
     ({ id: cid }: Comment, jump: boolean) => {
+      const { collapsed, visible } = $comments.current;
       if (!collapsed.has(cid)) {
         setCollapsed((old) => new Set(old).add(cid));
-        if (jump) jumpComment(visibleComments.findIndex((c) => c.id === cid));
+        if (jump) jumpComment(visible.findIndex((c) => c.id === cid));
         else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
       } else {
         setCollapsed((old) => {
@@ -177,7 +186,7 @@ export default function ThreadList({
         });
       }
     },
-    [collapsed, visibleComments, jumpComment],
+    [jumpComment],
   );
 
   const renderItem = useCallback(
@@ -190,8 +199,7 @@ export default function ThreadList({
           collapsed={collapsed.has(item.id)}
           truncated={item.depth >= TRUNCATE_THRESHOLD}
           commentable={commentable}
-          onPress={() => handleToggleCollapse(item, false)}
-          onLongPress={() => handleToggleCollapse(item, true)}
+          onToggleCollapse={handleToggleCollapse}
         />
         {(!visibleComments[index + 1] || visibleComments[index + 1].depth === 0) && (
           <View className="bg-outline h-px" />
