@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Alert, Keyboard, Platform, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePreventRemove } from "@react-navigation/native";
 import { ChevronDownIcon, LinkIcon } from "lucide-react-native";
+import * as z from "zod";
 
 import type { StorySubmission } from "~/client/models";
 import { IconActionButton, Spinner, Touchable } from "~/components";
@@ -12,12 +13,19 @@ import { isIOS26Above, useColorVariables, useIsKeyboardVisible, useOpenLink } fr
 
 const HN_GUIDELINES_URL = new URL("https://news.ycombinator.com/newsguidelines.html");
 
+// HN rejects submissions with titles longer than this
+const TITLE_MAX_LENGTH = 80;
+
+const zlink = z.url({ protocol: /^https?$/ });
+
 export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit">) {
   const openLink = useOpenLink();
 
   const [title, setTitle] = useState("");
   const [link, setLink] = useState("");
   const [text, setText] = useState("");
+  // `isPending` only updates after a re-render, so guard against rapid repeated taps
+  const $inflight = useRef(false);
 
   const { mutate: submit, isPending: submitting } = useSubmitMutation();
 
@@ -34,13 +42,14 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
   const edited = !!(submission.title || submission.text || submission.url);
 
   const handleSubmit = () => {
-    if (submission.url) {
-      try {
-        new URL(submission.url);
-      } catch {
-        return Alert.alert("Invalid Link", "Please enter a valid URL for the link.");
-      }
+    if ($inflight.current) return;
+    if (submission.url && !zlink.safeParse(submission.url).success) {
+      return Alert.alert(
+        "Invalid Link",
+        "Please enter a valid URL starting with http:// or https:// for the link.",
+      );
     }
+    $inflight.current = true;
     submit(submission, {
       onSuccess: () => {
         setTimeout(() => navigation.pop(), 250);
@@ -52,6 +61,7 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
         Alert.alert("Submit Success", "Your post has been submitted successfully.");
       },
       onError: (error) => Alert.alert("Submit Failed", String(error)),
+      onSettled: () => ($inflight.current = false),
     });
   };
 
@@ -94,6 +104,7 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
           inputMode="text"
           keyboardType="default"
           clearButtonMode="never"
+          maxLength={TITLE_MAX_LENGTH}
           placeholder="Title Goes Here"
           selectTextOnFocus={true}
           selectionColor={colors.accent}

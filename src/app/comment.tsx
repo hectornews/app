@@ -22,6 +22,8 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
 
   const [comment, setComment] = useAtom($comment(story.id));
   const $edited = useRef(!!comment.text);
+  // `isPending` only updates after a re-render, so guard against rapid repeated taps
+  const $inflight = useRef(false);
 
   const { mutate: submit, isPending: submitting } = useCommentMutation();
 
@@ -36,6 +38,8 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
   const submittable = !!submission.text && !submitting;
 
   const handleSubmit = () => {
+    if ($inflight.current) return;
+    $inflight.current = true;
     submit(submission, {
       onSuccess: () => {
         setTimeout(() => navigation.pop(), 250);
@@ -46,6 +50,7 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
         Alert.alert("Submit Success", "Your comment has been submitted successfully.");
       },
       onError: (error) => Alert.alert("Submit Failed", String(error)),
+      onSettled: () => ($inflight.current = false),
     });
   };
 
