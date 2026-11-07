@@ -1,6 +1,5 @@
 import * as z from "zod";
 
-import store from ".";
 import { $plus } from "./plus";
 import { createStoreAdapter } from "./storage/mmkv";
 
@@ -25,11 +24,7 @@ export const Settings = z.object({
   [SettingsKey.LinkUseInAppBrowser]: z.boolean().catch(true),
   [SettingsKey.StoryShowThumbnail]: z.boolean().catch(true),
   [SettingsKey.StoryShowBanner]: z.boolean().catch(true),
-  [SettingsKey.StoryShowSummary]: z
-    .boolean()
-    .catch(true)
-    .transform((value) => store.get($plus) && value)
-    .meta({ plus: true }),
+  [SettingsKey.StoryShowSummary]: z.boolean().catch(true).meta({ plus: true }),
   [SettingsKey.CommentShowJumper]: z.boolean().catch(true),
   [SettingsKey.CommentUseEnhancedRendering]: z.boolean().catch(true),
   [SettingsKey.CommentLineSpacing]: z.number().min(1).max(2).multipleOf(0.5).catch(1.5),
@@ -43,4 +38,9 @@ export const {
   $all: $settings,
   useSingle: useSetting,
   useAll: useSettings,
-} = createStoreAdapter(Settings);
+} = createStoreAdapter(
+  Settings,
+  // plus settings are evaluated against the current plus status on every read
+  // so that they follow it once the entitlement is resolved after startup
+  (get, key, value) => (Settings.shape[key].meta()?.plus ? get($plus) && value : value),
+);

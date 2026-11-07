@@ -1,17 +1,23 @@
 import { createMMKV } from "react-native-mmkv";
-import { atom, useAtom, type SetStateAction, type WritableAtom } from "jotai";
+import { atom, useAtom, type Getter, type SetStateAction, type WritableAtom } from "jotai";
 import { atomFamily } from "jotai-family";
 import { atomWithStorage } from "jotai/utils";
 import type * as z from "zod";
 
 const mmkv = createMMKV();
 
-export const createStoreAdapter = <Shape extends z.core.$ZodShape>(schema: z.ZodObject<Shape>) => {
-  type Primitive = string | number | boolean;
-  type Key = keyof Shape & string;
-  type Store = { [K in Key]: z.output<Shape[K]> };
-  type Field = { parse: (value: unknown) => Primitive };
+type Primitive = string | number | boolean;
 
+export const createStoreAdapter = <
+  Shape extends z.core.$ZodShape,
+  Key extends keyof Shape & string,
+  Store extends { [K in Key]: z.output<Shape[K]> },
+  Field extends { parse: (value: unknown) => Primitive },
+>(
+  schema: z.ZodObject<Shape>,
+  // resolves the effective value from the stored value whenever it is read
+  resolve?: (get: Getter, key: Key, value: Primitive) => Primitive,
+) => {
   const parse = (key: Key, value: unknown) => (schema.shape[key] as unknown as Field).parse(value);
 
   const allKeys = Object.keys(schema.shape) as Key[];
@@ -20,7 +26,7 @@ export const createStoreAdapter = <Shape extends z.core.$ZodShape>(schema: z.Zod
     if (!isValidKey(key)) throw new Error(`invalid store key: ${key}`);
   };
 
-  const $single = atomFamily((key: Key) => {
+  const $stored = atomFamily((key: Key) => {
     assertValidKey(key);
     return atomWithStorage(
       key,
@@ -44,6 +50,16 @@ export const createStoreAdapter = <Shape extends z.core.$ZodShape>(schema: z.Zod
       { getOnInit: true },
     );
   });
+
+  const $single = atomFamily((key: Key) =>
+    atom(
+      (get) => {
+        const value = get($stored(key));
+        return resolve ? resolve(get, key, value) : value;
+      },
+      (_get, set, update: SetStateAction<Primitive>) => set($stored(key), update),
+    ),
+  );
 
   const useSingle = <K extends Key>(key: K) =>
     useAtom($single(key) as unknown as WritableAtom<Store[K], [SetStateAction<Store[K]>], void>);

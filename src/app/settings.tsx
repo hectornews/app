@@ -103,8 +103,7 @@ export default function SettingsScreen() {
               {entries.map((entry) => {
                 const meta = Settings.shape[entry.key].meta();
                 const disabled = !!meta?.plus && !plus;
-                const def = Settings.shape[entry.key].def;
-                const schema = def.type === "pipe" ? def.in.def.innerType : def.innerType; // unwrap default
+                const schema = Settings.shape[entry.key].def.innerType; // unwrap default
                 return (
                   <View key={entry.key} className={cn(disabled && "opacity-50")}>
                     <View className="flex-row items-center justify-between gap-20 pt-4">
