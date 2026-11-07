@@ -46,6 +46,11 @@ export default function LoginScreen({ navigation }: RootStackScreenProps<"Login"
     login(); // trigger cookie extraction
   };
 
+  const handleShouldStartLoadWithRequest = (event: WebViewNavigation) => {
+    if (event.url.startsWith(BASE_URL.toString())) return true;
+    Alert.alert("Disallowed Navigation", "Navigation to external sites is not allowed.");
+  };
+
   return (
     /* @ts-expect-error - WebView is not typed correctly */
     <WebView
@@ -55,6 +60,7 @@ export default function LoginScreen({ navigation }: RootStackScreenProps<"Login"
       sharedCookiesEnabled={false}
       source={{ uri: LOGIN_URL.toString() }}
       onNavigationStateChange={handleNavigationStateChange}
+      onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
       onHttpError={() => Alert.alert("HTTP Error", "An error occurred while loading the page.")}
     />
   );
