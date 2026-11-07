@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Platform, Text, View } from "react-native";
 import Purchases, { type PurchasesStoreProduct } from "react-native-purchases";
 import { useFocusEffect, usePreventRemove } from "@react-navigation/native";
@@ -7,11 +7,14 @@ import { PlusIcon } from "lucide-react-native";
 
 import { Spinner, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
+import { usePlus } from "~/store/plus";
 import { useColorVariables } from "~/utils";
 
 export default function PaywallScreen({ navigation }: RootStackScreenProps<"Paywall">) {
+  const plus = usePlus();
   const colors = useColorVariables();
   const [purchasing, setPurchasing] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const [product, setProduct] = useState<PurchasesStoreProduct | null>(null);
 
   useFocusEffect(() => {
@@ -29,12 +32,22 @@ export default function PaywallScreen({ navigation }: RootStackScreenProps<"Payw
     if (!product) return;
     setPurchasing(true);
     await Purchases.purchaseStoreProduct(product)
-      .then(() => {
-        setTimeout(() => navigation.pop(), 250);
-        Alert.alert("Thank you for your support!\nEnjoy Hector Plus!");
-      })
+      .catch((error) => Alert.alert("Purchase Failed", String(error)))
       .finally(() => setPurchasing(false));
   };
+
+  const handleRestore = async () => {
+    setRestoring(true);
+    await Purchases.restorePurchases()
+      .catch((error) => Alert.alert("Restore Failed", String(error)))
+      .finally(() => setRestoring(false));
+  };
+
+  useEffect(() => {
+    if (!plus) return;
+    setTimeout(() => navigation.pop(), 250);
+    Alert.alert("Thank you for your support!\nEnjoy Hector Plus!");
+  }, [navigation, plus]);
 
   usePreventRemove(purchasing, () => {});
 
@@ -68,11 +81,12 @@ export default function PaywallScreen({ navigation }: RootStackScreenProps<"Payw
           ))}
         </View>
       </View>
-      {purchasing ? (
+      {purchasing || restoring ? (
         <View className="flex-row items-center gap-2">
           <Spinner />
           <Text className="text-on-surface-ghost text-center text-base font-medium">
-            Purchasing...
+            {purchasing && "Purchasing..."}
+            {restoring && "Restoring..."}
           </Text>
         </View>
       ) : (
@@ -85,12 +99,17 @@ export default function PaywallScreen({ navigation }: RootStackScreenProps<"Payw
             defaultScale={1}
             onPress={handlePurchase}
             className={cn(
-              "w-full rounded-2xl py-2.5",
+              "w-full rounded-3xl py-3",
               Platform.OS === "ios" && "from-accent bg-linear-30 to-rose-500/75",
               Platform.OS === "android" && "bg-amber-500/90",
             )}>
-            <Text className="text-center text-base font-bold text-white">
-              Upgrade for {product.pricePerMonthString}/{product.subscriptionPeriod}
+            <Text className="text-center text-lg font-bold text-white">
+              Upgrade for {product.priceString}/month
+            </Text>
+          </Touchable>
+          <Touchable activeOpacity={0.5} onPress={handleRestore} className="mt-2">
+            <Text className="text-on-surface-secondary text-center text-base font-bold">
+              Restore Purchase
             </Text>
           </Touchable>
         </View>
