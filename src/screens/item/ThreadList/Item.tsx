@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useNavigation } from "@react-navigation/native";
 import {
@@ -8,6 +8,8 @@ import {
   EllipsisIcon,
   FoldVerticalIcon,
   ForwardIcon,
+  HeartIcon,
+  HeartOffIcon,
   MessageSquareReplyIcon,
   MessagesSquareIcon,
   ReplyIcon,
@@ -16,15 +18,9 @@ import moment from "moment";
 
 import type { Comment, Story } from "~/client/models";
 import { countChildren } from "~/client/utils";
-import {
-  FavoriteButton,
-  IconActionButton,
-  Menu,
-  TextView,
-  Touchable,
-  UpvoteButton,
-} from "~/components";
+import { IconActionButton, Menu, TextView, Touchable, UpvoteButton } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
+import { useGetFavoritesQuery, useToggleFavoriteMutation } from "~/query/repository";
 import { useUser } from "~/store/auth";
 import {
   getItemInternalLink,
@@ -69,6 +65,14 @@ const ThreadListItem = React.memo(function ThreadListItem({
   const shareLink = useShareLink();
   const openItem = useOpenItem();
   const pushProfile = usePushProfile();
+
+  const { data: favorited = null, ...queryFavorite } = useGetFavoritesQuery(comment.id);
+  const { mutate: toggleFavorite } = useToggleFavoriteMutation(comment.id);
+
+  const handleFavorite = () =>
+    toggleFavorite(!favorited, {
+      onError: (error) => Alert.alert("Favorite Failed", String(error)),
+    });
 
   const handleViewThread = () =>
     openItem({
@@ -185,16 +189,6 @@ const ThreadListItem = React.memo(function ThreadListItem({
                           right: 8,
                         }}
                       />
-                      <FavoriteButton
-                        item={comment}
-                        size={18}
-                        hitSlop={{
-                          top: 12,
-                          bottom: 12,
-                          left: 8,
-                          right: 8,
-                        }}
-                      />
                       {commentable && (
                         <IconActionButton
                           hitSlop={{
@@ -220,6 +214,14 @@ const ThreadListItem = React.memo(function ThreadListItem({
                       <EllipsisIcon size={16} color={colors.secondaryOnSurface} />
                     </Menu.Button>
                     <Menu.Modal>
+                      {user && (
+                        <Menu.Item
+                          Icon={favorited ? HeartOffIcon : HeartIcon}
+                          label={favorited ? "Unfavorite" : "Favorite"}
+                          disabled={!queryFavorite.isSuccess}
+                          onPress={handleFavorite}
+                        />
+                      )}
                       {comment.id !== root?.id && (
                         <Menu.Item
                           Icon={MessagesSquareIcon}
