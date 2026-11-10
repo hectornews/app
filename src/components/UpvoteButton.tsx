@@ -64,7 +64,7 @@ function UpvoteButton({
       disabled={!votable}
       onPress={handleVote}
       ios_haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}
-      className={cn("flex-row items-center", compact ? "gap-1" : "gap-1.5")}>
+      className="flex-row items-center gap-0.5">
       <Icon
         size={size}
         strokeWidth={permanent || self ? 2.5 : 2}
@@ -73,7 +73,7 @@ function UpvoteButton({
       {item.type !== "comment" && (
         <Text
           className={cn(
-            "font-medium",
+            "font-medium tabular-nums",
             compact ? "text-sm" : "text-base",
             upvoted || self ? "text-accent" : "text-on-surface-secondary",
             permanent || self ? "font-bold" : "font-medium",

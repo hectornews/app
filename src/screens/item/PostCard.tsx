@@ -111,9 +111,9 @@ export default function PostCard({
               defaultScale={1}
               disabled={!commentable}
               onPress={() => navigation.navigate("Comment", { story })}
-              className="flex-row items-center gap-1.5">
+              className="flex-row items-center gap-1">
               <MessageCircleIcon size={22} color={colors.secondaryOnSurface} />
-              <Text className="text-on-surface-secondary text-base font-medium">
+              <Text className="text-on-surface-secondary text-base font-medium tabular-nums">
                 {story.comments}
               </Text>
             </Touchable>

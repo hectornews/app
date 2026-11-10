@@ -192,7 +192,7 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
               </Text>
               {profile && (
                 <Text className="text-sm font-medium">
-                  <Text className="text-on-surface-secondary">{profile.karma}</Text>
+                  <Text className="text-on-surface-secondary tabular-nums">{profile.karma}</Text>
                   <Text className="text-on-surface-ghost">{" karma"}</Text>
                 </Text>
               )}

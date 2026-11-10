@@ -119,12 +119,16 @@ const ItemListStory = React.memo(function ItemListStory({
             <Pressable hitSlop={6} className="flex-row items-center gap-2.5">
               <View className="flex-row items-center gap-4">
                 <UpvoteButton item={story} compact={true} size={20} hitSlop={8} />
-                <View className="flex-row items-center gap-1">
+                <Touchable
+                  activeOpacity={0.75}
+                  hitSlop={8}
+                  className="flex-row items-center gap-1"
+                  onPress={handlePress}>
                   <MessageCircleIcon size={20} color={colors.secondaryOnSurface} />
-                  <Text className="text-on-surface-secondary text-sm font-medium">
+                  <Text className="text-on-surface-secondary text-sm font-medium tabular-nums">
                     {story.comments.humanize()}
                   </Text>
-                </View>
+                </Touchable>
                 {!hideBookmark && (
                   <IconToggleButton
                     Icon={BookmarkIcon}

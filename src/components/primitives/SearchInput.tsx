@@ -50,6 +50,7 @@ export default function SearchInput({
         inputMode="text"
         keyboardType="default"
         clearButtonMode="always"
+        returnKeyType="search"
         returnKeyLabel="search"
         placeholder={placeholder}
         selectTextOnFocus={true}

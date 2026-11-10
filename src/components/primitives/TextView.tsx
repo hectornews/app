@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Text, View } from "react-native";
 import type { ChildNode, Element as ElementNode, Text as TextNode } from "domhandler";
 import { parseDocument } from "htmlparser2";
@@ -5,17 +6,36 @@ import { parseDocument } from "htmlparser2";
 import { SettingsKey, useSettings } from "~/store/settings";
 import { BASE_URL, isInternalLink, useOpenItem, useOpenLink } from "~/utils";
 
-const PARAGRAPH_SPLIT_REGEXP = /\<p\>|\<\/pre\>/;
-const QUOTE_REGEXP = /(^|\>)&gt;(?:&gt;)? ?(?<x>.+?)($|\<)/gm;
-
 const BULLET = "•";
-const BULLET_REGEXP = /(^|\s)\* (?<x>.+?)($|\s)/gm;
+const BULLET_REGEXP = /(^|\n)([ \t]*)\* (?=\S)/g;
+const QUOTE_REGEXP = /(^|\>)&gt;(?:&gt;)? ?(?<x>.+?)($|\<)/gm;
+const PARAGRAPH_SPLIT_REGEXP = /\<p\>|\<\/pre\>/;
 
 const BASE_REM = 16;
 
+// only treat `* ` as a bullet at the start of a line, so that e.g. `2 * 3` is left untouched
+// the start of a text node only counts as a line start if it is the start of the paragraph
+const formatTextWithBullets = (text: string, start: boolean) =>
+  text.replace(BULLET_REGEXP, (match, br, indent, offset) =>
+    !br && offset === 0 && !start ? match : `${br}${indent}${BULLET} `,
+  );
+
+const parseParagraphs = (html: string, quotes: boolean) =>
+  // split paragraphs by <p> and </pre> tags
+  // make <pre> act like <p>, also without closing tag
+  html
+    .split(PARAGRAPH_SPLIT_REGEXP)
+    .filter(Boolean)
+    .map((p) => {
+      const quoted = quotes && !!p.match(QUOTE_REGEXP);
+      if (quoted) p = p.replace(QUOTE_REGEXP, "$1$<x>$3");
+      return { quoted, document: parseDocument(p.trim()) };
+    })
+    .filter(({ document }) => document.children.length > 0);
+
 export default function TextView({
   id,
-  enhanced,
+  enhanced: _enhanced,
   numberOfLines,
   children: html,
 }: {
@@ -28,7 +48,7 @@ export default function TextView({
   const openLink = useOpenLink();
   const [settings] = useSettings();
 
-  const _enhanced = enhanced ?? settings[SettingsKey.CommentUseEnhancedRendering];
+  const enhanced = _enhanced ?? settings[SettingsKey.CommentUseEnhancedRendering];
 
   const handleLinkPress = (href: URL) => {
     if (isInternalLink(href)) {
@@ -39,10 +59,8 @@ export default function TextView({
   };
 
   const renderTextNode = (node: TextNode, tag: string) => {
-    if (_enhanced && tag !== "code") {
-      return node.data.replace(BULLET_REGEXP, `${BULLET} $<x> `);
-    }
-    return node.data;
+    if (!enhanced || tag === "code") return node.data;
+    return formatTextWithBullets(node.data, !node.prev && node.parent?.type === "root");
   };
 
   const renderElementNode = (node: ElementNode, i: number) => {
@@ -72,9 +90,9 @@ export default function TextView({
     if (node.type === "tag") return renderElementNode(node, i);
   };
 
-  // split paragraphs by <p> and </pre> tags
-  // make <pre> act like <p>, also without closing tag
-  const parapgraphs = html.split(PARAGRAPH_SPLIT_REGEXP).filter(Boolean);
+  // parsing is expensive, so only redo it when the html itself changes
+  const quotes = enhanced && !numberOfLines;
+  const paragraphs = useMemo(() => parseParagraphs(html, quotes), [html, quotes]);
 
   if (numberOfLines) {
     return (
@@ -82,29 +100,19 @@ export default function TextView({
         className="text-on-surface-primary text-base"
         numberOfLines={numberOfLines}
         style={{ lineHeight: settings[SettingsKey.CommentLineSpacing] * BASE_REM }}>
-        {parapgraphs.map((p, i) => {
-          const document = parseDocument(p.trim());
-          if (document.children.length === 0) return null;
-          return (
-            <Text key={id ? `${id}-${i}` : i}>
-              {i > 0 && "\n"}
-              {document.children.map((c, j) => renderChildNode(c, j))}
-            </Text>
-          );
-        })}
+        {paragraphs.map(({ document }, i) => (
+          <Text key={id ? `${id}-${i}` : i}>
+            {i > 0 && "\n"}
+            {document.children.map((c, j) => renderChildNode(c, j))}
+          </Text>
+        ))}
       </Text>
     );
   }
 
   return (
     <View style={{ gap: settings[SettingsKey.CommentParagraphSpacing] }}>
-      {parapgraphs.map((p, i) => {
-        const quoted = _enhanced && p.match(QUOTE_REGEXP);
-        if (quoted) p = p.replace(QUOTE_REGEXP, "$1$<x>$3");
-
-        const document = parseDocument(p.trim());
-        if (document.children.length === 0) return null;
-
+      {paragraphs.map(({ quoted, document }, i) => {
         return (
           <Text
             key={id ? `${id}-${i}` : i}
