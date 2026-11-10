@@ -1,20 +1,28 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Platform, RefreshControl, Text, useWindowDimensions, View } from "react-native";
+import {
+  Alert,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, { SlideInRight, SlideOutRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { FlashList, type FlashListRef, type ListRenderItemInfo } from "@shopify/flash-list";
-import { ChevronDownIcon } from "lucide-react-native";
+import { ChevronDownIcon, SparklesIcon, XIcon } from "lucide-react-native";
 
 import type { Comment, Story } from "~/client/models";
-import { QueryState, Touchable } from "~/components";
+import { IconActionButton, QueryState, ShimmerText, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
 import { queryKeys } from "~/query";
-import { useCommentsQuery } from "~/query/client";
+import { useCommentsQuery, useSummaryQuery } from "~/query/client";
 import { SettingsKey, useSetting } from "~/store/settings";
-import { useColorVariables } from "~/utils";
+import { COMMENTING_PERIOD, useColorVariables, useIsCurrentTimePast } from "~/utils";
 
 import Header, { type HeaderHandle } from "../Header";
 import { type Scope } from "../utils";
@@ -47,13 +55,19 @@ export default function ThreadList({
   const navigation = useNavigation<RootStackScreenProps<"Item">["navigation"]>();
   const colors = useColorVariables();
 
-  const $anchor = useRef(-1);
   const [enabledShowJumper] = useSetting(SettingsKey.CommentShowJumper);
   const [enabledShowBanner] = useSetting(SettingsKey.StoryShowBanner);
+  const [enabledShowSummary] = useSetting(SettingsKey.StoryShowSummary);
+
+  const summarizable = useIsCurrentTimePast(
+    new Date(story.created_at).getTime() + COMMENTING_PERIOD,
+  );
 
   const [cardHeight, setCardHeight] = useState(0);
   const [jumping, setJumping] = useState(false);
   const [shouldShowJumper, setShouldShowJumper] = useState(true);
+
+  const $anchor = useRef(-1);
 
   const [collapsed, setCollapsed] = useState(new Set<number>());
 
@@ -129,7 +143,7 @@ export default function ThreadList({
     if (scope?.viewmode === "parent context") {
       setTimeout(() => scrollToIndex(visibleComments.length - 1, true), 100);
     }
-  }, [ref, scope, visibleComments.length, scrollToIndex]);
+  }, [scope, visibleComments.length, scrollToIndex]);
 
   const jumpComment = useCallback(
     (index: number) => {
@@ -257,6 +271,14 @@ export default function ThreadList({
                   <View className="bg-outline h-1" />
                 </>
               )}
+              {!scope && enabledShowSummary && summarizable && (
+                <>
+                  <View className="bg-surface-secondary/90 p-2.5">
+                    <Summary story={story} />
+                  </View>
+                  <View className="bg-outline h-1" />
+                </>
+              )}
             </View>
           }
           ListFooterComponent={
@@ -298,6 +320,107 @@ export default function ThreadList({
     </>
   );
 }
+
+const Summary = ({ story }: { story: Story }) => {
+  const colors = useColorVariables();
+  const [, setShowStorySummary] = useSetting(SettingsKey.StoryShowSummary);
+  const { data: summary, ...querySummary } = useSummaryQuery(story.id);
+
+  const [page, setPage] = useState(0);
+  const [width, setWidth] = useState(0);
+
+  const handleDisable = () => {
+    Alert.alert(
+      "Disable Summary",
+      "Are you sure you want to disable the summary?\nYou can toggle it back on anytime in Settings.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Disable", style: "destructive", onPress: () => setShowStorySummary(false) },
+      ],
+    );
+  };
+
+  return (
+    <View className="bg-surface-primary/90 border-outline grow gap-2 rounded-2xl border p-2.5">
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center gap-1.5">
+          <SparklesIcon
+            size={14}
+            color={summary ? colors.primaryOnSurface : colors.ghostOnSurface}
+          />
+          {querySummary.isPending ? (
+            <ShimmerText className="text-sm font-medium">
+              Generating discussion summary...
+            </ShimmerText>
+          ) : (
+            <Text
+              className={cn(
+                "text-sm font-medium",
+                summary ? "text-on-surface-primary" : "text-on-surface-ghost",
+              )}>
+              {querySummary.isSuccess
+                ? summary
+                  ? summary.sentiment
+                  : "Discussion Summary Unavailable"
+                : "Failed to load discussion summary"}
+            </Text>
+          )}
+        </View>
+        {!querySummary.isPending && (
+          <View className="flex-row items-center gap-2.5">
+            {summary && (
+              <View className="flex-row items-center gap-1">
+                {summary.opinions.map((_, key) => (
+                  <View
+                    key={key}
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      key === Math.min(page, summary.opinions.length - 1)
+                        ? "bg-on-surface-secondary"
+                        : "bg-on-surface-ghost/50",
+                    )}
+                  />
+                ))}
+              </View>
+            )}
+            <IconActionButton
+              Icon={XIcon}
+              size={18}
+              hitSlop={8}
+              color={colors.ghostOnSurface}
+              onPress={handleDisable}
+            />
+          </View>
+        )}
+      </View>
+      {summary && (
+        <View className="gap-2.5">
+          <ScrollView
+            horizontal={true}
+            pagingEnabled={true}
+            nestedScrollEnabled={true}
+            scrollEnabled={summary.opinions.length > 1}
+            showsHorizontalScrollIndicator={false}
+            className="-mx-2.5"
+            onLayout={({ nativeEvent: { layout } }) => setWidth(layout.width)}
+            onMomentumScrollEnd={({ nativeEvent: { contentOffset } }) => {
+              if (width <= 0) return;
+              setPage(Math.round(contentOffset.x / width));
+            }}>
+            {summary.opinions.map((line, key) => (
+              <View key={key} className="px-2.5" style={{ width: width }}>
+                <Text className="text-on-surface-secondary text-sm">{line}</Text>
+              </View>
+            ))}
+          </ScrollView>
+          <Text className="text-on-surface-ghost text-xs font-medium">
+            This summary is AI-generated and may not be accurate.
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+};
 
 const ScopeHint = ({ story, scope }: { story: Story; scope: Scope }) => {
   const navigation = useNavigation<RootStackScreenProps<"Item">["navigation"]>();

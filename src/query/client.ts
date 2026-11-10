@@ -12,7 +12,6 @@ import type {
   Item,
   ProfileList,
   Search,
-  Story,
   StorySubmission,
 } from "~/client/models";
 import { Tag } from "~/client/models";
@@ -160,11 +159,11 @@ export const useCommentsQuery = (item?: Item) =>
     enabled: !!item,
   });
 
-export const useStorySummaryQuery = (story?: Story) =>
+export const useSummaryQuery = (sid?: number) =>
   useQuery({
-    queryKey: queryKeys.itemSummary(story?.id),
-    queryFn: async () => await client.worker.fetchStorySummary(story!),
-    enabled: !!story,
+    queryKey: queryKeys.itemSummary(sid),
+    queryFn: async () => await client.worker.fetchSummary(sid!),
+    enabled: !!sid,
     staleTime: 0,
   });
 

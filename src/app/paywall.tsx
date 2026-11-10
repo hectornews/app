@@ -67,7 +67,7 @@ export default function PaywallScreen({ navigation }: RootStackScreenProps<"Payw
       <Text className="text-accent mt-4 text-center text-4xl font-bold">Hector Plus</Text>
       <View className="my-6 gap-1.5">
         <View className="gap-1.5">
-          {["🤖  AI-generated story summaries"].map((line) => (
+          {["🤖  AI-generated discussion summaries"].map((line) => (
             <Text key={line} className="text-on-surface-primary text-lg font-medium">
               {line}
             </Text>

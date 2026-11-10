@@ -1,7 +1,14 @@
 import Purchases from "react-native-purchases";
+import * as z from "zod";
 
-import type { Story } from "./models";
 import { createAxios } from "./utils";
+
+const Summary = z.object({
+  opinions: z.array(z.string()),
+  sentiment: z.enum(["Very Positive", "Positive", "Mixed", "Negative", "Very Negative"]),
+});
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+type Summary = z.infer<typeof Summary>;
 
 export default class Worker {
   private client = createAxios({
@@ -17,11 +24,12 @@ export default class Worker {
     });
   }
 
-  public async fetchStorySummary(story: Story): Promise<string | null> {
-    const res = await this.client.get<string>(`/summary/${story.id}`, {
-      responseType: "text",
+  public async fetchSummary(sid: number): Promise<Summary | null> {
+    const res = await this.client.get<Summary>(`/summary/${sid}`, {
+      responseType: "json",
       validateStatus: (status) => [200, 202].includes(status),
     });
-    return res.status === 202 ? null : res.data;
+    if (res.status === 202) return null;
+    return Summary.parse(res.data);
   }
 }
