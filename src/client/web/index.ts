@@ -195,13 +195,12 @@ export default class Client {
         return {
           type: "story" as const,
           id: Number($(athing).attr("id") ?? ""),
-          author: $subline.find(".hnuser").text(),
+          author: $subline.find("> a[href^='user?id=']").text(),
           created_at: new Date(datetime).toISOString(),
           title: $titleline.text(),
           url: isInternalLink(url) ? undefined : url.toString(),
           points: Number($subline.find(".score").text().split(/\s/)[0] ?? ""),
-          comments:
-            Number($subline.find("> a:not(.hnuser)").last().text().split(/\s/)[0] ?? "") || 0,
+          comments: Number($subline.find("> a[href^='item?id=']").text().split(/\s/)[0] ?? "") || 0,
         } satisfies Story;
       })
       .toArray();
@@ -222,7 +221,7 @@ export default class Client {
               .attr("href")
               ?.match(/item\?id=(\d+)/)?.[1] ?? "",
           ),
-          author: $comhead.find(".hnuser").text(),
+          author: $comhead.find("a[href^='user?id=']").text(),
           created_at: new Date(datetime).toISOString(),
           text: $td.find(".commtext").html() ?? "",
           story_id: Number(
