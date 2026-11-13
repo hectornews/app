@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-redeclare */
 import * as z from "zod";
 
 import * as Algolia from "./algolia";

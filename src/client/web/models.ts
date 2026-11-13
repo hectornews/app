@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-redeclare */
-
 export const Tag = {
   Stories: "stories",
   Comments: "comments",

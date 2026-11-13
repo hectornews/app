@@ -32,7 +32,7 @@ export const ListKey = {
   Favorites: "favorites",
   Upvotes: "upvotes",
 } as const;
-// eslint-disable-next-line @typescript-eslint/no-redeclare
+
 export type ListKey = (typeof ListKey)[keyof typeof ListKey];
 
 const SCOPED_LIST_KEYS = [ListKey.Favorites, ListKey.Upvotes] as const;

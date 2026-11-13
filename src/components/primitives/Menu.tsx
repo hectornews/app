@@ -44,7 +44,7 @@ type MenuContext = {
   };
   $onClose: React.RefObject<() => Promise<unknown>>;
 };
-// eslint-disable-next-line @typescript-eslint/no-redeclare
+
 const MenuContext = createContext<MenuContext | null>(null);
 
 const useMenu = () => {

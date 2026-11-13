@@ -7,7 +7,6 @@ const Summary = z.object({
   opinions: z.array(z.string()),
   sentiment: z.enum(["Very Positive", "Positive", "Mixed", "Negative", "Very Negative"]),
 });
-// eslint-disable-next-line @typescript-eslint/no-redeclare
 type Summary = z.infer<typeof Summary>;
 
 export default class Worker {

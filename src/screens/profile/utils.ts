@@ -7,7 +7,7 @@ export const TabList = {
   Submissions: "submissions",
   ...ProfileList,
 } as const;
-// eslint-disable-next-line @typescript-eslint/no-redeclare
+
 export type TabList = (typeof TabList)[keyof typeof TabList];
 
 export const useTabLists = (self: boolean) => {

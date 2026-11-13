@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-redeclare */
-
 import * as z from "zod";
 
 import { ItemType } from "../types";

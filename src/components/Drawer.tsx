@@ -30,7 +30,7 @@ type DrawerContext = {
   open: () => void;
   close: () => void;
 };
-// eslint-disable-next-line @typescript-eslint/no-redeclare
+
 const DrawerContext = createContext<DrawerContext | null>(null);
 
 export const useDrawer = () => useContext(DrawerContext)!;

@@ -39,7 +39,7 @@ export const Tab = {
   Library: "Library",
   Profile: "Profile",
 } as const;
-// eslint-disable-next-line @typescript-eslint/no-redeclare
+
 export type Tab = (typeof Tab)[keyof typeof Tab];
 
 export const isScreenTab = (name: string): name is Tab => Object.values(Tab).includes(name as Tab);

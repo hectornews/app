@@ -14,7 +14,7 @@ export const SettingsKey = {
   CommentLineSpacing: "comment.lineSpacing",
   CommentParagraphSpacing: "comment.paragraphSpacing",
 } as const;
-// eslint-disable-next-line @typescript-eslint/no-redeclare
+
 export type SettingsKey = (typeof SettingsKey)[keyof typeof SettingsKey];
 
 export type SettingsValue<K extends SettingsKey> = Settings extends Record<K, infer V> ? V : never;
@@ -30,7 +30,7 @@ export const Settings = z.object({
   [SettingsKey.CommentLineSpacing]: z.number().min(1).max(2).multipleOf(0.5).catch(1.5),
   [SettingsKey.CommentParagraphSpacing]: z.number().min(0).max(20).multipleOf(5).catch(10),
 });
-// eslint-disable-next-line @typescript-eslint/no-redeclare
+
 export type Settings = z.infer<typeof Settings>;
 
 export const {

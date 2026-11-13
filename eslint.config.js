@@ -13,6 +13,7 @@ module.exports = defineConfig([
   {
     files: ["**/*.{ts,tsx}"],
     rules: {
+      "@typescript-eslint/no-redeclare": "off",
       "@typescript-eslint/consistent-type-imports": "warn",
     },
   },
