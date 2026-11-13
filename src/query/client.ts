@@ -18,7 +18,12 @@ import { Tag } from "~/client/models";
 import { useUser } from "~/store/auth";
 
 import { queryClient, queryKeys } from ".";
-import { batchSetItemQueryData, useInfiniteQuery, type ListQueryResult } from "./utils";
+import {
+  batchSetItemQueryData,
+  batchSetPartialItemQueryData,
+  useInfiniteQuery,
+  type ListQueryResult,
+} from "./utils";
 
 const BATCH_SIZE = 10;
 
@@ -144,6 +149,7 @@ export const useItemQuery = <T extends Item>(schema: z.ZodType<T>, id?: number) 
     queryFn: async () => await client.fetchItem(id!, schema),
     enabled: !!id,
     subscribed: isFocused,
+    refetchOnMount: true, // this only refetches items explicitly invalidated due to `staleTime: Infinity`
   });
 };
 
@@ -185,7 +191,8 @@ export const useProfileListItemsQuery = (
     queryKey: queryKeys.profilelist(list, { tag, username }),
     queryFn: async ({ pageParam }) => {
       const response = await next(pageParam);
-      batchSetItemQueryData(response.results);
+      // web client cannot scrape the full item, i.e., the story text field is empty
+      batchSetPartialItemQueryData(response.results);
       return response;
     },
     initialPageParam: 0,
