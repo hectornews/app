@@ -9,7 +9,7 @@ import Animated, {
 import { runOnJS } from "react-native-worklets";
 import { type FlashListRef } from "@shopify/flash-list";
 
-import { Tag, type Item, type Profile, type ProfileList } from "~/client/models";
+import type { Item, Profile, ProfileList, Tag } from "~/client/models";
 import { ItemList, Pager } from "~/components";
 import { useProfileListItemsQuery, useSubmissionsQuery } from "~/query/client";
 import { useOptionalAtomValue } from "~/utils";
@@ -94,7 +94,6 @@ const List = React.memo(function List({
       query={query}
       items={items}
       onScroll={handleAnimatedScroll}
-      extraItemProps={tag === Tag.Comments ? () => ({ hideLink: true }) : undefined}
       initialScrollIndexParams={{ viewOffset: -headerHeight }}
       progressViewOffset={headerHeight} // android only
       {...Platform.select({

@@ -72,6 +72,13 @@ export const useProfileQuery = (username?: string) =>
     enabled: !!username,
   });
 
+export const useFeedItemQuery = (id?: number) =>
+  useQuery({
+    queryKey: queryKeys.item(id),
+    queryFn: async () => await client.fetchFeedItem(id!),
+    enabled: !!id,
+  });
+
 export const useFeedItemsQuery = (feed?: Feed): ListQueryResult<FeedItem[]> => {
   const queryFeed = useQuery({
     queryKey: queryKeys.feed(feed),
