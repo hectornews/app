@@ -235,7 +235,6 @@ export default function ThreadList({
           contentContainerStyle={{ paddingBottom: insets.bottom + dimensions.height * 0.1 }}
           scrollIndicatorInsets={{ bottom: insets.bottom }}
           automaticallyAdjustsScrollIndicatorInsets={false}
-          scrollEnabled={!query.isPending}
           removeClippedSubviews={true}
           onScroll={({ nativeEvent }) => {
             const offset = nativeEvent.contentOffset.y;
@@ -256,21 +255,20 @@ export default function ThreadList({
                   progressBackgroundColor: colors.primarySurface,
                 },
               })}
-              enabled={query.isSuccess}
+              enabled={query.isSuccess} // android only
               refreshing={query.isRefetching}
-              onRefresh={() => client.invalidateQueries({ queryKey: queryKeys.item(story.id) })}
+              onRefresh={
+                query.isSuccess
+                  ? () => client.invalidateQueries({ queryKey: queryKeys.item(story.id) })
+                  : undefined
+              }
             />
           }
           ListHeaderComponent={
             <View onLayout={({ nativeEvent }) => setCardHeight(nativeEvent.layout.height)}>
               <ListHeader story={story} commentable={commentable} />
               <View className="bg-outline h-1" />
-              {scope?.viewmode === "comment thread" && (
-                <>
-                  <ScopeHint story={story} scope={scope} />
-                  <View className="bg-outline h-1" />
-                </>
-              )}
+              {scope?.viewmode === "comment thread" && <ScopeHint story={story} scope={scope} />}
               {!scope && enabledShowSummary && summarizable && (
                 <>
                   <View className="bg-surface-secondary/90 p-2.5">
