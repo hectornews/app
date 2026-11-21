@@ -340,8 +340,8 @@ const Summary = ({ story }: { story: Story }) => {
 
   return (
     <View className="bg-surface-primary/90 border-outline grow gap-2 rounded-2xl border p-2.5">
-      <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-1.5">
+      <View className="flex-row items-center justify-between gap-2">
+        <View className="shrink flex-row items-center gap-1.5">
           <SparklesIcon
             size={14}
             color={summary ? colors.primaryOnSurface : colors.ghostOnSurface}
@@ -353,7 +353,7 @@ const Summary = ({ story }: { story: Story }) => {
           ) : (
             <Text
               className={cn(
-                "text-sm font-medium",
+                "shrink text-sm font-medium",
                 summary ? "text-on-surface-primary" : "text-on-surface-ghost",
               )}>
               {querySummary.isSuccess

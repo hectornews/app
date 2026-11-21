@@ -70,7 +70,7 @@ export default function PostCard({
         )}
         {story.text && <TextView>{story.text}</TextView>}
         <View className="mt-3 flex-row items-end justify-between gap-10">
-          <View className="shrink flex-row items-center gap-5">
+          <View className="flex-row items-center gap-5">
             <UpvoteButton
               item={story}
               compact={false}
@@ -100,8 +100,8 @@ export default function PostCard({
               </Text>
             </Touchable>
           </View>
-          <View className="shrink flex-row items-center gap-2.5 overflow-hidden">
-            <Text className="text-on-surface-ghost text-sm font-medium">
+          <View className="shrink flex-row items-center gap-2.5">
+            <Text className="text-on-surface-ghost shrink text-sm font-medium">
               {moment(story.created_at).fromNow()}
             </Text>
             <Touchable activeOpacity={0.75} onPress={() => pushProfile({ username: story.author })}>

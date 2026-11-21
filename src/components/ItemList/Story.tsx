@@ -90,7 +90,6 @@ const ItemListStory = React.memo(function ItemListStory({
           {story.type !== "job" && (
             <Touchable
               activeOpacity={0.75}
-              className="shrink"
               disabled={!story.url}
               onPress={() => openLink(story.url!)}>
               <Text
@@ -104,9 +103,12 @@ const ItemListStory = React.memo(function ItemListStory({
         <Text className="text-on-surface-primary font-display text-lg/6">{story.title}</Text>
         {enabledShowThumbnail && (
           <View className="flex-row items-center">
-            <Text className="text-on-surface-secondary text-sm font-medium">
-              {`${moment(story.created_at).fromNow()} • `}
+            <Text
+              numberOfLines={1}
+              className="text-on-surface-secondary shrink text-sm font-medium">
+              {moment(story.created_at).fromNow()}
             </Text>
+            <Text className="text-on-surface-secondary text-sm font-medium"> • </Text>
             <Touchable activeOpacity={0.75} onPress={() => pushProfile({ username: story.author })}>
               <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
                 {story.author}
@@ -114,7 +116,7 @@ const ItemListStory = React.memo(function ItemListStory({
             </Touchable>
           </View>
         )}
-        <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center justify-between gap-4">
           {story.type !== "job" && (
             <Pressable hitSlop={6} className="flex-row items-center gap-2.5">
               <View className="flex-row items-center gap-4">
@@ -167,10 +169,13 @@ const ItemListStory = React.memo(function ItemListStory({
             </Pressable>
           )}
           {!enabledShowThumbnail && (
-            <View className="flex-row items-center">
-              <Text className="text-on-surface-secondary text-sm font-medium">
-                {`${moment(story.created_at).fromNow()} • `}
+            <View className="shrink flex-row items-center">
+              <Text
+                numberOfLines={1}
+                className="text-on-surface-secondary shrink text-sm font-medium">
+                {moment(story.created_at).fromNow()}
               </Text>
+              <Text className="text-on-surface-secondary text-sm font-medium"> • </Text>
               <Touchable
                 activeOpacity={0.75}
                 onPress={() => pushProfile({ username: story.author })}>

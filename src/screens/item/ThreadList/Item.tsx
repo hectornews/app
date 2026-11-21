@@ -149,7 +149,7 @@ const ThreadListItem = React.memo(function ThreadListItem({
               onPress={handlePress}
               onLongPress={handleLongPress}
               hitSlop={{ top: 10, bottom: 10, right: 10 }}
-              className="flex-row items-center justify-between">
+              className="flex-row items-center justify-between gap-4">
               <View className="shrink grow flex-row items-center gap-2.5">
                 <Touchable
                   hitSlop={{
@@ -167,7 +167,7 @@ const ThreadListItem = React.memo(function ThreadListItem({
                 {story.author === comment.author && (
                   <Text className="text-on-surface-ghost text-sm font-medium">OP</Text>
                 )}
-                <Text className="text-on-surface-ghost text-sm font-medium">
+                <Text className="text-on-surface-ghost shrink text-sm font-medium">
                   {moment(comment.created_at).fromNow()}
                 </Text>
               </View>

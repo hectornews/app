@@ -59,13 +59,13 @@ const ItemListComment = React.memo(function ItemListComment({ comment }: ItemLis
               {comment.author}
             </Text>
           </Touchable>
-          <Text className="text-on-surface-ghost android:text-sm ios:text-sm/0 font-medium">
+          <Text className="text-on-surface-ghost android:text-sm ios:text-sm/0 shrink font-medium">
             {moment(comment.created_at).fromNow()}
           </Text>
         </View>
         <Touchable
           className={cn(
-            "flex-row justify-between gap-1",
+            "flex-row items-center justify-between gap-1",
             "light:border-on-surface-ghost/25 dark:border-on-surface-ghost/75 border-l-2",
           )}
           defaultUnderlayOpacity={0}

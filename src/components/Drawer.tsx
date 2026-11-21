@@ -186,8 +186,8 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
               onNavigate();
               navigation.navigate("Tabs", { screen: "Profile" });
             }}>
-            <View className="grow flex-row items-center justify-between">
-              <Text className="text-on-surface-primary text-lg font-bold">
+            <View className="grow flex-row items-center justify-between gap-4">
+              <Text numberOfLines={1} className="text-on-surface-primary shrink text-lg font-bold">
                 {profile?.id ?? user.username}
               </Text>
               {profile && (
@@ -238,7 +238,7 @@ const PlusBanner = () => {
         Platform.OS === "ios" && "from-accent bg-linear-30 to-rose-500/75",
         Platform.OS === "android" && "bg-amber-500/90",
       )}>
-      <View>
+      <View className="shrink">
         <Text numberOfLines={1} className="text-lg font-bold text-white">
           Upgrade to Plus
         </Text>

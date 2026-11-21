@@ -115,7 +115,7 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
           value={title}
           onChangeText={setTitle}
         />
-        <View className="relative shrink flex-row items-center">
+        <View className="relative flex-row items-center">
           <View className="absolute left-2 z-10">
             <LinkIcon size={18} color={colors.ghostOnSurface} />
           </View>

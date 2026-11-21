@@ -177,7 +177,7 @@ function Banner({
             {story.title}
           </Text>
           <View className="flex-row items-center gap-2.5">
-            <View className="flex-row items-center gap-1">
+            <View className="shrink flex-row items-center gap-1">
               <ArrowUpIcon size={14} color={colors.secondaryOnSurface} />
               <Text
                 numberOfLines={1}
@@ -185,7 +185,7 @@ function Banner({
                 {story.points.humanize()}
               </Text>
             </View>
-            <View className="flex-row items-center gap-1">
+            <View className="shrink flex-row items-center gap-1">
               <MessageCircleIcon size={14} color={colors.secondaryOnSurface} />
               <Text
                 numberOfLines={1}
@@ -193,15 +193,17 @@ function Banner({
                 {story.comments.humanize()}
               </Text>
             </View>
-            <View className="flex-row items-center gap-1">
+            <View className="shrink flex-row items-center gap-1">
               <ClockIcon size={14} color={colors.secondaryOnSurface} />
               <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
                 {moment(story.created_at).fromNow(true)}
               </Text>
             </View>
-            <View className="flex-row items-center gap-1">
+            <View className="shrink flex-row items-center gap-1">
               <User2Icon size={14} color={colors.secondaryOnSurface} />
-              <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
+              <Text
+                numberOfLines={1}
+                className="text-on-surface-secondary shrink text-sm font-medium">
                 {story.author}
               </Text>
             </View>

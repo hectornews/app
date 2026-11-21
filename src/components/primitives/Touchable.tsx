@@ -12,6 +12,7 @@ export default function StyledTouchableHaptics({
   ...props
 }: TouchableProps & { ios_haptics?: Haptics.ImpactFeedbackStyle }) {
   props = useMergedProps(props, {
+    className: "shrink",
     onPress: () => {
       if (ios_haptics !== undefined && Platform.OS === "ios") {
         Haptics.impactAsync(ios_haptics);
