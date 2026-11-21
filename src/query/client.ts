@@ -21,6 +21,7 @@ import { queryClient, queryKeys } from ".";
 import {
   batchSetItemQueryData,
   batchSetPartialItemQueryData,
+  selectInfiniteItems,
   useInfiniteQuery,
   type ListQueryResult,
 } from "./utils";
@@ -120,7 +121,7 @@ export const useSearchQuery = (params: Search.Params) => {
     initialPageParam: 0,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPageParam + 1 < lastPage.pages ? lastPageParam + 1 : undefined,
-    select: (data) => data.pages.flatMap((page) => page.results),
+    select: selectInfiniteItems,
   });
 };
 
@@ -137,7 +138,7 @@ export const useSubmissionsQuery = (params: { tag: Tag; username: string }, enab
     initialPageParam: 0,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPageParam + 1 < lastPage.pages ? lastPageParam + 1 : undefined,
-    select: (data) => data.pages.flatMap((page) => page.results),
+    select: selectInfiniteItems,
     enabled,
   });
 };
@@ -199,7 +200,7 @@ export const useProfileListItemsQuery = (
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       lastPage.more ? lastPageParam + 1 : undefined,
     placeholderData: keepPreviousData,
-    select: (data) => data.pages.flatMap((page) => page.results),
+    select: selectInfiniteItems,
     enabled,
   });
 };

@@ -43,6 +43,14 @@ export type Item = z.infer<typeof Item>;
 export const isItemStory = (item?: Item | null): item is Story =>
   ["story", "job", "poll"].includes(item?.type ?? "");
 
+export const isCommentAlive = (comment: Comment): boolean => {
+  const HIDDEN_COMMENT_TEXTS = ["[dead]", "[delayed]"];
+  return (
+    HIDDEN_COMMENT_TEXTS.includes(comment.text.trim()) ||
+    HIDDEN_COMMENT_TEXTS.includes(comment.story_title?.trim() ?? "")
+  );
+};
+
 const FeedItemStory = Firebase.Story.transform(
   ({ time, by, score, descendants, ...data }) =>
     ({

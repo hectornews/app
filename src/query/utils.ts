@@ -9,6 +9,7 @@ import {
   type UseInfiniteQueryResult,
 } from "@tanstack/react-query";
 
+import { isCommentAlive, isItemStory, type Item } from "~/client/models";
 import { isPlainObject } from "~/utils";
 
 import { queryClient, queryKeys } from ".";
@@ -23,6 +24,11 @@ export type ListQueryResult<T> = {
   refetch: () => Promise<unknown>;
   fetchNextPage: () => Promise<unknown>;
 };
+
+export const selectInfiniteItems = <T extends Item>(data: InfiniteData<{ results: T[] }>): T[] =>
+  data.pages
+    .flatMap((page) => page.results)
+    .filter((item) => isItemStory(item) || !isCommentAlive(item));
 
 export const batchSetItemQueryData = <T extends { id: number }>(items: T[]) => {
   notifyManager.batch(() =>
