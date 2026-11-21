@@ -1,10 +1,11 @@
 import { useMemo } from "react";
 import { Text, View } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import type { ChildNode, Element as ElementNode, Text as TextNode } from "domhandler";
 import { parseDocument } from "htmlparser2";
 
 import { SettingsKey, useSettings } from "~/store/settings";
-import { BASE_URL, isInternalLink, useOpenItem, useOpenLink } from "~/utils";
+import { BASE_URL, parseDeepLink, parseURL, useOpenLink } from "~/utils";
 
 const BULLET = "•";
 const BULLET_REGEXP = /(^|\n)([ \t]*)\* (?=\S)/g;
@@ -44,18 +45,17 @@ export default function TextView({
   numberOfLines?: number;
   children: string;
 }) {
-  const openItem = useOpenItem();
+  const navigation = useNavigation<any>();
+
   const openLink = useOpenLink();
   const [settings] = useSettings();
 
   const enhanced = _enhanced ?? settings[SettingsKey.CommentUseEnhancedRendering];
 
   const handleLinkPress = (href: URL) => {
-    if (isInternalLink(href)) {
-      const id = href.searchParams.get("id");
-      if (id) return openItem({ id: Number(id) });
-    }
-    openLink(href);
+    const link = parseDeepLink(href);
+    if (!link) return openLink(href);
+    navigation.push(...link);
   };
 
   const renderTextNode = (node: TextNode, tag: string) => {
@@ -64,12 +64,7 @@ export default function TextView({
   };
 
   const renderElementNode = (node: ElementNode, i: number) => {
-    let href: URL | undefined;
-    if (node.name === "a") {
-      try {
-        href = new URL(node.attribs["href"]);
-      } catch {}
-    }
+    const href = node.name === "a" ? parseURL(node.attribs["href"]) : undefined;
     return (
       <Text
         key={i}

@@ -16,7 +16,7 @@ import { Emitter, EventType } from "~/event";
 import type { TabParamList } from "~/navigation";
 import { useUser } from "~/store/auth";
 import { PreferencesKey, usePreferences, type Preferences } from "~/store/preferences";
-import { useColorVariables } from "~/utils";
+import { useColorVariables, useShareIntentHandler } from "~/utils";
 
 import CatalogScreen from "./catalog";
 import HomeScreen from "./index";
@@ -45,11 +45,14 @@ const TABS: (TabConfig | ((prefs: Preferences) => TabConfig))[] = [
 const Tabs = createBottomTabNavigator<TabParamList>();
 
 export default function TabsLayout() {
+  useShareIntentHandler();
+
   const [prefs] = usePreferences();
   const tabs: TabConfig[] = useMemo(
     () => TABS.map((tab) => (typeof tab === "function" ? tab(prefs) : tab)),
     [prefs],
   );
+
   return (
     <Tabs.Navigator
       initialRouteName="Home"

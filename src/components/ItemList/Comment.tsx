@@ -6,7 +6,7 @@ import type { Comment } from "~/client/models";
 import { SettingsKey, useSetting } from "~/store/settings";
 import {
   BASE_URL,
-  isInternalLink,
+  isInternalItemLink,
   useColorVariables,
   useLinkThumbnail,
   useOpenItem,
@@ -27,11 +27,13 @@ const ItemListComment = React.memo(function ItemListComment({
   const openItem = useOpenItem();
   const pushProfile = usePushProfile();
 
-  const url = comment.story_url ? new URL(comment.story_url) : undefined;
-
   const [enabledShowThumbnail] = useSetting(SettingsKey.StoryShowThumbnail);
-  const thumbnail = useLinkThumbnail(enabledShowThumbnail ? url : undefined);
-  const showThumbnail = enabledShowThumbnail && thumbnail && url && !isInternalLink(url);
+  const thumbnail = useLinkThumbnail(enabledShowThumbnail ? comment.story_url : undefined);
+  const showThumbnail =
+    enabledShowThumbnail &&
+    thumbnail &&
+    comment.story_url &&
+    !isInternalItemLink(comment.story_url);
 
   const colors = useColorVariables();
 
@@ -74,7 +76,7 @@ const ItemListComment = React.memo(function ItemListComment({
           <View className="shrink gap-1 px-4 py-2">
             {!hideLink && (
               <Text className="text-on-surface-ghost text-xs font-medium" numberOfLines={1}>
-                {url ? url.hostname : BASE_URL.hostname}
+                {comment.story_url ? comment.story_url.hostname : BASE_URL.hostname}
               </Text>
             )}
             <Text

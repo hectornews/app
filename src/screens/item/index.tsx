@@ -29,7 +29,7 @@ export default function ItemScreen({ route, navigation }: RootStackScreenProps<"
 
   const user = useUser();
 
-  const queryItem = useItemQuery(Item, Number(id));
+  const queryItem = useItemQuery(Item, id);
   const { data: item } = queryItem;
 
   const comment = item?.type === "comment" ? (item satisfies Comment) : undefined;
@@ -44,7 +44,7 @@ export default function ItemScreen({ route, navigation }: RootStackScreenProps<"
       ? (item as Exclude<Story, { type: "job" }>)
       : undefined;
 
-  const { mutate: toggleRead } = useToggleReadMutation(Number(sid));
+  const { mutate: toggleRead } = useToggleReadMutation(sid ?? 0);
 
   const { text } = useOptionalAtomValue(story ? $comment(story.id) : undefined, { text: "" });
 

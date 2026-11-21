@@ -23,7 +23,7 @@ import { SettingsKey, useSetting } from "~/store/settings";
 import {
   BASE_URL,
   getItemInternalLink,
-  isInternalLink,
+  isInternalItemLink,
   useColorVariables,
   useLinkThumbnail,
   useOpenItem,
@@ -58,8 +58,7 @@ const ItemListStory = React.memo(function ItemListStory({
 
   const [enabledShowThumbnail] = useSetting(SettingsKey.StoryShowThumbnail);
 
-  const url = story.url ? new URL(story.url) : undefined;
-  const thumbnail = useLinkThumbnail(enabledShowThumbnail ? url : undefined);
+  const thumbnail = useLinkThumbnail(enabledShowThumbnail ? story.url : undefined);
 
   const { data: read = null } = useGetReadsQuery(story.id);
   const { mutate: toggleRead } = useToggleReadMutation(story.id);
@@ -68,8 +67,8 @@ const ItemListStory = React.memo(function ItemListStory({
   const { mutate: toggleBookmark } = useToggleBookmarkMutation(story.id);
 
   const handlePress = () => {
-    if (story.type === "job") url && openLink(url);
-    else openItem({ id: story.id, feed, index });
+    if (story.type !== "job") return openItem({ id: story.id, feed, index });
+    if (story.url) openLink(story.url);
   };
 
   const colors = useColorVariables();
@@ -92,11 +91,12 @@ const ItemListStory = React.memo(function ItemListStory({
             <Touchable
               activeOpacity={0.75}
               className="shrink"
-              onPress={url ? () => openLink(url) : undefined}>
+              disabled={!story.url}
+              onPress={() => openLink(story.url!)}>
               <Text
                 numberOfLines={1}
                 className="text-on-surface-ghost android:text-sm ios:text-sm/0 font-medium">
-                {url ? url.hostname : BASE_URL.hostname}
+                {story.url ? story.url.hostname : BASE_URL.hostname}
               </Text>
             </Touchable>
           )}
@@ -182,8 +182,11 @@ const ItemListStory = React.memo(function ItemListStory({
           )}
         </View>
       </View>
-      {url && !isInternalLink(url) && enabledShowThumbnail && (
-        <Pressable disabled={!url} onPress={() => openLink(url)} className="aspect-square w-1/4">
+      {story.url && !isInternalItemLink(story.url) && enabledShowThumbnail && (
+        <Pressable
+          disabled={!story.url}
+          onPress={() => openLink(story.url!)}
+          className="aspect-square w-1/4">
           {thumbnail && (
             <Image
               source={{ uri: thumbnail.toString() }}

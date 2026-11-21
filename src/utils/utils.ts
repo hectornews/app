@@ -1,6 +1,8 @@
 import { Platform } from "react-native";
 import * as cheerio from "cheerio/slim";
 
+import type { RootStackParamList } from "~/navigation";
+
 import fetch from "./fetch";
 
 export const BASE_URL = new URL("https://news.ycombinator.com/");
@@ -20,14 +22,57 @@ export const isIOS26Above = () => {
   return parseInt(Platform.Version, 10) >= 26;
 };
 
-export function isInternalLink(url: URL): boolean {
-  return url.hostname === BASE_URL.hostname && url.pathname === "/item";
+export function isInternalItemLink(url: URL): boolean {
+  return (
+    url.hostname === BASE_URL.hostname &&
+    url.pathname === "/item" &&
+    !!parseId(url.searchParams.get("id"))
+  );
 }
 
 export function getItemInternalLink(id: number): URL {
   const url = new URL(`item`, BASE_URL);
   url.searchParams.set("id", id.toString());
   return url;
+}
+
+export function parseURL(input: any): URL | null {
+  if (input instanceof URL) return input;
+  if (typeof input !== "string") return null;
+  try {
+    return new URL(input.trim());
+  } catch {
+    return null;
+  }
+}
+
+export function parseId(input: any): number {
+  const id = Number(input);
+  if (Number.isInteger(id) && id > 0) return id;
+  return NaN;
+}
+
+export function parseDeepLink(input: URL | string):
+  | {
+      [K in keyof RootStackParamList]: [screen: K, params: RootStackParamList[K]];
+    }[keyof RootStackParamList]
+  | undefined {
+  const url = parseURL(input);
+  if (!url || url.hostname !== BASE_URL.hostname) return;
+
+  const param = url.searchParams.get("id");
+  if (!param) return;
+
+  switch (url.pathname) {
+    case "/item": {
+      const id = parseId(param);
+      if (id) return ["Item", { id }];
+    }
+    case "/user": {
+      const username = param.trim();
+      return ["Profile", { username }];
+    }
+  }
 }
 
 export function getLinkFavicon(url: URL, size: number = 16): URL {

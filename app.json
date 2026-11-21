@@ -21,6 +21,17 @@
           "backgroundColor": "#f97316",
           "image": "./assets/splash.png"
         }
+      ],
+      [
+        "expo-share-intent",
+        {
+          "iosShareExtensionName": "Open in Hector",
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+            "NSExtensionActivationSupportsText": true
+          },
+          "androidIntentFilters": ["text/*"]
+        }
       ]
     ],
     "experiments": {

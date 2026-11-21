@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, Linking, Platform, Share } from "react-native";
+import { Alert, Keyboard, Linking, Platform, Share } from "react-native";
 import {
   DarkTheme as NavigationDarkTheme,
   DefaultTheme as NavigationDefaultTheme,
@@ -13,15 +13,16 @@ import {
   type Theme,
 } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
+import { useShareIntent } from "expo-share-intent";
 import * as WebBrowser from "expo-web-browser";
 import { atom, useAtomValue, type Atom } from "jotai";
 import { useCSSVariable, useUniwind } from "uniwind";
 
 import { Emitter, EventType } from "~/event";
-import type { RootStackParamList, RootStackScreenProps } from "~/navigation";
+import type { RootStackParamList } from "~/navigation";
 import { SettingsKey, useSetting } from "~/store/settings";
 
-import { fetchLinkThumbnail } from "./utils";
+import { fetchLinkThumbnail, parseDeepLink, parseId } from "./utils";
 
 export const useMergedProps = <T extends Record<string, any>>(
   ...allProps: (T | null | undefined)[]
@@ -169,14 +170,14 @@ export const useCurrentRoute = () =>
 
 export const useShareLink = () => {
   const theme = useTheme();
-  return (url: URL | string) =>
+  return (url: URL) =>
     Share.share({ message: url.toString() }, { tintColor: theme.colors.primary });
 };
 
 export const useOpenLink = () => {
   const theme = useTheme();
   const [enabledInAppBrowser] = useSetting(SettingsKey.LinkUseInAppBrowser);
-  return (url: URL | string) => {
+  return (url: URL) => {
     if (enabledInAppBrowser) {
       WebBrowser.openBrowserAsync(url.toString(), {
         controlsColor: theme.colors.primary,
@@ -203,14 +204,37 @@ export const useLinkThumbnail = (url?: URL): URL | null => {
 
 export const useOpenItem = (): ((params: RootStackParamList["Item"]) => void) => {
   const route = useCurrentRoute();
-  const navigation = useNavigation<RootStackScreenProps<any>["navigation"]>();
+  const navigation = useNavigation<any>();
   return (params: RootStackParamList["Item"]) => {
+    if (!parseId(params.id)) {
+      throw new Error(`invalid item id: ${params.id}`);
+    }
     if (route.name === "Item") {
       const { id } = route.params as RootStackParamList["Item"];
       if (id === params.id) return navigation.replaceParams(params);
     }
     navigation.push("Item", params);
   };
+};
+
+export const useShareIntentHandler = () => {
+  const navigation = useNavigation<any>();
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntent();
+
+  useEffect(() => {
+    if (!hasShareIntent) return;
+    const url = shareIntent.webUrl ?? shareIntent.text;
+    const link = url ? parseDeepLink(url) : undefined;
+    resetShareIntent();
+    if (!link) {
+      return Alert.alert(
+        "Unsupported Link",
+        "Only Hacker News story, comment and user links can be opened in Hector.",
+      );
+    }
+    if (link.length > 0) return navigation.push(...link);
+    navigation.navigate("Tabs", { screen: "Home" }, { pop: true });
+  }, [hasShareIntent, shareIntent, resetShareIntent, navigation]);
 };
 
 export const usePushProfile = (): ((params: RootStackParamList["Profile"]) => void) => {

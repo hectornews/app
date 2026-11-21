@@ -31,16 +31,15 @@ export default function PostCard({
 
   const [enabledShowThumbnail] = useSetting(SettingsKey.StoryShowThumbnail);
 
-  const url = story.url ? new URL(story.url) : undefined;
-  const thumbnail = useLinkThumbnail(enabledShowThumbnail ? url : undefined);
-  const [favicon, setFavicon] = useState(url ? getLinkFavicon(url) : null);
+  const thumbnail = useLinkThumbnail(enabledShowThumbnail ? story.url : undefined);
+  const [favicon, setFavicon] = useState(story.url ? getLinkFavicon(story.url) : null);
 
   const colors = useColorVariables();
 
   return (
     <>
       {thumbnail && (
-        <Pressable disabled={!url} onPress={() => openLink(url!)}>
+        <Pressable disabled={!story.url} onPress={() => openLink(story.url!)}>
           <Image
             source={thumbnail.toString()}
             contentFit="cover"
@@ -53,7 +52,7 @@ export default function PostCard({
         <Text selectable={true} className="text-on-surface-primary font-display text-2xl/8">
           {story.title}
         </Text>
-        {url && (
+        {story.url && (
           <View className="flex-row items-center gap-1.5">
             <Image
               style={{ width: 18, height: 18 }}
@@ -63,9 +62,9 @@ export default function PostCard({
             />
             <Text
               numberOfLines={1}
-              onPress={() => openLink(url)}
+              onPress={() => openLink(story.url!)}
               className="shrink text-base font-medium text-blue-500">
-              {url.hostname + url.pathname}
+              {story.url.hostname + story.url.pathname}
             </Text>
           </View>
         )}

@@ -1,7 +1,7 @@
 import * as cheerio from "cheerio/slim";
 
 import { type User } from "~/store/auth";
-import { BASE_URL, isInternalLink } from "~/utils";
+import { BASE_URL, isInternalItemLink } from "~/utils";
 
 import { createAxios } from "../utils";
 import {
@@ -198,7 +198,7 @@ export default class Client {
           author: $subline.find("> a[href^='user?id=']").text(),
           created_at: new Date(datetime).toISOString(),
           title: $titleline.text(),
-          url: isInternalLink(url) ? undefined : url.toString(),
+          url: isInternalItemLink(url) ? undefined : url.toString(),
           points: Number($subline.find(".score").text().split(/\s/)[0] ?? ""),
           comments: Number($subline.find("> a[href^='item?id=']").text().split(/\s/)[0] ?? "") || 0,
         } satisfies Story;

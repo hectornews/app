@@ -160,7 +160,7 @@ function Banner({
   story: Exclude<Story, { type: "job" }>;
   onPress: () => void;
 }) {
-  const thumbnail = useLinkThumbnail(story.url ? new URL(story.url) : undefined);
+  const thumbnail = useLinkThumbnail(story.url);
   const colors = useColorVariables();
   return (
     <Animated.View
