@@ -1,11 +1,6 @@
 import * as z from "zod";
 
-import { ItemType } from "../types";
-
-const zurl = z.preprocess(
-  (value) => value || undefined, // handle empty strings as well
-  z.url({ protocol: /^https?$/ }).nullish(),
-);
+import { ItemType, zcount, zid, zurl } from "../types";
 
 const ztext = z
   .string()
@@ -14,7 +9,7 @@ const ztext = z
 
 const ItemMeta = z.object({
   type: ItemType,
-  id: z.number(),
+  id: zid,
   author: z.string(),
   created_at: z.iso.datetime(),
 });
@@ -24,7 +19,7 @@ export const Story = ItemMeta.extend({
   title: z.string(),
   url: zurl,
   text: ztext,
-  points: z.number(),
+  points: zcount,
   get children(): z.ZodOptional<z.ZodArray<typeof Comment>> {
     return z.array(Comment).optional();
   },
@@ -44,8 +39,8 @@ export const Poll = ItemMeta.extend({
   title: z.string(),
   url: zurl,
   text: ztext,
-  points: z.number(),
-  options: z.array(z.number()),
+  points: zcount,
+  options: z.array(zid),
   get children(): z.ZodOptional<z.ZodArray<typeof Comment>> {
     return z.array(Comment).optional();
   },
@@ -56,13 +51,13 @@ export const Poll = ItemMeta.extend({
 // probably not used but kept for completeness
 export const PollOption = ItemMeta.extend({
   type: z.literal(ItemType.enum.pollopt),
-  points: z.number(),
+  points: zcount,
 });
 
 export const Comment = ItemMeta.extend({
   type: z.literal(ItemType.enum.comment),
-  parent_id: z.number(),
-  story_id: z.number(),
+  parent_id: zid,
+  story_id: zid,
   text: z.string(),
   get children(): z.ZodOptional<z.ZodArray<typeof Comment>> {
     return z.array(Comment).optional();
@@ -75,7 +70,7 @@ export const Comment = ItemMeta.extend({
   })
   // for compatibility with top-level Comment model
   .extend({
-    depth: z.number().default(0),
+    depth: zcount.default(0),
     greytone: z.number().default(0),
   });
 

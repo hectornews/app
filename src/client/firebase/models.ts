@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-import { ItemType } from "../types";
+import { ItemType, zcount, zid, zurl } from "../types";
 
 export const Feed = {
   Top: "top",
@@ -11,11 +11,6 @@ export const Feed = {
 } as const;
 export type Feed = (typeof Feed)[keyof typeof Feed];
 
-const zurl = z.preprocess(
-  (value) => value || undefined, // handle empty strings as well
-  z.url({ protocol: /^https?$/ }).optional(),
-);
-
 const ztext = z
   .string()
   .optional()
@@ -23,8 +18,8 @@ const ztext = z
 
 const ItemMeta = z.looseObject({
   type: ItemType,
-  id: z.number(),
-  time: z.number(),
+  id: zid,
+  time: zid,
   by: z.string(),
 });
 
@@ -33,8 +28,8 @@ export const Story = ItemMeta.extend({
   title: z.string(),
   url: zurl,
   text: ztext,
-  score: z.number(),
-  descendants: z.number(),
+  score: zcount,
+  descendants: zcount,
 });
 
 export const Job = ItemMeta.extend({
@@ -49,22 +44,22 @@ export const Poll = ItemMeta.extend({
   title: z.string(),
   url: zurl,
   text: ztext,
-  score: z.number(),
-  descendants: z.number(),
-  parts: z.array(z.number()),
+  score: zcount,
+  descendants: zcount,
+  parts: z.array(zid),
 });
 
 export const PollOption = ItemMeta.extend({
   type: z.literal(ItemType.enum.pollopt),
-  poll: z.number(),
-  score: z.number(),
+  poll: zid,
+  score: zcount,
   text: z.string(),
 });
 
 export const Comment = ItemMeta.extend({
   type: z.literal(ItemType.enum.comment),
   text: z.string(),
-  parent: z.number(),
+  parent: zid,
 });
 
 export type Story = z.infer<typeof Story>;
@@ -82,10 +77,10 @@ export type Item = z.infer<typeof Item>;
 export const Profile = z.object({
   id: z.string(),
   created: z.number(),
-  karma: z.number(),
+  karma: zcount,
   about: ztext,
   submitted: z
-    .array(z.number())
+    .array(zid)
     .optional()
     .transform((value) => value ?? []),
 });

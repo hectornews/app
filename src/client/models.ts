@@ -12,18 +12,18 @@ export * from "./types";
 
 const _Story = Algolia.Story.extend({
   comments: z.number().optional(),
-}).transform((data) => ({
+}).transform(({ comments, ...data }) => ({
   ...data,
-  comments: data.comments ?? countChildren(data.children),
+  comments: comments ?? countChildren(data.children),
 }));
 
 const _Job = Algolia.Job.clone();
 
 const _Poll = Algolia.Poll.extend({
   comments: z.number().optional(),
-}).transform((data) => ({
+}).transform(({ comments, ...data }) => ({
   ...data,
-  comments: data.comments ?? countChildren(data.children),
+  comments: comments ?? countChildren(data.children),
 }));
 
 // expose story-like items as a single Story union type
@@ -31,8 +31,8 @@ export const Story = z.union([_Story, _Job, _Poll]);
 export type Story = z.infer<typeof Story>;
 
 export const Comment = Algolia.Comment.extend({
-  depth: z.number().default(0),
-  greytone: z.number().default(0),
+  depth: z.int().nonnegative().default(0),
+  greytone: z.int().nonnegative().default(0),
 });
 export type Comment = z.infer<typeof Comment>;
 

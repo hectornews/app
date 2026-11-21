@@ -1,12 +1,7 @@
 import * as z from "zod";
 
-import { ItemType } from "../types";
+import { ItemType, zcount, zid, zurl } from "../types";
 import * as Algolia from "./models";
-
-const zurl = z.preprocess(
-  (value) => value || undefined, // handle empty strings as well
-  z.url({ protocol: /^https?$/ }).nullish(),
-);
 
 export const Sort = {
   Popularity: "search",
@@ -39,7 +34,7 @@ export type Params = {
 
 const ResultMeta = z.object({
   _tags: z.tuple([ItemType]).rest(z.string()),
-  objectID: z.coerce.number(),
+  objectID: z.coerce.number().positive(),
   author: z.string(),
   created_at: z.iso.datetime(),
 });
@@ -47,8 +42,8 @@ const ResultMeta = z.object({
 export const Story = ResultMeta.extend({
   _tags: z.tuple([z.literal(ItemType.enum.story)]).rest(z.string()),
   title: z.string(),
-  points: z.number(),
-  num_comments: z.number(),
+  points: zcount,
+  num_comments: zcount,
   url: zurl,
   story_text: z.string().optional(),
 })
@@ -71,9 +66,9 @@ export const Story = ResultMeta.extend({
 export const Poll = ResultMeta.extend({
   _tags: z.tuple([z.literal(ItemType.enum.poll)]).rest(z.string()),
   title: z.string(),
-  points: z.number(),
-  num_comments: z.number(),
-  parts: z.array(z.number()),
+  points: zcount,
+  num_comments: zcount,
+  parts: z.array(zid),
 })
   .transform(
     (data) =>
@@ -95,8 +90,8 @@ export const Poll = ResultMeta.extend({
 export const Comment = ResultMeta.extend({
   _tags: z.tuple([z.literal(ItemType.enum.comment)]).rest(z.string()),
   comment_text: z.string(),
-  parent_id: z.number(),
-  story_id: z.number(),
+  parent_id: zid,
+  story_id: zid,
   story_title: z.string(),
   story_url: zurl,
 })
