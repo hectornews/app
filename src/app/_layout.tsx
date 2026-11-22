@@ -5,7 +5,7 @@ import { useLayoutEffect } from "react";
 import { Platform, StatusBar, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaListener } from "react-native-safe-area-context";
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, StackActions } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { QueryClientProvider } from "@tanstack/react-query";
 import * as SplashScreen from "expo-splash-screen";
@@ -60,7 +60,29 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <GestureHandlerRootView>
           <SafeAreaListener onChange={({ insets }) => Uniwind.updateInsets(insets)}>
-            <RootStack.Navigator initialRouteName="Tabs" layout={Drawer}>
+            <RootStack.Navigator
+              initialRouteName="Tabs"
+              layout={Drawer}
+              UNSTABLE_router={(original) => ({
+                getStateForAction(state, action, options) {
+                  // the comment sheet leaves the screen behind interactive, and anything pushed
+                  // on top of a native sheet gets presented modally, so dismiss it first
+                  const top = state.routes[state.index];
+                  const target = (action.payload as { name?: string } | undefined)?.name;
+                  if (
+                    top?.name === "Comment" &&
+                    target !== "Comment" &&
+                    (action.type === "PUSH" || action.type === "NAVIGATE")
+                  ) {
+                    const pop = StackActions.pop() as typeof action;
+                    const popped = original.getStateForAction(state, pop, options);
+                    if (popped?.stale === false) {
+                      return original.getStateForAction(popped, action, options);
+                    }
+                  }
+                  return original.getStateForAction(state, action, options);
+                },
+              })}>
               <RootStack.Screen
                 name="Tabs"
                 component={TabsLayout}
