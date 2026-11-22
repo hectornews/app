@@ -1,5 +1,7 @@
 /* eslint no-extend-native: ["warn", { "exceptions": ["Number", "String"] }] */
 
+import "moment-shortformat";
+
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 

@@ -106,7 +106,7 @@ const ItemListStory = React.memo(function ItemListStory({
             <Text
               numberOfLines={1}
               className="text-on-surface-secondary shrink text-sm font-medium">
-              {moment(story.created_at).fromNow()}
+              {moment(story.created_at).short()}
             </Text>
             <Text className="text-on-surface-secondary text-sm font-medium"> • </Text>
             <Touchable activeOpacity={0.75} onPress={() => pushProfile({ username: story.author })}>

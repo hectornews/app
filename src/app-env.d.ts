@@ -24,4 +24,10 @@ declare global {
   var cn: (...inputs: ClassValue[]) => string;
 }
 
+declare module "moment" {
+  interface Moment {
+    short(withoutPreOrSuffix?: boolean, now?: Moment): string;
+  }
+}
+
 export {};

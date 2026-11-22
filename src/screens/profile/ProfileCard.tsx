@@ -20,7 +20,7 @@ export default function ProfileCard({ profile }: { profile: Profile }) {
             {moment(profile.created * 1000).format("MMM D, YYYY")}
           </Text>
           <Text className="text-on-surface-ghost text-sm leading-none font-medium">
-            {moment(profile.created * 1000).fromNow()}
+            {moment(profile.created * 1000).fromNow(true)}
           </Text>
         </View>
         <View className="w-1/3 items-center gap-1 px-1">

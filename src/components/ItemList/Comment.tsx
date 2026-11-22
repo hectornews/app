@@ -60,7 +60,7 @@ const ItemListComment = React.memo(function ItemListComment({ comment }: ItemLis
             </Text>
           </Touchable>
           <Text className="text-on-surface-ghost android:text-sm ios:text-sm/0 shrink font-medium">
-            {moment(comment.created_at).fromNow()}
+            {moment(comment.created_at).short()}
           </Text>
         </View>
         <Touchable
@@ -103,7 +103,7 @@ const ItemListComment = React.memo(function ItemListComment({ comment }: ItemLis
                 <View className="flex-row items-center gap-1">
                   <ClockIcon size={14} color={colors.secondaryOnSurface} />
                   <Text numberOfLines={1} className="text-on-surface-secondary text-sm font-medium">
-                    {moment(story.created_at).fromNow(true)}
+                    {moment(story.created_at).short(true)}
                   </Text>
                 </View>
                 <View className="shrink flex-row items-center gap-1">

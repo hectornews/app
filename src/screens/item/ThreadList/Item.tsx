@@ -168,7 +168,7 @@ const ThreadListItem = React.memo(function ThreadListItem({
                   <Text className="text-on-surface-ghost text-sm font-medium">OP</Text>
                 )}
                 <Text className="text-on-surface-ghost shrink text-sm font-medium">
-                  {moment(comment.created_at).fromNow()}
+                  {moment(comment.created_at).short(true)}
                 </Text>
               </View>
               {collapsed ? (

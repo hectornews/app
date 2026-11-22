@@ -49,9 +49,14 @@ export default function PostCard({
         </Pressable>
       )}
       <View className="gap-4 p-4">
-        <Text selectable={true} className="text-on-surface-primary font-display text-2xl/8">
-          {story.title}
-        </Text>
+        <View className="gap-2">
+          <Text numberOfLines={1} className="text-on-surface-ghost shrink text-sm font-medium">
+            {moment(story.created_at).format("MMM D, YYYY h:mm A")}
+          </Text>
+          <Text selectable={true} className="text-on-surface-primary font-display text-2xl/8">
+            {story.title}
+          </Text>
+        </View>
         {story.url && (
           <View className="flex-row items-center gap-1.5">
             <Image
@@ -100,14 +105,11 @@ export default function PostCard({
               </Text>
             </Touchable>
           </View>
-          <View className="shrink flex-row items-center gap-2.5">
-            <Text className="text-on-surface-ghost shrink text-sm font-medium">
-              {moment(story.created_at).fromNow()}
+          <Touchable activeOpacity={0.75} onPress={() => pushProfile({ username: story.author })}>
+            <Text numberOfLines={1} className="text-on-surface-primary text-base font-medium">
+              {story.author}
             </Text>
-            <Touchable activeOpacity={0.75} onPress={() => pushProfile({ username: story.author })}>
-              <Text className="text-on-surface-primary text-base font-medium">{story.author}</Text>
-            </Touchable>
-          </View>
+          </Touchable>
         </View>
       </View>
     </>
