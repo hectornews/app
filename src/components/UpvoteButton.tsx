@@ -1,5 +1,11 @@
 import type React from "react";
 import { Alert, Text, type Insets } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import { ArrowUpIcon, AsteriskIcon } from "lucide-react-native";
 
@@ -48,7 +54,23 @@ function UpvoteButton({
   const votable = !!user && !self && queryUpvote.isSuccess && (!upvoted || !permanent);
   const points = item.type !== "comment" ? item.points + Number(upvoted ? !permanent : 0) : -1;
 
+  // const sparkle = useSharedValue(0);
+  const offsetY = useSharedValue(0);
+  const bumpStyle = useAnimatedStyle(() => ({ transform: [{ translateY: offsetY.get() }] }));
+
   const handleVote = () => {
+    if (!upvoted) {
+      offsetY.set(
+        withSequence(
+          withTiming(-size * 0.5, {
+            duration: 100,
+          }),
+          withTiming(0, {
+            duration: 150,
+          }),
+        ),
+      );
+    }
     toggleUpvote(!upvoted, {
       onError: (error) => Alert.alert("Vote Failed", String(error)),
     });
@@ -65,11 +87,13 @@ function UpvoteButton({
       onPress={handleVote}
       ios_haptics={!upvoted ? Haptics.ImpactFeedbackStyle.Heavy : undefined}
       className="flex-row items-center gap-0.5">
-      <Icon
-        size={size}
-        strokeWidth={permanent || self ? 2.5 : 2}
-        color={upvoted || self ? colors.accent : colors.secondaryOnSurface}
-      />
+      <Animated.View style={bumpStyle}>
+        <Icon
+          size={size}
+          strokeWidth={permanent || self ? 2.5 : 2}
+          color={upvoted || self ? colors.accent : colors.secondaryOnSurface}
+        />
+      </Animated.View>
       {item.type !== "comment" && (
         <Text
           className={cn(
