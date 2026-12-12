@@ -102,22 +102,17 @@ export class Client {
   }
 
   public listSubmissionItems(tag: Tag, username: string) {
-    const TAG_MAP = {
-      [Tag.Stories]: Search.Tag.Story,
-      [Tag.Comments]: Search.Tag.Comment,
-    } as const;
-    return this.search({
-      query: "",
-      tag: TAG_MAP[tag],
-      author: username,
-      sort: Search.Sort.Date,
-      range: Search.DateRange.All,
-    });
+    const next = this.web.listSubmissionItems(tag as never, username);
+    return this.parseWebList(tag, next);
   }
 
   public listProfileListItems(list: ProfileList, tag: Tag, username: string) {
     const next = this.web.listProfileListItems(list, tag as never, username);
-    const schema = tag === Tag.Stories ? Story : Comment;
+    return this.parseWebList(tag, next);
+  }
+
+  private parseWebList(tag: Tag, next: (page: number) => Promise<Web.Page<Web.Result>>) {
+    const schema: z.ZodType<Item> = tag === Tag.Stories ? Story : Comment;
     return async (page: number) => {
       const response = await next(page);
       return {

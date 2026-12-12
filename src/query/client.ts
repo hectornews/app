@@ -139,12 +139,13 @@ export const useSubmissionsQuery = (params: { tag: Tag; username: string }, enab
     queryKey: queryKeys.submissions(params),
     queryFn: async ({ pageParam }) => {
       const response = await next(pageParam);
-      batchSetItemQueryData(response.results);
+      // web client cannot scrape the full item, i.e., the story text field is empty
+      batchSetPartialItemQueryData(response.results);
       return response;
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
-      lastPageParam + 1 < lastPage.pages ? lastPageParam + 1 : undefined,
+      lastPage.more ? lastPageParam + 1 : undefined,
     select: selectInfiniteItems,
     enabled,
   });

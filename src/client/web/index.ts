@@ -170,6 +170,24 @@ export default class Client {
     const base = new URL(list, BASE_URL);
     base.searchParams.set("id", username);
     tag === Tag.Comments && base.searchParams.set("comments", "t");
+    return this.paginate(base, tag);
+  }
+
+  public listSubmissionItems(
+    tag: typeof Tag.Stories,
+    username: string,
+  ): (page: number) => Promise<Page<Story>>;
+  public listSubmissionItems(
+    tag: typeof Tag.Comments,
+    username: string,
+  ): (page: number) => Promise<Page<Comment>>;
+  public listSubmissionItems(tag: Tag, username: string) {
+    const base = new URL(tag === Tag.Stories ? "submitted" : "threads", BASE_URL);
+    base.searchParams.set("id", username);
+    return this.paginate(base, tag);
+  }
+
+  private paginate(base: URL, tag: Tag) {
     const urls = new Map<number, URL>([[0, base]]);
     return async (page: number) => {
       const url = urls.get(page);
@@ -207,32 +225,36 @@ export default class Client {
   }
 
   private scrapeProfileListComments($: cheerio.CheerioAPI): Comment[] {
-    return $("tr.athing")
-      .map((_, athing) => {
-        const $td = $(athing).find("td.default");
-        const $comhead = $td.find(".comhead");
-        const datetime = $comhead.find(".age").attr("title") ?? "";
-        return {
-          type: "comment" as const,
-          id: Number($(athing).attr("id") ?? ""),
-          parent_id: Number(
-            $comhead
-              .find(".navs > a")
-              .attr("href")
-              ?.match(/item\?id=(\d+)/)?.[1] ?? "",
-          ),
-          author: $comhead.find("a[href^='user?id=']").text(),
-          created_at: new Date(datetime).toISOString(),
-          text: $td.find(".commtext").html() ?? "",
-          story_id: Number(
-            $comhead
-              .find(".onstory > a")
-              .attr("href")
-              ?.match(/item\?id=(\d+)/)?.[1] ?? "",
-          ),
-          story_title: $comhead.find(".onstory > a").attr("title") ?? "",
-        } satisfies Comment;
-      })
-      .toArray();
+    return (
+      $("tr.athing")
+        // `threads` pages also include nested replies from other users
+        .filter((_, athing) => ($(athing).find("td.ind").attr("indent") ?? "0") === "0")
+        .map((_, athing) => {
+          const $td = $(athing).find("td.default");
+          const $comhead = $td.find(".comhead");
+          const datetime = $comhead.find(".age").attr("title") ?? "";
+          return {
+            type: "comment" as const,
+            id: Number($(athing).attr("id") ?? ""),
+            parent_id: Number(
+              $comhead
+                .find(".navs > a")
+                .attr("href")
+                ?.match(/item\?id=(\d+)/)?.[1] ?? "",
+            ),
+            author: $comhead.find("a[href^='user?id=']").text(),
+            created_at: new Date(datetime).toISOString(),
+            text: $td.find(".commtext").html() ?? "",
+            story_id: Number(
+              $comhead
+                .find(".onstory > a")
+                .attr("href")
+                ?.match(/item\?id=(\d+)/)?.[1] ?? "",
+            ),
+            story_title: $comhead.find(".onstory > a").attr("title") ?? "",
+          } satisfies Comment;
+        })
+        .toArray()
+    );
   }
 }
