@@ -1,9 +1,9 @@
-import React, { useImperativeHandle, useRef } from "react";
+import React, { useImperativeHandle, useRef, useState } from "react";
 import { View, type TextInput } from "react-native";
-import { CalendarIcon, SortDescIcon } from "lucide-react-native";
+import { CalendarIcon, SortDescIcon, XIcon } from "lucide-react-native";
 
 import { Search } from "~/client/models";
-import { Menu, SearchInput, TabHeader } from "~/components";
+import { IconActionButton, Menu, SearchInput, TabHeader } from "~/components";
 import Pager, { type PagerHandle } from "~/components/Pager";
 
 const MemoizedPagerHeader = React.memo<typeof Pager.Header<Search.Tag>>(Pager.Header);
@@ -46,16 +46,25 @@ export default function Header({
     getInputRef: () => $input.current!,
   }));
 
+  const [focused, setFocused] = useState(false);
+
   return (
     <TabHeader>
       <TabHeader.Content>
         <TabHeader.DrawerButton />
-        <SearchInput
-          ref={$input}
-          debounce={300}
-          value={params.query}
-          onChangeText={(query) => onParamsChange({ ...params, query })}
-        />
+        <View className="shrink flex-row items-center gap-2">
+          <SearchInput
+            ref={$input}
+            debounce={300}
+            value={params.query}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onChangeText={(query) => onParamsChange({ ...params, query })}
+          />
+          {focused && (
+            <IconActionButton Icon={XIcon} size={22} onPress={() => $input.current?.blur()} />
+          )}
+        </View>
       </TabHeader.Content>
       <MemoizedPagerHeader ref={$pager} value={tag} onValueChange={onTagChange}>
         <Pager.Header.ButtonWithMenu label="Stories" value={Search.Tag.Story}>

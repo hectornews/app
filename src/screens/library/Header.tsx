@@ -1,5 +1,5 @@
 import { useImperativeHandle, useState } from "react";
-import { Alert } from "react-native";
+import { Alert, View } from "react-native";
 import {
   BookmarkIcon,
   ChevronDownIcon,
@@ -7,6 +7,7 @@ import {
   MoreHorizontalIcon,
   SearchIcon,
   TrashIcon,
+  XIcon,
 } from "lucide-react-native";
 
 import {
@@ -106,13 +107,16 @@ export default function Header({
           </>
         )}
         {searching && (
-          <SearchInput
-            debounce={150}
-            autoFocus={true}
-            value={search}
-            onChangeText={onSearchChange}
-            onBlur={() => setSearching(!!search.trim())}
-          />
+          <View className="shrink flex-row items-center gap-2">
+            <SearchInput
+              debounce={150}
+              autoFocus={true}
+              value={search}
+              onChangeText={onSearchChange}
+              onBlur={() => setSearching(!!search.trim())}
+            />
+            <IconActionButton Icon={XIcon} size={22} onPress={() => setSearching(false)} />
+          </View>
         )}
         {tab === Tab.Bookmarks && <FilterMenu value={filter} onValueChange={onFilterChange} />}
         {tab === Tab.History && !searching && (
