@@ -22,8 +22,8 @@ export type RootStackParamList = {
   Settings: undefined;
   Submit: undefined;
   Comment: {
-    story: Story;
-    reply?: Comment;
+    story: Pick<Story, "id" | "title">;
+    reply?: Pick<Comment, "id" | "author">;
   };
   Paywall: undefined;
   Login: undefined;

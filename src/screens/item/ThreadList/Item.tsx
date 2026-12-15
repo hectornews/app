@@ -52,7 +52,7 @@ const ThreadListItem = React.memo(function ThreadListItem({
 }: {
   story: Exclude<Story, { type: "job" }>;
   comment: Comment;
-  root?: Comment;
+  root?: Pick<Comment, "id">;
   collapsed: boolean;
   truncated: boolean;
   commentable: boolean;
@@ -78,7 +78,7 @@ const ThreadListItem = React.memo(function ThreadListItem({
     openItem({
       id: story.id,
       scope: {
-        root: comment,
+        root: { id: comment.id },
         viewmode: "comment thread",
       },
     });
@@ -87,7 +87,7 @@ const ThreadListItem = React.memo(function ThreadListItem({
     openItem({
       id: story.id,
       scope: {
-        root: comment,
+        root: { id: comment.id },
         viewmode: "parent context",
       },
     });
@@ -200,8 +200,8 @@ const ThreadListItem = React.memo(function ThreadListItem({
                           Icon={ReplyIcon}
                           onPress={() =>
                             navigation.navigate("Comment", {
-                              story,
-                              reply: comment,
+                              story: { id: story.id, title: story.title },
+                              reply: { id: comment.id, author: comment.author },
                             })
                           }
                           disabledWhenScreenNotFocused={false}

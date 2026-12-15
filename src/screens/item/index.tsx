@@ -62,7 +62,7 @@ export default function ItemScreen({ route, navigation }: RootStackScreenProps<"
       navigation.setParams({
         id: sid!,
         scope: {
-          root: comment,
+          root: { id: comment.id },
           viewmode: "comment thread",
         },
       });
@@ -148,7 +148,8 @@ const CommentSheetTrigger = ({ story }: { story: Story }) => {
   const { text } = useAtomValue($comment(story.id));
   const colors = useColorVariables();
 
-  const handlePress = () => navigation.navigate("Comment", { story });
+  const handlePress = () =>
+    navigation.navigate("Comment", { story: { id: story.id, title: story.title } });
 
   const Inner = (
     <TextInput

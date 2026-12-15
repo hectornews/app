@@ -88,7 +88,7 @@ export default function ThreadList({
             depth = results[i].depth;
           }
         }
-        results = [...ancestors, scope.root];
+        results = [...ancestors, results[target]];
       }
     } else if (scope.viewmode === "comment thread") {
       const start = results.findIndex((c) => c.id === scope.root.id);
