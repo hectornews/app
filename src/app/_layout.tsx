@@ -70,8 +70,8 @@ export default function RootLayout() {
                   const top = state.routes[state.index];
                   const target = (action.payload as { name?: string } | undefined)?.name;
                   if (
-                    top?.name === "Comment" &&
-                    target !== "Comment" &&
+                    (top?.name === "Comment" || top?.name === "Submit") &&
+                    target !== top.name &&
                     (action.type === "PUSH" || action.type === "NAVIGATE")
                   ) {
                     const pop = StackActions.pop() as typeof action;

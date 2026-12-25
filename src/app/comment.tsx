@@ -49,7 +49,7 @@ export default function CommentScreen({ route, navigation }: RootStackScreenProp
         }
         Alert.alert("Submit Success", "Your comment has been submitted successfully.");
       },
-      onError: (error) => Alert.alert("Submit Failed", String(error)),
+      onError: (error) => Alert.alert("Submit Failed", error.message),
       onSettled: () => ($inflight.current = false),
     });
   };

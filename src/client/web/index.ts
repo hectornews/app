@@ -1,9 +1,10 @@
 import * as cheerio from "cheerio/slim";
 
 import { type User } from "~/store/auth";
-import { BASE_URL, isInternalItemLink } from "~/utils";
+import { BASE_URL, isInternalItemLink, parseId } from "~/utils";
 
 import { createAxios } from "../utils";
+import { DuplicateSubmissionError, SubmissionError } from "./errors";
 import {
   ProfileList,
   Tag,
@@ -15,6 +16,7 @@ import {
   type Vote,
 } from "./models";
 
+export * from "./errors";
 export * from "./models";
 
 export default class Client {
@@ -100,19 +102,37 @@ export default class Client {
 
     const $ = await this.fetchItem(sub.id);
 
+    // the comment form is present even if logged out so look for the login link instead
+    if ($(".pagetop a[href^='login']").length > 0) {
+      throw new SubmissionError("Your session has expired.");
+    }
+
     const $form = $("form[action='comment']");
     const hmac = $form.find("input[name='hmac']").attr("value");
-
     if (!hmac) throw new Error("hmac value not found");
 
-    const url = new URL("comment", BASE_URL);
+    let url = new URL("comment", BASE_URL);
     const data = new URLSearchParams({
       hmac,
       text: sub.text,
       parent: sub.id.toString(),
       goto: `item?id=${sub.id}`,
     });
-    await this.client.post(url.toString(), data);
+    const response = await this.client.post(url.toString(), data);
+
+    // HN only redirects to `goto` if the comment is accepted
+    url = new URL(response.request.responseURL);
+    if (isInternalItemLink(url)) return;
+
+    switch (url.pathname) {
+      case "/deadlink":
+        throw new SubmissionError("The comment form has expired. Try again later.");
+      case "/x":
+        if (url.searchParams.get("fnop") === "toofast") {
+          throw new SubmissionError("You're posting too fast. Please slow down.");
+        }
+    }
+    throw new SubmissionError();
   }
 
   public async submit(sub: StorySubmission): Promise<void> {
@@ -128,14 +148,40 @@ export default class Client {
     const { data: html } = await this.client.get(url.toString());
     const $ = cheerio.load(html);
 
+    if ($("input[name='acct']").length > 0) {
+      throw new SubmissionError("Your session has expired.");
+    }
+
     const $form = $("form[action='/r']");
     const fnid = $form.find("input[name='fnid']").attr("value");
-
-    if (!fnid) throw new Error("fnid not found");
+    if (!fnid) throw new Error("fnid value not found");
 
     url = new URL("r", BASE_URL);
     const data = new URLSearchParams({ fnid, fnop: "submit-page", ...sub });
-    await this.client.post(url.toString(), data);
+    const response = await this.client.post(url.toString(), data);
+
+    // HN responds with 200 even if rejected so tell the outcome from the url it redirects to
+    url = new URL(response.request.responseURL);
+    if (url.pathname === "/newest") return;
+    if (isInternalItemLink(url)) {
+      if (!sub.url) return; // new text-only submissions redirect to itself
+      const id = parseId(url.searchParams.get("id"));
+      throw new DuplicateSubmissionError(id);
+    }
+
+    switch (url.pathname) {
+      case "/showlim":
+        throw new SubmissionError(
+          "Hacker News is temporarily restricting Show HNs from new accounts.",
+        );
+      case "/deadlink":
+        throw new SubmissionError("The submission form has expired. Try again later.");
+      case "/x":
+        if (url.searchParams.get("fnop") === "toonew") {
+          throw new SubmissionError("Your account isn't able to submit this site.");
+        }
+    }
+    throw new SubmissionError();
   }
 
   public async getCommentsOrdered(id: number): Promise<{ id: number; greytone: number }[]> {

@@ -5,11 +5,17 @@ import { usePreventRemove } from "@react-navigation/native";
 import { ChevronDownIcon, LinkIcon } from "lucide-react-native";
 import * as z from "zod";
 
-import type { StorySubmission } from "~/client/models";
+import { DuplicateSubmissionError, type StorySubmission } from "~/client/models";
 import { IconActionButton, Spinner, Touchable } from "~/components";
 import type { RootStackScreenProps } from "~/navigation";
 import { useSubmitMutation } from "~/query/client";
-import { isIOS26Above, useColorVariables, useIsKeyboardVisible, useOpenLink } from "~/utils";
+import {
+  isIOS26Above,
+  useColorVariables,
+  useIsKeyboardVisible,
+  useOpenItem,
+  useOpenLink,
+} from "~/utils";
 
 const HN_GUIDELINES_URL = new URL("https://news.ycombinator.com/newsguidelines.html");
 
@@ -20,6 +26,7 @@ const zlink = z.url({ protocol: /^https?$/ });
 
 export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit">) {
   const openLink = useOpenLink();
+  const openItem = useOpenItem();
 
   const [title, setTitle] = useState("");
   const [link, setLink] = useState("");
@@ -41,6 +48,12 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
   const submittable = !!submission.title && !submitting;
   const edited = !!(submission.title || submission.text || submission.url);
 
+  const clearDraft = () => {
+    setTitle("");
+    setLink("");
+    setText("");
+  };
+
   const handleSubmit = () => {
     if ($inflight.current) return;
     if (submission.url && !zlink.safeParse(submission.url).success) {
@@ -53,14 +66,17 @@ export default function SubmitSheet({ navigation }: RootStackScreenProps<"Submit
     submit(submission, {
       onSuccess: () => {
         setTimeout(() => navigation.pop(), 250);
-        {
-          setTitle("");
-          setLink("");
-          setText("");
-        }
+        clearDraft();
         Alert.alert("Submit Success", "Your post has been submitted successfully.");
       },
-      onError: (error) => Alert.alert("Submit Failed", String(error)),
+      onError: (error) => {
+        if (error instanceof DuplicateSubmissionError) {
+          // the draft must be cleared first otherwise the sheet refuses to be dismissed
+          setTimeout(() => openItem({ id: error.id }), 250);
+          return clearDraft();
+        }
+        Alert.alert("Submit Failed", error.message);
+      },
       onSettled: () => ($inflight.current = false),
     });
   };

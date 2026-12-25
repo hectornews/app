@@ -7,6 +7,7 @@ import { countChildren } from "./utils";
 export { Search } from "./algolia";
 export { Feed, type Profile } from "./firebase";
 export { ProfileList, type Vote, type StorySubmission, type CommentSubmission, Tag } from "./web";
+export { DuplicateSubmissionError, SubmissionError as UnknownSubmissionError } from "./web";
 
 export * from "./types";
 

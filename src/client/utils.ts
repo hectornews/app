@@ -8,7 +8,14 @@ import type { Comment } from "./models";
 export const createAxios = (config?: CreateAxiosDefaults) => {
   const instance = axios.create({
     adapter: "fetch",
-    env: { fetch },
+    env: {
+      // expose the response url since the fetch adapter omits the final url after redirect
+      fetch: async (input, init) => {
+        const response = await fetch(input, init);
+        if (input instanceof Request) Object.assign(input, { responseURL: response.url });
+        return response;
+      },
+    },
     ...config,
   });
   instance.interceptors.request.use((config) => {
