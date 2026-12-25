@@ -19,7 +19,7 @@ import {
 import { isScreenTab, type RootStackParamList, type TabParamList } from "~/navigation";
 import { useProfileQuery } from "~/query/client";
 import { useUser } from "~/store/auth";
-import { usePlus } from "~/store/plus";
+import { PLUS_AVAILABLE, usePlus } from "~/store/plus";
 import { shallowCompare, useColorVariables, useCurrentRoute, useOpenLink } from "~/utils";
 
 import { Touchable } from "./primitives";
@@ -174,7 +174,7 @@ const DrawerContent = ({ onNavigate }: { onNavigate: () => void }) => {
               )
             );
           })}
-          {!plus && <PlusBanner />}
+          {PLUS_AVAILABLE && !plus && <PlusBanner />}
         </View>
         {user && (
           <Touchable

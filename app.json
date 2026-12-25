@@ -48,8 +48,8 @@
       "bundleIdentifier": "dev.tnychn.app.hector",
       "userInterfaceStyle": "automatic",
       "appleTeamId": "7GLTRWG5AN",
-      "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+      "config": {
+        "usesNonExemptEncryption": false
       }
     },
     "android": {

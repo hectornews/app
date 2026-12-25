@@ -15,6 +15,7 @@ import Drawer from "~/components/Drawer";
 import type { RootStackParamList } from "~/navigation";
 import { queryClient } from "~/query";
 import { useSyncProfileListsEffect } from "~/query/effects";
+import { PLUS_AVAILABLE } from "~/store/plus";
 import { SettingsKey, useSetting } from "~/store/settings";
 import { useNavigationTheme } from "~/utils";
 
@@ -114,17 +115,19 @@ export default function RootLayout() {
                   sheetExpandsWhenScrolledToEdge: false,
                 }}
               />
-              <RootStack.Screen
-                name="Paywall"
-                component={PaywallScreen}
-                options={{
-                  presentation: "formSheet",
-                  headerShown: false,
-                  sheetAllowedDetents: "fitToContents",
-                  sheetGrabberVisible: false,
-                  sheetExpandsWhenScrolledToEdge: false,
-                }}
-              />
+              {PLUS_AVAILABLE && (
+                <RootStack.Screen
+                  name="Paywall"
+                  component={PaywallScreen}
+                  options={{
+                    presentation: "formSheet",
+                    headerShown: false,
+                    sheetAllowedDetents: "fitToContents",
+                    sheetGrabberVisible: false,
+                    sheetExpandsWhenScrolledToEdge: false,
+                  }}
+                />
+              )}
               <RootStack.Screen
                 name="Login"
                 component={LoginScreen}

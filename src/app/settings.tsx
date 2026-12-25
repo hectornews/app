@@ -5,7 +5,7 @@ import { ChevronDownIcon, PlusIcon } from "lucide-react-native";
 import * as z from "zod";
 
 import { Menu, StackHeader, TextView } from "~/components";
-import { usePlus } from "~/store/plus";
+import { PLUS_AVAILABLE, usePlus } from "~/store/plus";
 import { Settings, SettingsKey, useSettings } from "~/store/settings";
 import { useColorVariables, useSetNavigationOptions } from "~/utils";
 
@@ -100,87 +100,90 @@ export default function SettingsScreen() {
           <View className="p-4">
             <Text className="text-on-surface-ghost text-sm font-bold">{title}</Text>
             <View>
-              {entries.map((entry) => {
-                const meta = Settings.shape[entry.key].meta();
-                const disabled = !!meta?.plus && !plus;
-                const schema = Settings.shape[entry.key].def.innerType; // unwrap default
-                return (
-                  <View key={entry.key} className={cn(disabled && "opacity-50")}>
-                    <View className="flex-row items-center justify-between gap-20 pt-4">
-                      <View className="shrink gap-1">
-                        <View className="flex-row items-center gap-2">
-                          <Text className="text-on-surface-primary text-base font-medium">
-                            {entry.label}
-                          </Text>
-                          {!!meta?.plus && (
-                            <PlusIcon size={12} color={colors.accent} strokeWidth={5} />
+              {entries
+                // hide plus-only settings if `PLUS_AVAILABLE` is false
+                .filter(({ key }) => PLUS_AVAILABLE || !Settings.shape[key].meta()?.plus)
+                .map(({ key, label, description }) => {
+                  const meta = Settings.shape[key].meta();
+                  const disabled = !!meta?.plus && !plus;
+                  const schema = Settings.shape[key].def.innerType; // unwrap default
+                  return (
+                    <View key={key} className={cn(disabled && "opacity-50")}>
+                      <View className="flex-row items-center justify-between gap-20 pt-4">
+                        <View className="shrink gap-1">
+                          <View className="flex-row items-center gap-2">
+                            <Text className="text-on-surface-primary text-base font-medium">
+                              {label}
+                            </Text>
+                            {!!meta?.plus && (
+                              <PlusIcon size={12} color={colors.accent} strokeWidth={5} />
+                            )}
+                          </View>
+                          {description && (
+                            <Text className="text-on-surface-ghost text-sm leading-tight">
+                              {description}
+                            </Text>
                           )}
                         </View>
-                        {entry.description && (
-                          <Text className="text-on-surface-ghost text-sm leading-tight">
-                            {entry.description}
+                        {schema instanceof z.ZodBoolean && (
+                          <Switch
+                            disabled={disabled}
+                            style={{ transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] }}
+                            trackColorOnClassName={Platform.select({
+                              ios: "accent-accent",
+                              android: "accent-accent/50",
+                            })}
+                            thumbColorClassName={Platform.select({
+                              android: "accent-accent",
+                            })}
+                            value={settings[key] as boolean}
+                            onValueChange={(value) => updateSettings({ [key]: value })}
+                          />
+                        )}
+                        {schema instanceof z.ZodEnum && (
+                          <Menu>
+                            <Menu.Button
+                              disabled={disabled}
+                              className="flex-row gap-1 rounded-lg px-2 py-1">
+                              <Text className="text-accent text-base font-medium">
+                                {String(settings[key]).toTitleCase()}
+                              </Text>
+                              <ChevronDownIcon size={16} color={colors.ghostOnSurface} />
+                            </Menu.Button>
+                            <Menu.Modal>
+                              {Object.entries(schema.enum).map(([variant, value]) => (
+                                <Menu.Item
+                                  key={variant}
+                                  label={variant.toTitleCase()}
+                                  checked={settings[key] === value}
+                                  onPress={() => updateSettings({ [key]: value })}
+                                />
+                              ))}
+                            </Menu.Modal>
+                          </Menu>
+                        )}
+                        {schema instanceof z.ZodNumber && (
+                          <Text className="text-accent text-base font-medium">
+                            {Number(settings[key]).toFixed(1)}
                           </Text>
                         )}
                       </View>
-                      {schema instanceof z.ZodBoolean && (
-                        <Switch
+                      {schema instanceof z.ZodNumber && (
+                        <Slider
                           disabled={disabled}
-                          style={{ transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] }}
-                          trackColorOnClassName={Platform.select({
-                            ios: "accent-accent",
-                            android: "accent-accent/50",
-                          })}
-                          thumbColorClassName={Platform.select({
-                            android: "accent-accent",
-                          })}
-                          value={settings[entry.key] as boolean}
-                          onValueChange={(value) => updateSettings({ [entry.key]: value })}
+                          step={schema._zod.bag.multipleOf as number | undefined}
+                          minimumValue={schema.minValue ?? undefined}
+                          maximumValue={schema.maxValue ?? undefined}
+                          minimumTrackTintColor={colors.accent}
+                          thumbSize={18}
+                          thumbTintColor={colors.accent}
+                          value={settings[key] as number}
+                          onValueChange={(value) => updateSettings({ [key]: value })}
                         />
                       )}
-                      {schema instanceof z.ZodEnum && (
-                        <Menu>
-                          <Menu.Button
-                            disabled={disabled}
-                            className="flex-row gap-1 rounded-lg px-2 py-1">
-                            <Text className="text-accent text-base font-medium">
-                              {String(settings[entry.key]).toTitleCase()}
-                            </Text>
-                            <ChevronDownIcon size={16} color={colors.ghostOnSurface} />
-                          </Menu.Button>
-                          <Menu.Modal>
-                            {Object.entries(schema.enum).map(([key, value]) => (
-                              <Menu.Item
-                                key={key}
-                                label={key.toTitleCase()}
-                                checked={settings[entry.key] === value}
-                                onPress={() => updateSettings({ [entry.key]: value })}
-                              />
-                            ))}
-                          </Menu.Modal>
-                        </Menu>
-                      )}
-                      {schema instanceof z.ZodNumber && (
-                        <Text className="text-accent text-base font-medium">
-                          {Number(settings[entry.key]).toFixed(1)}
-                        </Text>
-                      )}
                     </View>
-                    {schema instanceof z.ZodNumber && (
-                      <Slider
-                        disabled={disabled}
-                        step={schema._zod.bag.multipleOf as number | undefined}
-                        minimumValue={schema.minValue ?? undefined}
-                        maximumValue={schema.maxValue ?? undefined}
-                        minimumTrackTintColor={colors.accent}
-                        thumbSize={18}
-                        thumbTintColor={colors.accent}
-                        value={settings[entry.key] as number}
-                        onValueChange={(value) => updateSettings({ [entry.key]: value })}
-                      />
-                    )}
-                  </View>
-                );
-              })}
+                  );
+                })}
               {title === "COMMENTS" && (
                 <View className="mt-6 gap-2">
                   <Text className="text-on-surface-ghost text-sm font-medium">Text Preview</Text>

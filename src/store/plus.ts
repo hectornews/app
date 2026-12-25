@@ -2,6 +2,8 @@ import { Platform } from "react-native";
 import Purchases, { type CustomerInfo } from "react-native-purchases";
 import { atom, useAtomValue } from "jotai";
 
+export const PLUS_AVAILABLE = true;
+
 const $_plus = atom(false);
 
 $_plus.onMount = (set) => {

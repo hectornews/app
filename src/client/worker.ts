@@ -7,7 +7,7 @@ const Summary = z.object({
   opinions: z.array(z.string()),
   sentiment: z.enum(["Very Positive", "Positive", "Mixed", "Negative", "Very Negative"]),
 });
-type Summary = z.infer<typeof Summary>;
+export type Summary = z.infer<typeof Summary>;
 
 export default class Worker {
   private client = createAxios({
