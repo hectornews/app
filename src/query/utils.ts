@@ -40,7 +40,8 @@ export const batchSetPartialItemQueryData = <T extends { id: number }>(items: T[
   notifyManager.batch(() =>
     items.forEach((item) => {
       const queryKey = queryKeys.item(item.id);
-      if (queryClient.getQueryData(queryKey) === undefined) {
+      // also replaces `null` left by items that were previously not found
+      if (!queryClient.getQueryData(queryKey)) {
         queryClient.setQueryData(queryKey, item);
         // mark as stale so that `useItemQuery` fetches the full item on mount
         queryClient.invalidateQueries({ queryKey, exact: true, refetchType: "none" });

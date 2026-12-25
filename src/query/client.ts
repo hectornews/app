@@ -155,7 +155,11 @@ export const useItemQuery = <T extends Item>(schema: z.ZodType<T>, id?: number) 
   const isFocused = useIsFocused();
   return useQuery({
     queryKey: queryKeys.item(id),
-    queryFn: async () => await client.fetchItem(id!, schema),
+    queryFn: async (): Promise<T | null> => {
+      const item = await client.fetchItem(id!, schema);
+      // dead items are not found on Algolia so keep the cached copy if there is one
+      return item ?? queryClient.getQueryData<T | null>(queryKeys.item(id)) ?? null;
+    },
     enabled: !!id,
     subscribed: isFocused,
     refetchOnMount: true, // this only refetches items explicitly invalidated due to `staleTime: Infinity`

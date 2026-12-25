@@ -103,12 +103,14 @@ export default function ItemScreen({ route, navigation }: RootStackScreenProps<"
   if (!story) {
     return (
       <QueryState
+        // `queryStory` is disabled and stays pending forever without `sid`
         query={{
           isError: queryItem.isError || queryStory.isError,
-          isPending: queryItem.isPending || queryStory.isPending,
-          isSuccess: queryItem.isSuccess && queryStory.isSuccess,
-          refetch: () => Promise.all([queryItem.refetch(), queryStory.refetch()]),
+          isPending: queryItem.isPending || (!!sid && queryStory.isPending),
+          isSuccess: queryItem.isSuccess && (!sid || queryStory.isSuccess),
+          refetch: () => Promise.all([queryItem.refetch(), sid ? queryStory.refetch() : undefined]),
         }}
+        emptyText="Item Unavailable"
       />
     );
   }
