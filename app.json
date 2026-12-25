@@ -2,7 +2,7 @@
   "expo": {
     "name": "Hector",
     "slug": "hector",
-    "version": "0.2.0",
+    "version": "1.0.0",
     "scheme": "hector",
     "owner": "tnychn",
     "plugins": [
@@ -26,6 +26,7 @@
         "expo-share-intent",
         {
           "iosShareExtensionName": "Open in Hector",
+          "iosShareExtensionBundleIdentifier": "dev.tnychn.hector.share",
           "iosActivationRules": {
             "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
             "NSExtensionActivationSupportsText": true
@@ -45,7 +46,7 @@
     "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "dev.tnychn.app.hector",
+      "bundleIdentifier": "dev.tnychn.hector",
       "userInterfaceStyle": "automatic",
       "appleTeamId": "7GLTRWG5AN",
       "config": {
@@ -53,8 +54,28 @@
       }
     },
     "android": {
-      "package": "dev.tnychn.app.hector",
+      "package": "dev.tnychn.hector",
       "userInterfaceStyle": "automatic"
+    },
+    "extra": {
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "OpeninHector",
+                  "bundleIdentifier": "dev.tnychn.hector.share",
+                  "entitlements": {
+                    "com.apple.security.application-groups": ["group.dev.tnychn.hector"]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "9784270f-5cb4-4b80-90d1-aacc4fba50b9"
+      }
     }
   }
 }
